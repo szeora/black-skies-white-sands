@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SpellModifier" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Prism"
+line = "It arcs to a foe near the one it strikes, and splits into one part more."
+weight = 0.5
+arcs = 1
+arc_reach = 6.0
+arc_share = 0.5
+splits = 1

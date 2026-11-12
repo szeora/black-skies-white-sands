@@ -10,7 +10,7 @@ extends MenuTab
 # the panel's one large word, set as large as the panel allows and standing on a horizon, its
 # kind as tags under the line, then what it does and its lore, which the list leaves out. The
 # right panel holds what can be done with it for whoever is shown there: a ring put on or
-# taken off, a potion drunk, a Tonic of Rebirth opening their respec (every Trait point back).
+# taken off, a potion drunk, a Tonic of Rebirth opening their respec (every node of the tree back).
 # The centre may be left out (MenuTab.centre_optional), so the leader is seen between the bag
 # and what is done with it. Over a ring's button stand the five ring slots of whoever is
 # shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
@@ -578,12 +578,12 @@ func _place(slot: int) -> void:
 	Widgets.grab_first_focus.call_deferred(deeds)
 	pass
 
-# What a Tonic of Rebirth offers (SOURCE.md, Progression): every Trait point back, to spend again
+# What a Tonic of Rebirth offers: every node of the tree back, to buy again
 # on the web; drink it, or go back.
 func _build_rebirth() -> void:
 	var head: Label = Widgets.text_in(tr("%s drinks the Tonic of Rebirth: every node of the "
 			+ "web is given back, with the %d Sora they cost. Where they start stays as it is.")
-			% [_shown.display_name, TraitWeb.paid_by(_shown.level)], &"Detail")
+			% [_shown.display_name, SkillTree.paid_by(_shown.level)], &"Detail")
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	deeds.add_child(head)
 	deeds.add_child(_deed(tr("Drink the Tonic"), func() -> void:

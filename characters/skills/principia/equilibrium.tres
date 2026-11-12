@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/skills/library/equilibrium/glide.tres" id="k0"]
+[ext_resource type="Resource" path="res://characters/skills/library/equilibrium/balance.tres" id="k1"]
+[ext_resource type="Resource" path="res://characters/skills/library/equilibrium/poise.tres" id="k2"]
+
+[resource]
+script = ExtResource("e2")
+key = &"equilibrium"
+display_name = "Equilibrium"
+olrun = "Nír"
+blurb = "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
+lead = 2
+second = 1
+place = 6
+order = 5
+tint = Color(0.92, 0.42, 0.46, 1)
+skills = Array[ExtResource("e1")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])

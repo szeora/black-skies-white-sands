@@ -310,10 +310,10 @@ func _check_pages() -> void:
 	chief.taken.erase(&"creation/n_centre")
 	sheet.call(&"_paint")
 	_expect(not figures.has("Actions") and not figures.has("Passives") and heads.is_empty()
-			and with_trait == PackedStringArray(["Traits"]) and written == 2
+			and with_trait == PackedStringArray(["Skills"]) and written == 2
 			and sheet.abilities.get_index() == 0
 			and sheet.story.get_index() > sheet.cards.get_index(),
-			"the deck lists no Actions or Passives: only a Trait taken on the web is written "
+			"the deck lists no Actions or Passives: only a skill taken on the tree is written "
 			+ "out, ahead of the card, the story after it")
 	_expect(sheet.profile.figure.get_parent() == sheet.profile
 			and not sheet.profile.pane.is_ancestor_of(sheet.profile.figure)
@@ -742,14 +742,14 @@ func _check_stores(run: SaveData) -> void:
 	_expect(trev.life_lost == 4 and run.inventory.holds(POTION) == held - 1,
 			"a potion mends Sharona: %d Life still lost" % trev.life_lost)
 	var chief: Character = run.leader()
-	run.inventory.earn(TraitWeb.cost_of(0))
+	run.inventory.earn(SkillTree.cost_of(0))
 	var before: int = run.inventory.currency
 	var bought: bool = run.buy_node(&"dream/strength")
 	stores.show_bearer(trev)
 	stores.choose(_row_named(stores, "Tonic of Rebirth").get_meta(&"item") as Item, null)
 	await _frames(1)
 	_expect(bought and chief.level == 1 and run.inventory.currency == before
-			- TraitWeb.cost_of(0) and stores.bearers() == [chief] and stores.shown() == chief,
+			- SkillTree.cost_of(0) and stores.bearers() == [chief] and stores.shown() == chief,
 			"the Tonic of Rebirth is the leader's alone, who has the web: the reel turns to "
 			+ "them")
 	_deed_named(stores, "Drink").pressed.emit()

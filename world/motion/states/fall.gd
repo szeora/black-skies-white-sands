@@ -20,7 +20,8 @@ var _grace: float = 0.0
 func react() -> State:
 	if _grace > 0.0 and jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
-	return air_table()
+	var asked: State = air_table()
+	return asked if asked != null else hover_table()
 
 # A fall is shown in the air.
 func shown() -> Avatar.Motion:

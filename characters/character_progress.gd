@@ -2,7 +2,7 @@ class_name CharacterProgress
 extends RefCounted
 
 # What a run changes on a Character, which is all a save keeps of one: whether they march, their
-# level and the nodes of the web they took with it (by their keys, TraitWeb), how much of their
+# level and the nodes of the web they took with it (by their keys, SkillTree), how much of their
 # Life the last fights took and the rings they wear. Everything else (who they
 # are) comes back from their authored template (Character.template()) when the save
 # is loaded, so an edit to a template reaches every journey. The Dreamer keeps beside it what New
@@ -72,7 +72,7 @@ static func unpack(raw: Dictionary) -> Character:
 	var nodes: Array[StringName] = []
 	for key: Variant in raw.get("taken", []):
 		var named: StringName = StringName(str(key))
-		if TraitWeb.node(named) != null and not nodes.has(named):
+		if SkillTree.node(named) != null and not nodes.has(named):
 			nodes.append(named)
 	made.taken = nodes
 	var worn: Array[Item] = []

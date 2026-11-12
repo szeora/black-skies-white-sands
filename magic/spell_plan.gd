@@ -11,6 +11,10 @@ extends RefCounted
 # ELEMENTS
 # =================================================================================================
 
+const REFUND_MOST: float = 0.5
+
+# -------------------------------------------------------------------------------------------------
+
 var spell: Spell = null
 var sound: bool = false
 var phases: Array[SpellPhase] = []
@@ -25,6 +29,17 @@ var arc_reach: float = 0.0
 var arc_share: float = 0.0
 var copies: int = 0
 var copy_share: float = 0.0
+var siphon: float = 0.0
+var per_foe: float = 0.0
+var silence: float = 0.0
+var homing: float = 0.0
+var splits: int = 0
+var draw_scale: float = 1.0
+var field_scale: float = 1.0
+var burst_repeats: int = 0
+var burst_repeat_share: float = 0.0
+var pierces: bool = false
+var refund: float = 0.0
 
 # =================================================================================================
 # METHODS

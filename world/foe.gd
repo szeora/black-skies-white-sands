@@ -89,6 +89,12 @@ func bounty() -> int:
 	var beast: Nightmare = kind as Nightmare
 	return beast.currency if beast != null else 0
 
+# Holds every blow the foe has back for a time, when it rests less than that already.
+func tire(time: float) -> void:
+	for move: AttackMove in temper.blows:
+		_rests[move] = maxf(_rests.get(move, 0.0), time)
+	pass
+
 # The figure this foe is drawn as.
 func figure() -> Avatar:
 	return body

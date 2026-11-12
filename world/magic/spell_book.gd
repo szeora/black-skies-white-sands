@@ -31,6 +31,7 @@ var spells: Array[Spell] = [null, null, null, null]
 
 var _left: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _whole: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _gave_back: Array[bool] = [false, false, false, false]
 
 # =================================================================================================
 # METHODS
@@ -83,23 +84,26 @@ func loose(slot: int, caster: Walker) -> Array[SpellBody]:
 	var plan: SpellPlan = plan_at(slot)
 	if plan == null or not plan.sound or plan.phases.is_empty():
 		return made
-	var room: Node = caster.get_parent()
-	var at: Node3D = _aim(caster)
-	var from: Vector3 = SpellBody.hand_of(caster)
-	var aside: Vector3 = caster.heading.cross(Vector3.UP).normalized()
-	for copy: int in range(plan.copies + 1):
-		var body: SpellBody = BODY.instantiate() as SpellBody
-		room.add_child(body)
-		var off: float = 0.0
-		if copy > 0:
-			off = COPY_ASIDE * ceilf(float(copy) / 2.0) * (1.0 if copy % 2 == 1 else -1.0)
-		body.launch(plan, caster, at, from + aside * off, caster.heading,
-				1.0 if copy == 0 else plan.copy_share)
-		made.append(body)
+	made = _launch(plan, caster, 1.0)
 	_whole[slot] = plan.cooldown
 	_left[slot] = plan.cooldown
+	_gave_back[slot] = false
+	if plan.refund > 0.0:
+		for body: SpellBody in made:
+			body.ended.connect(_on_body_ended.bind(slot, plan.refund), CONNECT_ONE_SHOT)
 	cast.emit(slot, plan)
 	return made
+
+# Looses a spell out of a swing of the sword (a skill of the tree's): the spell itself, as its
+# mage would cast it, at a share of what it does, with no slot and no cooldown of its own.
+func loose_from_swing(spell: Spell, caster: Walker, share: float) -> Array[SpellBody]:
+	var none: Array[SpellBody] = []
+	if spell == null or mage == null or caster == null:
+		return none
+	var plan: SpellPlan = mage.plan_of(spell)
+	if not plan.sound or plan.phases.is_empty():
+		return none
+	return _launch(plan, caster, share)
 
 # Ends every cooldown at once.
 func rest_all() -> void:
@@ -120,6 +124,35 @@ func _physics_process(delta: float) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Sets a plan's bodies off at a walker's hand, heading the way they face and aimed at what
+# they are locked on or the foe most nearly ahead: the spell and the copies its plan has
+# beside it, each landing a share of what it does.
+func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
+	var made: Array[SpellBody] = []
+	var room: Node = caster.get_parent()
+	var at: Node3D = _aim(caster)
+	var from: Vector3 = SpellBody.hand_of(caster)
+	var aside: Vector3 = caster.heading.cross(Vector3.UP).normalized()
+	for copy: int in range(plan.copies + 1):
+		var body: SpellBody = BODY.instantiate() as SpellBody
+		room.add_child(body)
+		var off: float = 0.0
+		if copy > 0:
+			off = COPY_ASIDE * ceilf(float(copy) / 2.0) * (1.0 if copy % 2 == 1 else -1.0)
+		body.launch(plan, caster, at, from + aside * off, caster.heading,
+				share * (1.0 if copy == 0 else plan.copy_share))
+		made.append(body)
+	return made
+
+# A body of a spell that gives cooldown back has ended: if it struck anything, the slot it
+# was cast from has that share of what is left of its cooldown taken off, once a cast.
+func _on_body_ended(body: SpellBody, slot: int, share: float) -> void:
+	if body.struck.is_empty() or _gave_back[slot]:
+		return
+	_gave_back[slot] = true
+	_left[slot] *= 1.0 - share
+	pass
 
 # What a spell cast by a walker is aimed at: the foe they are locked on, or else the nearest
 # foe within reach that stands roughly the way they face; none when there is none.

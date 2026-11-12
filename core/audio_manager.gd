@@ -71,6 +71,7 @@ const LOOPING_STINGS: Array[StringName] = [&"slide"]
 # -------------------------------------------------------------------------------------------------
 
 const SOUND_META: StringName = &"sound"
+const WIRED_META: StringName = &"sound_wired"
 const PRESS_SOUND: StringName = &"confirm"
 const MOVE_SOUND: StringName = &"move"
 const PAGE_SOUND: StringName = &"page"
@@ -297,8 +298,13 @@ func _exit_tree() -> void:
 # Every control that joins the tree is wired to sound, wherever it is made, so no screen has to
 # remember to: a button when pressed (its own sound if it names one, `give_sound()`), a picker
 # when an item is chosen, a row of tabs when turned, a slider as it moves, and every viewport's
-# focus as it moves.
+# focus as it moves. Once only: a control moved to another parent joins the tree again.
 func _on_node_added(node: Node) -> void:
+	if node.has_meta(WIRED_META):
+		return
+	if node is BaseButton or node is TabBar or node is TabContainer or node is Slider \
+			or node is SubViewport:
+		node.set_meta(WIRED_META, true)
 	if node is BaseButton:
 		(node as BaseButton).pressed.connect(_on_pressed.bind(node))
 	if node is OptionButton:

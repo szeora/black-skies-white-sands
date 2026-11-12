@@ -15,10 +15,10 @@ const ALIGHT_GAP: float = 2.0
 
 # Forms the trail: one follower body per party member behind the leader, keeping the body of
 # anyone already following where they stand (so crossing a threshold or coming back from a fight
-# moves nobody) and making the rest at their places. Each has what their Traits bring: after
+# moves nobody) and making the rest at their places. Each has what is theirs to bring: after
 # the people comes the creature of everyone who summons one, and beside everyone who keeps an
 # animal, the animal, indoors and out alike, kept too while their summoner or keeper is; a
-# combat-Trait mounts only outside when travel mode is not managing the party.
+# mounts of their own only outside when travel mode is not managing the party.
 func form(leader: PlayerBody, party: Array[Character], afield: bool = false) -> void:
 	var following: Dictionary[StringName, Follower] = {}
 	var called_before: Array[Follower] = []

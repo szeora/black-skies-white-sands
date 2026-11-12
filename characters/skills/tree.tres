@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillTree" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill_tree.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Resource" path="res://characters/skills/principia/creation.tres" id="e4"]
+[ext_resource type="Resource" path="res://characters/skills/principia/change.tres" id="e5"]
+[ext_resource type="Resource" path="res://characters/skills/principia/divergence.tres" id="e6"]
+[ext_resource type="Resource" path="res://characters/skills/principia/domination.tres" id="e7"]
+[ext_resource type="Resource" path="res://characters/skills/principia/perpetuity.tres" id="e8"]
+[ext_resource type="Resource" path="res://characters/skills/principia/calamity.tres" id="e9"]
+[ext_resource type="Resource" path="res://characters/skills/principia/equilibrium.tres" id="e10"]
+[ext_resource type="Resource" path="res://characters/skills/principia/convergence.tres" id="e11"]
+[ext_resource type="Resource" path="res://characters/skills/principia/revocation.tres" id="e12"]
+[ext_resource type="Resource" path="res://characters/skills/principia/regression.tres" id="e13"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e3"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/mutation.tres" id="br0"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/prism.tres" id="br1"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/hunt.tres" id="br2"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/dominion.tres" id="br3"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/embers.tres" id="br4"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/reckoning.tres" id="br5"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/tide.tres" id="br6"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/undertow.tres" id="br7"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/reversal.tres" id="br8"]
+[ext_resource type="Resource" path="res://characters/skills/library/bridges/renewal.tres" id="br9"]
+
+[resource]
+script = ExtResource("e1")
+principia = Array[ExtResource("e2")]([ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("e9"), ExtResource("e10"), ExtResource("e11"), ExtResource("e12"), ExtResource("e13")])
+bridges = Array[ExtResource("e3")]([ExtResource("br0"), ExtResource("br1"), ExtResource("br2"), ExtResource("br3"), ExtResource("br4"), ExtResource("br5"), ExtResource("br6"), ExtResource("br7"), ExtResource("br8"), ExtResource("br9")])

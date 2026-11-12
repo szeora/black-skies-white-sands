@@ -14,19 +14,6 @@ extends MenuTab
 # ELEMENTS
 # =================================================================================================
 
-const KINDS: Dictionary[WebNode.Kind, String] = {
-	WebNode.Kind.START: "Start",
-	WebNode.Kind.ENTRY: "Entry",
-	WebNode.Kind.MINOR: "Minor",
-	WebNode.Kind.NOTABLE: "Notable",
-	WebNode.Kind.GIFT: "Gift",
-	WebNode.Kind.KEYSTONE: "Keystone",
-	WebNode.Kind.BRIDGE: "Bridge",
-	WebNode.Kind.DREAM: "Minor",
-}
-
-# -------------------------------------------------------------------------------------------------
-
 @onready var chart: WebChart = %Chart
 @onready var called: Label = %Called
 @onready var tagline: Label = %Tagline
@@ -105,37 +92,37 @@ func _paint() -> void:
 # Writes the node in focus out: its kind and wedge, its name, what it gives, and whether it may
 # be taken now.
 func _describe() -> void:
-	var one: WebNode = TraitWeb.node(chart.focus_key)
+	var one: SkillNode = SkillTree.node(chart.focus_key)
 	if one == null or _shown == null:
 		return
 	var wedge: String = tr(one.principium.display_name) if one.principium != null \
 			else tr("The Dream")
-	kind.text = "%s · %s" % [tr(KINDS[one.kind]), wedge]
+	kind.text = "%s · %s" % [tr(one.kind_name()), wedge]
 	named.text = one.title()
-	gives.text = Glossary.marked(one.gift_text()) if one.trait_given != null \
+	gives.text = Glossary.marked(one.gift_text()) if one.skill != null \
 			else one.gift_text()
 	state.text = _standing_of(one)
 	pass
 
 # Whether a node may be taken now, in a sentence, and why not.
-func _standing_of(one: WebNode) -> String:
-	if one.key == TraitWeb.start_of(_shown):
+func _standing_of(one: SkillNode) -> String:
+	if one.key == SkillTree.start_of(_shown):
 		return tr("Where %s starts.") % _shown.display_name
 	var held: bool = false
-	for mine: WebNode in TraitWeb.held_by(_shown):
+	for mine: SkillNode in SkillTree.held_by(_shown):
 		held = held or mine == one
 	if held:
-		var given: WebTrait = one.trait_given
-		if given != null and not TraitWeb.working(_shown, given):
+		var given: Skill = one.skill
+		if given != null and not SkillTree.working(_shown, given):
 			return tr("Taken, but it needs its feature's gift to work.")
 		return tr("Taken.")
-	if TraitWeb.may_take(_shown, one.key):
+	if SkillTree.may_take(_shown, one.key):
 		var cost: int = _save_data.node_cost()
 		var held_sora: int = _save_data.inventory.currency
 		return tr("%d Sora takes it.") % cost if held_sora >= cost \
 				else tr("Not enough Sora: %d of %d.") % [held_sora, cost]
-	if one.trait_given != null and not one.trait_given.form_of.is_empty():
-		for mine: WebTrait in TraitWeb.traits_of(_shown):
-			if mine.form_of == one.trait_given.form_of:
+	if one.skill != null and not one.skill.form_of.is_empty():
+		for mine: Skill in SkillTree.skills_of(_shown):
+			if mine.form_of == one.skill.form_of:
 				return tr("Another form of it is held: %s.") % tr(mine.display_name)
 	return tr("Out of reach: take a node beside it first.")

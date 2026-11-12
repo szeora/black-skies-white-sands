@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SpellModifier" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Homing"
+line = "In flight it turns toward its foe."
+weight = 0.5
+homing = 6.0

@@ -63,7 +63,7 @@ func begin(body: Node3D) -> void:
 	elif fresh:
 		_goal = bolt.fresh_foe(fresh_reach)
 		_idle = _goal == null
-	elif aimed or homing > 0.0:
+	elif aimed or _seeking(bolt) > 0.0:
 		_goal = bolt.target if is_instance_valid(bolt.target) else bolt.fresh_foe(fresh_reach)
 	if is_instance_valid(_goal):
 		bolt.aim_at(bolt.middle_of(_goal))
@@ -88,9 +88,9 @@ func tick(body: Node3D, delta: float) -> bool:
 	if _idle or (_landed and not bolt.pierces and not returns):
 		return true
 	var going: bool = is_instance_valid(_goal)
-	if going and (returns or homing > 0.0):
+	if going and (returns or _seeking(bolt) > 0.0):
 		var toward: Vector3 = (bolt.middle_of(_goal) - bolt.global_position).normalized()
-		var turn: float = HOMING_BACK if returns else homing
+		var turn: float = HOMING_BACK if returns else _seeking(bolt)
 		bolt.head(bolt.way.slerp(toward, minf(turn * delta, 1.0)) if bolt.way.dot(toward)
 				> -0.99 else toward)
 		if returns and bolt.global_position.distance_to(bolt.middle_of(_goal)) <= BACK:
@@ -111,3 +111,12 @@ func on_hit(_body: Node3D, _hurt: Area3D) -> void:
 func end(body: Node3D) -> void:
 	(body as SpellBody).disarm()
 	pass
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# How hard the flight turns toward what it goes for: its own, or what the spell's plan has
+# every flight seek with, whichever is more.
+func _seeking(bolt: SpellBody) -> float:
+	return maxf(homing, bolt.plan.homing)

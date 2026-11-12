@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/skills/library/calamity/slam.tres" id="k0"]
+[ext_resource type="Resource" path="res://characters/skills/library/calamity/ruin.tres" id="k1"]
+[ext_resource type="Resource" path="res://characters/skills/library/calamity/aftershock.tres" id="k2"]
+
+[resource]
+script = ExtResource("e2")
+key = &"calamity"
+display_name = "Calamity"
+olrun = "Panthos"
+blurb = "All things end: finishing blows, harm to the whole line, power drawn from one's own wounds."
+lead = 0
+second = 1
+place = 5
+order = 1
+tint = Color(0.66, 0.74, 0.68, 1)
+skills = Array[ExtResource("e1")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])

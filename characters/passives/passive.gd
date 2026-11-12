@@ -1,7 +1,7 @@
 class_name Passive
 extends Resource
 
-# What a Character carries all the while: a Trait's of the web, and one from every ring worn.
+# What a Character carries all the while: a skill's of the tree, and one from every ring worn.
 # Each is plain numbers, off unless set, so a Passive is authored in the inspector, and a
 # Character reads them all summed into one (`merged()`): what it adds to their attributes,
 # their Life, their Energy and the blows of their weapon, and what it brings to walk with them

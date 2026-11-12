@@ -108,7 +108,7 @@ func _check_save() -> void:
 	run.lead(Character.dreamer("Aster", face, Character.Gender.MALE,
 			Attributes.rolled(3, 1, 2, 2)))
 	var sharona: Character = run.member(&"sharona")
-	run.inventory.earn(TraitWeb.cost_of(0))
+	run.inventory.earn(SkillTree.cost_of(0))
 	run.buy_node(&"dream/strength")
 	sharona.life_lost = 5
 	run.inventory.add(RING)

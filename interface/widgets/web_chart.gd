@@ -1,7 +1,7 @@
 class_name WebChart
 extends Control
 
-# The web of principia drawn for one Character (SOURCE.md, The web of principia; TraitWeb), in
+# The web of principia drawn for one Character (SOURCE.md, The web of principia; SkillTree), in
 # the night chart's hand (SkyChart): every link a hairline, every minor a dot, every notable a
 # four-pointed star, a gift a larger one, a keystone and a bridge a star in a small ring, an entry
 # a ring, and at the centre the Dream as the twin moons' crescents. What the Character holds is
@@ -29,9 +29,7 @@ const REACH: float = 0.46
 const NAMES_OUT: float = 1.08
 const DOT: float = 2.5
 const ENTRY_RING: float = 6.0
-const NOTABLE_SIDE: float = 14.0
 const GIFT_SIDE: float = 20.0
-const KEYSTONE_SIDE: float = 20.0
 const BRIDGE_SIDE: float = 14.0
 const RING_ROUND: float = 14.0
 const FOCUS_GAP: float = 6.0
@@ -63,7 +61,7 @@ func show_character(one: Character) -> void:
 	var changed: bool = one != shown
 	shown = one
 	if focus_key.is_empty() or changed:
-		focus_key = TraitWeb.start_of(one)
+		focus_key = SkillTree.start_of(one)
 	if changed and not Widgets.still and is_inside_tree():
 		_drawn = 0.0
 		var arriving: Tween = create_tween()
@@ -73,7 +71,7 @@ func show_character(one: Character) -> void:
 
 # Puts the focus on a node, and says so.
 func focus_on(key: StringName) -> void:
-	if key.is_empty() or key == focus_key or TraitWeb.node(key) == null:
+	if key.is_empty() or key == focus_key or SkillTree.node(key) == null:
 		return
 	focus_key = key
 	pointed.emit(key)
@@ -82,14 +80,14 @@ func focus_on(key: StringName) -> void:
 
 # Where a node stands on the chart, in its own pixels.
 func point_of(key: StringName) -> Vector2:
-	var one: WebNode = TraitWeb.node(key)
+	var one: SkillNode = SkillTree.node(key)
 	return _middle() + one.at * _radius() if one != null else _middle()
 
 # The node nearest a point of the chart, within reach of the pointer; none when there is none.
 func node_at(point: Vector2) -> StringName:
 	var found: StringName = &""
 	var best: float = PICK_REACH
-	for key: StringName in TraitWeb.web().nodes:
+	for key: StringName in SkillTree.tree().nodes:
 		var gap: float = point.distance_to(point_of(key))
 		if gap < best:
 			best = gap
@@ -99,14 +97,14 @@ func node_at(point: Vector2) -> StringName:
 # The node to walk to from one, a way on the screen: the linked node most that way when one lies
 # within the cone of that way, else the nearest node of all in that cone; none when nothing does.
 func node_toward(from: StringName, way: Vector2) -> StringName:
-	var start: WebNode = TraitWeb.node(from)
+	var start: SkillNode = SkillTree.node(from)
 	if start == null:
 		return &""
 	var linked: StringName = _best_toward(from, start.links, way)
 	if not linked.is_empty():
 		return linked
 	var every: Array[StringName] = []
-	every.assign(TraitWeb.web().nodes.keys())
+	every.assign(SkillTree.tree().nodes.keys())
 	return _best_toward(from, every, way)
 
 # =================================================================================================
@@ -117,7 +115,7 @@ func node_toward(from: StringName, way: Vector2) -> StringName:
 func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	for home: Principium in TraitWeb.web().principia:
+	for home: Principium in SkillTree.tree().principia:
 		var named: Label = Widgets.text_in(home.display_name, &"Kicker")
 		named.uppercase = true
 		named.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -168,7 +166,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if shown == null:
 		return
-	var web: TraitWeb = TraitWeb.web()
+	var web: SkillTree = SkillTree.tree()
 	var held: Array[StringName] = _held_keys()
 	var faint: Color = get_theme_color(&"faint", &"WebChart")
 	var open_ink: Color = get_theme_color(&"open", &"WebChart")
@@ -184,7 +182,7 @@ func _draw() -> void:
 			draw_line(point_of(key), point_of(key).lerp(point_of(other), _drawn), ink,
 					HELD_LINE if both else LINE, true)
 	for key: StringName in web.nodes:
-		var ink: Color = full if held.has(key) else (open_ink if TraitWeb.may_take(shown, key)
+		var ink: Color = full if held.has(key) else (open_ink if SkillTree.may_take(shown, key)
 				else line)
 		_draw_node(web.nodes[key], point_of(key), ink, held.has(key))
 	_draw_focus()
@@ -195,23 +193,18 @@ func _draw() -> void:
 # =================================================================================================
 
 # Draws one node in its ink by what it is; the Character's start in their own star's colour.
-func _draw_node(one: WebNode, at: Vector2, ink: Color, held: bool) -> void:
-	var own: bool = one.key == TraitWeb.start_of(shown)
+func _draw_node(one: SkillNode, at: Vector2, ink: Color, held: bool) -> void:
+	var own: bool = one.key == SkillTree.start_of(shown)
 	var shade: Color = shown.star_tint() if own else ink
 	match one.kind:
-		WebNode.Kind.START:
+		SkillNode.Kind.START:
 			_draw_moons(at, shade)
-		WebNode.Kind.ENTRY:
+		SkillNode.Kind.ENTRY:
 			draw_arc(at, ENTRY_RING, 0.0, TAU, 24, shade, LINE, true)
 			draw_circle(at, DOT, shade)
-		WebNode.Kind.NOTABLE:
-			draw_colored_polygon(Widgets.star_points(at, NOTABLE_SIDE), ink)
-		WebNode.Kind.GIFT:
+		SkillNode.Kind.SKILL:
 			draw_colored_polygon(Widgets.star_points(at, GIFT_SIDE), ink)
-		WebNode.Kind.KEYSTONE:
-			draw_colored_polygon(Widgets.star_points(at, KEYSTONE_SIDE), ink)
-			draw_arc(at, RING_ROUND, 0.0, TAU, 32, ink, LINE, true)
-		WebNode.Kind.BRIDGE:
+		SkillNode.Kind.BRIDGE:
 			draw_colored_polygon(Widgets.star_points(at, BRIDGE_SIDE), ink)
 			draw_arc(at, RING_ROUND * 0.75, 0.0, TAU, 24, ink, LINE, true)
 		_:
@@ -227,11 +220,11 @@ func _draw_moons(at: Vector2, ink: Color) -> void:
 
 # Draws the ring round the node in focus.
 func _draw_focus() -> void:
-	var one: WebNode = TraitWeb.node(focus_key)
+	var one: SkillNode = SkillTree.node(focus_key)
 	if one == null or not has_focus() and not get_rect().has_point(get_local_mouse_position()):
 		return
-	var reach: float = FOCUS_GAP + (RING_ROUND if one.kind in [WebNode.Kind.KEYSTONE,
-			WebNode.Kind.START] else NOTABLE_SIDE * 0.5)
+	var reach: float = FOCUS_GAP + (RING_ROUND if one.kind == SkillNode.Kind.START
+			else GIFT_SIDE * 0.5)
 	draw_arc(point_of(focus_key), reach, 0.0, TAU, 32, get_theme_color(&"held", &"WebChart"),
 			HELD_LINE, true)
 	pass
@@ -239,7 +232,7 @@ func _draw_focus() -> void:
 # The keys of every node the shown Character holds, their start among them.
 func _held_keys() -> Array[StringName]:
 	var found: Array[StringName] = []
-	for one: WebNode in TraitWeb.held_by(shown):
+	for one: SkillNode in SkillTree.held_by(shown):
 		found.append(one.key)
 	return found
 
@@ -274,11 +267,11 @@ func _best_toward(from: StringName, keys: Array[StringName], way: Vector2) -> St
 
 # Stands the principia's names round the rim, each over its wedge, its Olrún under it.
 func _lay_names() -> void:
-	var web: TraitWeb = TraitWeb.web()
+	var web: SkillTree = SkillTree.tree()
 	for index: int in range(_names.size()):
 		var home: Principium = web.principia[index]
-		var angle: float = deg_to_rad(TraitWeb.WEDGE_DEGREES * float(home.place))
-		var spot: Vector2 = _middle() + TraitWeb.polar(angle, NAMES_OUT) * _radius()
+		var angle: float = deg_to_rad(SkillTree.WEDGE_DEGREES * float(home.place))
+		var spot: Vector2 = _middle() + SkillTree.polar(angle, NAMES_OUT) * _radius()
 		var named: Label = _names[index]
 		var olrun: Label = _olruns[index]
 		named.size = named.get_combined_minimum_size()

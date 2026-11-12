@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://magic/modifiers/siphon.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+key = &"siphon"
+display_name = "Siphon"
+blurb = "A fifth of what a spell's blows take comes back to you as Life."
+kind = 2
+spell_modifier = ExtResource("e2")

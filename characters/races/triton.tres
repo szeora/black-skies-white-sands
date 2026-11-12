@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Race" format=3]
 
 [ext_resource type="Script" path="res://characters/races/race.gd" id="e1"]
-[ext_resource type="Resource" path="res://characters/web/principia/convergence.tres" id="e2"]
+[ext_resource type="Resource" path="res://characters/skills/principia/convergence.tres" id="e2"]
 
 [resource]
 script = ExtResource("e1")

@@ -97,7 +97,7 @@ func _check_races() -> void:
 				"the %s start on %s" % [race, STARTS[race]])
 	var dreamer: Race = load("res://characters/races/dreamer.tres") as Race
 	_expect(dreamer != null and dreamer.immortal and dreamer.principium == null
-			and TraitWeb.start_of(Character.template(&"dreamer")) == TraitWeb.DREAM,
+			and SkillTree.start_of(Character.template(&"dreamer")) == SkillTree.DREAM,
 			"the Dreamer starts at the Dream, and cannot die")
 	pass
 

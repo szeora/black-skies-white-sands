@@ -68,8 +68,9 @@ func _on_kit_changed() -> void:
 	pass
 
 # Dresses the player as the party's leader and forms everyone else behind them, with what their
-# Traits bring: their shapes, beasts and creatures everywhere, and their mounts out in the
-# world (`afield`) only, kept outside while they are indoors; the HUD shows the party's vitals.
+# skills and their own bring: their shapes, beasts and creatures everywhere, and their mounts out
+# in the world (`afield`) only, kept outside while they are indoors; the HUD shows the party's
+# vitals.
 func _muster(afield: bool = false) -> void:
 	var party: Array[Character] = save_data.party()
 	if not party.is_empty():

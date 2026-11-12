@@ -2,7 +2,8 @@ class_name PhaseField
 extends SpellPhase
 
 # The spell stays where it is for a `time` and strikes on: every `beat` everything within its
-# `radius` takes this phase's share, the first beat at once.
+# `radius` takes this phase's share, the first beat at once. It lasts as much longer as the
+# spell's plan has fields last.
 
 # =================================================================================================
 # ELEMENTS
@@ -14,6 +15,7 @@ extends SpellPhase
 
 var _clock: float = 0.0
 var _next: float = 0.0
+var _lasts: float = 0.0
 
 # =================================================================================================
 # HOOKS
@@ -23,7 +25,8 @@ var _next: float = 0.0
 func begin(body: Node3D) -> void:
 	_clock = 0.0
 	_next = 0.0
-	(body as SpellBody).show_ring(radius, time)
+	_lasts = time * (body as SpellBody).plan.field_scale
+	(body as SpellBody).show_ring(radius, _lasts)
 	pass
 
 # Strikes on every beat; over when its time is.
@@ -32,4 +35,4 @@ func tick(body: Node3D, delta: float) -> bool:
 		_next += beat
 		(body as SpellBody).arm(share, SpellBody.round_box(radius), true)
 	_clock += delta
-	return _clock >= time
+	return _clock >= _lasts

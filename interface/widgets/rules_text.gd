@@ -2,7 +2,7 @@ class_name RulesText
 extends RefCounted
 
 # What a thing gives, written the way a card writes it, as BBCode in the player's language: the
-# attributes it adds each behind a dot of its colour, a Passive or a Trait marked as what it is
+# attributes it adds each behind a dot of its colour, a Passive or a skill marked as what it is
 # with its name in bold and what it does under it, every keyword marked (Glossary). The Party
 # page, the web of principia and the new-game page's account of a choice are written by it,
 # so they never say one thing in two ways.
@@ -33,9 +33,11 @@ static func passive(rule: Passive) -> String:
 			TranslationServer.translate(rule.display_name),
 			Glossary.marked(TranslationServer.translate(rule.blurb))]
 
-# A Trait of the web as a card writes it: what kind of node it is, its name, and what it does.
-static func web_trait(given: WebTrait, kind: String) -> String:
-	return "%s  [b]%s[/b]\n%s" % [kind_mark(TranslationServer.translate(kind)),
+# A skill of the tree as a card writes it: what kind of skill it is, its name, and what it
+# does.
+static func skill(given: Skill) -> String:
+	return "%s  [b]%s[/b]\n%s" % [
+			kind_mark(TranslationServer.translate(Skill.KINDS[given.kind])),
 			TranslationServer.translate(given.display_name),
 			Glossary.marked(TranslationServer.translate(given.blurb))]
 

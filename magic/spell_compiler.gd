@@ -7,7 +7,7 @@ extends RefCounted
 # read in the order it was written: the first step's rule says how it comes to be and each
 # later one what then happens to it (StepRule); a bolt no later step sends is loosed right
 # after it is made, so what follows happens where it lands. The modifiers of whoever casts it
-# (rings, Traits) then shape the plan. The cooldown is a base, what each step and modifier
+# (rings, skills) then shape the plan. The cooldown is a base, what each step and modifier
 # weighs, less the share Intellect takes off; what it does is raised by Psyche (Roberto,
 # November 2026). Every number here is a placeholder, his to set.
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://magic/modifiers/tide.tres" id="e2"]
+
+[resource]
+script = ExtResource("e1")
+key = &"tide"
+display_name = "Tide"
+blurb = "Equilibrium and Convergence: a spell lands a little more for every foe already struck, and draws foes in from further."
+kind = 2
+spell_modifier = ExtResource("e2")

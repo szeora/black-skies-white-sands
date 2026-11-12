@@ -2,10 +2,10 @@ class_name Character
 extends Resource
 
 # A full sheet: who they are, their race (which sets where they start on the web of
-# principia), their starting attributes, the nodes they take on the web (`taken`, the web's
-# node keys, TraitWeb), how much of their Life the last fights took, and, for the
+# skills), their starting attributes, the nodes they take on the tree (`taken`, the tree's
+# node keys, SkillTree), how much of their Life the last fights took, and, for the
 # leader alone, the rings worn and the weapon held. What they carry all the while is their
-# Traits' and their rings' (`gift()`); where a Trait brings a creature or a shape, the
+# skills' and their rings' (`gift()`); where a skill brings a creature or a shape, the
 # Character's own takes its place once they have one (`mount`, `companion`, `summon`, `shape`).
 # Their outfit is only a name today.
 #
@@ -183,7 +183,7 @@ func principium() -> Principium:
 func attributes() -> Attributes:
 	var score: Attributes = base.plus(null) if base != null \
 			else Attributes.rolled(BASE_SCORE, BASE_SCORE, BASE_SCORE, BASE_SCORE)
-	return score.plus(TraitWeb.boost_of(self)).plus(gift().boost)
+	return score.plus(SkillTree.boost_of(self)).plus(gift().boost)
 
 # Their Life and Energy whole, as their attributes and level derive them.
 func vitals() -> Vitals:
@@ -200,11 +200,11 @@ func mend(amount: int) -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# Every passive they carry, each once: their Traits' and one from every ring worn, at its
+# Every passive they carry, each once: their skills' and one from every ring worn, at its
 # tier.
 func passives() -> Array[Passive]:
 	var found: Array[Passive] = []
-	for one: Passive in TraitWeb.passives_of(self):
+	for one: Passive in SkillTree.passives_of(self):
 		if one != null and not found.has(one):
 			found.append(one)
 	for ring: Item in rings:
@@ -214,14 +214,14 @@ func passives() -> Array[Passive]:
 				found.append(worn)
 	return found
 
-# Everything that changes the spells they cast: what their rings bring, then their Traits'.
+# Everything that changes the spells they cast: what their rings bring, then their skills'.
 func spell_modifiers() -> Array[SpellModifier]:
 	var found: Array[SpellModifier] = []
 	for ring: Item in rings:
 		var worn: Ring = ring.article as Ring
 		if worn != null and worn.spell_modifier != null and not found.has(worn.spell_modifier):
 			found.append(worn.spell_modifier)
-	for one: SpellModifier in TraitWeb.spell_modifiers_of(self):
+	for one: SpellModifier in SkillTree.spell_modifiers_of(self):
 		if not found.has(one):
 			found.append(one)
 	return found
@@ -236,31 +236,36 @@ func plan_of(spell: Spell) -> SpellPlan:
 func gift() -> Passive:
 	return Passive.merged(passives())
 
-# What they ride while a Trait of theirs has them ride their beast: their own mount, or the
-# placeholder the Trait names; null for anyone who does not ride.
+# What they ride: their own mount, or the placeholder a skill of theirs names; null for anyone
+# who does not ride. A companion, who has no tree, rides only a mount of their own.
 func ridden() -> Beast:
-	var given: Beast = gift().mount
-	return mount if mount != null and given != null else given
+	return mount if mount != null else gift().mount
 
-# The beast at their side while a Trait of theirs keeps one: their own, or the placeholder; null
-# without one, or when they ride it instead (Mounted).
+# The beast at their side: their own, or the placeholder a skill of theirs names; null without
+# one, or when they ride it instead.
 func kept() -> Beast:
-	if gift().mount != null:
+	if ridden() != null:
 		return null
-	var given: Beast = gift().companion
-	return companion if companion != null and given != null else given
+	return companion if companion != null else gift().companion
 
-# The creature they call to their side while a Trait of theirs calls one: their own creature, or
-# the placeholder; null without one.
+# The creature they call to their side: their own, or the placeholder a skill of theirs
+# names; null without one.
 func summoned() -> Summon:
-	var given: Summon = gift().summon
-	return summon if summon != null and given != null else given
+	return summon if summon != null else gift().summon
 
-# The beast they change into while a Trait of theirs gives them a shape: their own shape, or the
-# placeholder; null without one.
+# The beast they change into: their own shape, or the placeholder a skill of theirs names;
+# null without one.
 func worn_shape() -> Shape:
-	var given: Shape = gift().shape
-	return shape if shape != null and given != null else given
+	return shape if shape != null else gift().shape
+
+# The keys of the skills of the tree they hold and that work: what a walker dressed as them
+# knows how to do.
+func skills() -> Array[StringName]:
+	return SkillTree.known_by(self)
+
+# What the skills they hold change about the sword's swings, as one.
+func sword_skill() -> SwordSkill:
+	return SkillTree.sword_of(self)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -294,13 +299,13 @@ func ring_room() -> int:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes a node of the web, when it may be taken (TraitWeb.may_take()), and with it a level;
+# Takes a node of the web, when it may be taken (SkillTree.may_take()), and with it a level;
 # says whether it was. What it costs is paid by the run (`SaveData.buy_node()`).
 func take_node(key: StringName) -> bool:
-	if not TraitWeb.may_take(self, key):
+	if not SkillTree.may_take(self, key):
 		return false
 	taken.append(key)
-	level = TraitWeb.spent_by(self)
+	level = SkillTree.spent_by(self)
 	return true
 
 # The Tonic of Rebirth: every node of the web given back, and every level with them; the

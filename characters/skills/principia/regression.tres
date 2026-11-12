@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/skills/library/regression/siphon.tres" id="k0"]
+[ext_resource type="Resource" path="res://characters/skills/library/regression/riposte.tres" id="k1"]
+[ext_resource type="Resource" path="res://characters/skills/library/regression/rewind.tres" id="k2"]
+
+[resource]
+script = ExtResource("e2")
+key = &"regression"
+display_name = "Regression"
+olrun = "Célios"
+blurb = "All returns to what it was: harm cleansed and turned back, Life returned, an enemy's gains reverted."
+lead = 3
+second = 1
+place = 9
+order = 2
+tint = Color(0.48, 0.88, 0.92, 1)
+skills = Array[ExtResource("e1")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])

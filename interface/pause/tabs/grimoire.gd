@@ -112,7 +112,7 @@ func tear_out() -> void:
 
 # Learns the Principia's names.
 func _ready() -> void:
-	for home: Principium in TraitWeb.listed():
+	for home: Principium in SkillTree.listed():
 		_names[home.key] = home.display_name
 	pass
 
@@ -181,7 +181,7 @@ func _show_desk(quiet: bool = true) -> void:
 		pip.tooltip_text = tr(UNWRITTEN) if pip.disabled else ""
 		natures.add_child(pip)
 	Widgets.clear(principia)
-	for home: Principium in TraitWeb.listed():
+	for home: Principium in SkillTree.listed():
 		var at: int = draft.steps.find(home.key)
 		var cell: Button = _pick(String(home.key).to_pascal_case(), tr(home.display_name)
 				if at < 0 else STEP_SIGN % [at + 1, tr(home.display_name)], &"", CELL_SIZE,

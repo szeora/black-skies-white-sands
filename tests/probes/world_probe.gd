@@ -158,6 +158,34 @@ func _ready() -> void:
 	await _frames(20)
 	_expect(not hero.swimming and not hero.body.is_swimming(),
 			"and he stands again on dry land")
+	var known: Array[StringName] = hero.skills
+	var stride: Array[StringName] = [&"water_stride"]
+	hero.learn(stride, hero.sword)
+	hero.stamina.fill()
+	Input.action_press(&"move_right")
+	await _frames(10)
+	Input.action_press(MotionInput.DASH)
+	var strode: int = 0
+	var deepest: float = 0.0
+	for step: int in range(1800):
+		await _frames(1)
+		if hero.legs() is MotionStride:
+			strode += 1
+			deepest = maxf(deepest, hero.water.y)
+		if hero.swimming:
+			break
+	Input.action_release(MotionInput.DASH)
+	Input.action_release(&"move_right")
+	print("stride: %d ticks over water as deep as %.1f m, then swimming %s with %.2f charges"
+			% [strode, deepest, hero.swimming, hero.stamina.level])
+	_expect(strode > 60 and deepest > Walker.SWIM_FROM and hero.swimming
+			and hero.stamina.level < 0.5,
+			"one who knows how runs on over the sea past where others swim, and sinks into a "
+			+ "swim when the Energy for it is spent: %d ticks, %.1f m deep" % [strode, deepest])
+	hero.learn(known, hero.sword)
+	hero.stamina.fill()
+	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
+	await _frames(20)
 	world.deep_guard.calm()
 	await _frames(2)
 	_expect(GameState.save_data.in_world and GameState.save_data.world_position.distance_to(

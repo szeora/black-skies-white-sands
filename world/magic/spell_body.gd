@@ -69,6 +69,7 @@ func launch(of: SpellPlan, by: Walker, at: Node3D, from: Vector3, toward: Vector
 	target = at
 	lesser = share
 	phases = of.fresh_phases(first)
+	pierces = of.pierces
 	global_position = from
 	head(toward)
 	shape.scale = Vector3.ONE * lerpf(0.6, 1.0, clampf(share, 0.0, 1.0))
@@ -244,12 +245,19 @@ func _begin(which: int) -> void:
 	phases[index].begin(self)
 	pass
 
-# A blow landed on a hurt box: the foe is remembered, the phase under way is told, and the
-# strike arcs on to the foes near it when the plan has it arc.
+# A blow landed on a hurt box: the foe is remembered (and every blow after lands more, for a
+# plan that grows with the foes struck), the caster is given Life back and the foe's blows
+# are held back where the plan has them be, the phase under way is told, and the strike arcs
+# on to the foes near it when the plan has it arc.
 func _on_struck(hurt: HurtBox) -> void:
 	var foe: Foe = hurt.get_parent() as Foe
 	if foe != null and not struck.has(foe):
 		struck.append(foe)
+		lesser *= 1.0 + plan.per_foe
+	if plan.siphon > 0.0:
+		mend_caster(maxi(roundi(float(hit_box.damage) * plan.siphon), 1))
+	if foe != null and plan.silence > 0.0:
+		foe.tire(plan.silence)
 	if index >= 0 and index < phases.size():
 		phases[index].on_hit(self, hurt)
 	if foe == null or plan.arcs <= 0:

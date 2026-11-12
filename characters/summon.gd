@@ -1,7 +1,7 @@
 class_name Summon
 extends Resource
 
-# The creature a Character's Trait calls to their side: neither a Character nor a Nightmare, it
+# The creature a Character's skill calls to their side: neither a Character nor a Nightmare, it
 # wears the characters' model in its own colour and walks with its owner (FollowerGroup). A
 # placeholder until each Character has a creature of their own.
 

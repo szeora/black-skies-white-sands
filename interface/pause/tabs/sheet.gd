@@ -8,7 +8,7 @@ extends MenuTab
 # night's chart and their constellation, their name, their tags and their facts as figures), the
 # key that opens their deck named at its foot. Pressing a portrait, or the card key (F,
 # Square), steps into the panel, which turns to their deck and pauses the game
-# (MenuTab.panel_wanted), the profile and its model stepping away: every Trait they have, then
+# (MenuTab.panel_wanted), the profile and its model stepping away: every skill they have, then
 # their race's card (FlipCard), turning over to what it gives while the focus or the pointer
 # is on it, their story, their outfit and rings,
 # and, for the leader, the way into the web of principia, where levels are bought with Sora
@@ -259,7 +259,7 @@ func _paint() -> void:
 		return
 	profile.show_character(_shown)
 	Widgets.prompt_row(profile.foot, [PackedStringArray(["feature",
-			tr("traits, card and story")])])
+			tr("skills, card and story")])])
 	story.text = tr(_shown.story)
 	story.visible = not _shown.story.is_empty()
 	_build_abilities()
@@ -307,15 +307,15 @@ func _card(kind: String, called: String, art: Texture2D, tint: Color, back: Stri
 	card.fill(kind, called, art, tint, back)
 	return card
 
-# Builds the head of the deck: every Trait the shown Character took on the web, under its
+# Builds the head of the deck: every skill the shown Character took on the tree, under its
 # heading and written out the way a card writes it.
 func _build_abilities() -> void:
 	Widgets.clear(abilities)
-	var held: Array[WebTrait] = TraitWeb.traits_of(_shown)
+	var held: Array[Skill] = SkillTree.skills_of(_shown)
 	if held.is_empty():
 		return
-	abilities.add_child(SectionHead.of(tr("Traits")))
-	for one: WebTrait in held:
+	abilities.add_child(SectionHead.of(tr("Skills")))
+	for one: Skill in held:
 		var text: RichTextLabel = RichTextLabel.new()
 		text.bbcode_enabled = true
 		text.fit_content = true
@@ -324,7 +324,7 @@ func _build_abilities() -> void:
 		text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		text.theme_type_variation = &"CardText"
-		text.text = RulesText.web_trait(one, tr("Trait"))
+		text.text = RulesText.skill(one)
 		abilities.add_child(text)
 	pass
 

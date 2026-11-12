@@ -13,11 +13,11 @@ msgstr ""
 msgid "%d / %d life"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:100
+#: interface/pause/tabs/web.gd:87
 msgid "%d Sora held"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:135
+#: interface/pause/tabs/web.gd:122
 msgid "%d Sora takes it."
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "%s  level %d   %d / %d life"
 msgstr ""
 
-#: characters/web/web_node.gd:39
+#: characters/skills/skill_node.gd:40
 msgid "%s Entry"
 msgstr ""
 
@@ -65,11 +65,11 @@ msgstr ""
 msgid "(empty)"
 msgstr ""
 
-#: characters/web/web_node.gd:58
+#: characters/skills/skill_node.gd:60
 msgid "+%d Energy"
 msgstr ""
 
-#: characters/web/web_node.gd:55
+#: characters/skills/skill_node.gd:57
 msgid "+%d%% Life"
 msgstr ""
 
@@ -157,6 +157,14 @@ msgstr ""
 msgid "A daemon sorceress of the night, drinking the will of every foe."
 msgstr ""
 
+#: characters/skills/library/divergence/blink.tres:9
+msgid "A dash in the air is faster, and no blow can reach you while it lasts."
+msgstr ""
+
+#: characters/skills/library/domination/overbear.tres:9
+msgid "A dash on the ground strikes what it passes, and sends it reeling."
+msgstr ""
+
 #: characters/roster/nyrun.tres:19
 msgid "A dragon ascetic who fights with an open hand and binds foes in coils."
 msgstr ""
@@ -177,8 +185,32 @@ msgstr ""
 msgid "A field stands round the caster and strikes on for a while."
 msgstr ""
 
+#: characters/skills/library/regression/siphon.tres:10
+msgid "A fifth of what a spell's blows take comes back to you as Life."
+msgstr ""
+
+#: magic/modifiers/siphon.tres:8
+msgid "A fifth of what its blows take comes back as Life."
+msgstr ""
+
+#: characters/skills/library/revocation/silence.tres:10
+msgid "A foe a spell strikes can make no blow for two seconds."
+msgstr ""
+
+#: magic/modifiers/reversal.tres:8
+msgid "A foe it strikes can make no blow for 1 second, and if it struck some of its cooldown comes back."
+msgstr ""
+
+#: magic/modifiers/silence.tres:8
+msgid "A foe it strikes can make no blow for 2 seconds."
+msgstr ""
+
 #: magic/library/offensive/domination.tres:27
 msgid "A heavy bolt is made that strikes hard."
+msgstr ""
+
+#: characters/skills/library/equilibrium/poise.tres:14
+msgid "A light blow no longer breaks your swing."
 msgstr ""
 
 #: characters/races/leshy.tres:9
@@ -221,8 +253,40 @@ msgstr ""
 msgid "A revenant who walked out of the grave cursing, and has not stopped."
 msgstr ""
 
-#: characters/web/traits/creation/nurture.tres:10
+#: characters/skills/library/perpetuity/momentum.tres:9
+msgid "A slide runs on over level ground for as long as your Energy lasts."
+msgstr ""
+
+#: characters/skills/library/domination/homing.tres:10
+msgid "A spell in flight turns toward its foe."
+msgstr ""
+
+#: characters/skills/library/equilibrium/balance.tres:10
+msgid "A spell lands a little more for every foe it has already struck."
+msgstr ""
+
+#: characters/skills/library/creation/seed.tres:10
+msgid "A spell leaves a small field where it ends, striking on for a moment."
+msgstr ""
+
+#: characters/skills/library/change/transmute.tres:10
+msgid "A spell passes through what it strikes and goes on."
+msgstr ""
+
+#: characters/skills/library/creation/echoes.tres:10
 msgid "A spell that begins with Creation travels with two lesser copies of itself."
+msgstr ""
+
+#: characters/skills/library/convergence/gather.tres:10
+msgid "A spell that draws foes in reaches half again as far."
+msgstr ""
+
+#: characters/skills/library/divergence/fork.tres:10
+msgid "A spell that splits splits into one part more."
+msgstr ""
+
+#: characters/skills/library/regression/rewind.tres:10
+msgid "A spell that struck something gives back a quarter of the cooldown it has left as it ends."
 msgstr ""
 
 #: characters/races/celestial.tres:9
@@ -231,6 +295,18 @@ msgstr ""
 
 #: characters/races/triton.tres:9
 msgid "A strange being born of the unknown of the seas."
+msgstr ""
+
+#: characters/skills/library/regression/riposte.tres:14
+msgid "A swing made out of a dash lands half again as hard."
+msgstr ""
+
+#: characters/skills/library/perpetuity/unbroken.tres:14
+msgid "A swing out of a dash is the combo's next, not a lunge: a dash no longer breaks the combo."
+msgstr ""
+
+#: magic/modifiers/renewal.tres:8
+msgid "A tenth of what its blows take comes back as Life, and it travels with a lesser copy of itself."
 msgstr ""
 
 #: characters/roster/mitros.tres:18
@@ -265,19 +341,23 @@ msgstr ""
 msgid "After a dash, keep running until you stop walking, without holding the button."
 msgstr ""
 
+#: characters/skills/library/calamity/aftershock.tres:9 magic/modifiers/aftershock.tres:7
+msgid "Aftershock"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:30
 msgid "All"
 msgstr ""
 
-#: characters/web/principia/regression.tres:10
+#: characters/skills/principia/regression.tres:14
 msgid "All returns to what it was: harm cleansed and turned back, Life returned, an enemy's gains reverted."
 msgstr ""
 
-#: characters/web/principia/calamity.tres:10
+#: characters/skills/principia/calamity.tres:14
 msgid "All things end: finishing blows, harm to the whole line, power drawn from one's own wounds."
 msgstr ""
 
-#: characters/web/principia/convergence.tres:10
+#: characters/skills/principia/convergence.tres:14
 msgid "All things flow together: stacks drawn together, bursts chained, the party striking as one."
 msgstr ""
 
@@ -345,7 +425,7 @@ msgstr ""
 msgid "Another bolt is made where the spell is and flies at the nearest foe."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:140
+#: interface/pause/tabs/web.gd:127
 msgid "Another form of it is held: %s."
 msgstr ""
 
@@ -389,6 +469,10 @@ msgstr ""
 msgid "Attack"
 msgstr ""
 
+#: characters/skills/library/domination/charged_swing.tres:16
+msgid "Attack held through a swing follows it with a heavy blow that ends the combo."
+msgstr ""
+
 #: interface/panels/new_game.gd:268
 msgid "Attribute"
 msgstr ""
@@ -409,11 +493,15 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#: characters/skills/library/equilibrium/balance.tres:9 magic/modifiers/balance.tres:7
+msgid "Balance"
+msgstr ""
+
 #: world/tower/library/fourth.tres:8 world/tower/library/second.tres:8 world/tower/library/third.tres:8
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
-#: characters/web/traits/domination/beast.tres:15 characters/web/traits/domination/beast.tres:9
+#: characters/skills/library/domination/beast.tres:15 characters/skills/library/domination/beast.tres:9
 msgid "Beast"
 msgstr ""
 
@@ -435,6 +523,10 @@ msgstr ""
 
 #: core/graphics.gd:48
 msgid "Bilinear"
+msgstr ""
+
+#: characters/skills/library/divergence/blink.tres:8
+msgid "Blink"
 msgstr ""
 
 #: core/graphics.gd:29
@@ -465,8 +557,12 @@ msgstr ""
 msgid "Buy: %d Sora"
 msgstr ""
 
-#: characters/web/principia/calamity.tres:8
+#: characters/skills/principia/calamity.tres:12
 msgid "Calamity"
+msgstr ""
+
+#: characters/skills/library/bridges/reckoning.tres:15
+msgid "Calamity and Equilibrium: every swing strikes a second time, lightly, and the last cuts a wind-up short."
 msgstr ""
 
 #: world/tower/tower.gd:208
@@ -505,12 +601,20 @@ msgstr ""
 msgid "Celestial"
 msgstr ""
 
-#: characters/web/principia/change.tres:10
+#: characters/skills/principia/change.tres:13
 msgid "Change"
 msgstr ""
 
 #: core/settings.gd:80
 msgid "Change Shape or Menu View"
+msgstr ""
+
+#: characters/skills/library/bridges/prism.tres:10
+msgid "Change and Divergence: a spell arcs to a foe near the one it strikes, and splits into one part more."
+msgstr ""
+
+#: characters/skills/library/domination/charged_swing.tres:15
+msgid "Charged Swing"
 msgstr ""
 
 #: interface/widgets/glossary.gd:13
@@ -541,6 +645,10 @@ msgstr ""
 msgid "Colour Vision"
 msgstr ""
 
+#: characters/skills/library/convergence/water_stride.tres:9
+msgid "Coming to water at a run, you run on over it for as long as your Energy lasts."
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:30
 msgid "Consumables"
 msgstr ""
@@ -561,8 +669,12 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: characters/web/principia/convergence.tres:8
+#: characters/skills/principia/convergence.tres:12
 msgid "Convergence"
+msgstr ""
+
+#: characters/skills/library/bridges/undertow.tres:10
+msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
 #: interface/pause/tabs/grimoire.gd:220 interface/widgets/character_profile.gd:34
@@ -581,8 +693,12 @@ msgstr ""
 msgid "Could not load %s (%s). The Output panel says why."
 msgstr ""
 
-#: characters/web/principia/creation.tres:11
+#: characters/skills/principia/creation.tres:13
 msgid "Creation"
+msgstr ""
+
+#: characters/skills/library/bridges/mutation.tres:10
+msgid "Creation and Change: a spell travels with a lesser copy of itself, and passes through what it strikes."
 msgstr ""
 
 #: characters/summons/familiar.tres:7
@@ -591,6 +707,10 @@ msgstr ""
 
 #: core/settings.gd:49
 msgid "Cross"
+msgstr ""
+
+#: characters/skills/library/calamity/slam.tres:9
+msgid "Crouch in the air dives at the ground for a charge of Energy, and the landing bursts round you."
 msgstr ""
 
 #: core/graphics.gd:24
@@ -653,12 +773,24 @@ msgstr ""
 msgid "Distance"
 msgstr ""
 
-#: characters/web/principia/divergence.tres:8
+#: characters/skills/principia/divergence.tres:12
 msgid "Divergence"
 msgstr ""
 
-#: characters/web/principia/domination.tres:11
+#: characters/skills/library/bridges/hunt.tres:10
+msgid "Divergence and Domination: a spell in flight turns toward its foe, and lands a little more for every foe already struck."
+msgstr ""
+
+#: characters/skills/principia/domination.tres:14
 msgid "Domination"
+msgstr ""
+
+#: characters/skills/library/bridges/dominion.tres:15
+msgid "Domination and Perpetuity: a light blow no longer breaks your swing, and a dash no longer breaks the combo."
+msgstr ""
+
+#: characters/skills/library/bridges/dominion.tres:14
+msgid "Dominion"
 msgstr ""
 
 #: characters/roster/dorn.tres:17
@@ -701,7 +833,7 @@ msgstr ""
 msgid "Eagle Talisman"
 msgstr ""
 
-#: magic/modifiers/echoes.tres:7
+#: characters/skills/library/creation/echoes.tres:9 magic/modifiers/echoes.tres:7
 msgid "Echoes"
 msgstr ""
 
@@ -713,12 +845,20 @@ msgstr ""
 msgid "Elk Signet"
 msgstr ""
 
+#: characters/skills/library/bridges/embers.tres:9 magic/modifiers/embers.tres:7
+msgid "Embers"
+msgstr ""
+
 #: interface/widgets/character_profile.gd:34 interface/widgets/glossary.gd:13
 msgid "Energy"
 msgstr ""
 
-#: characters/web/principia/equilibrium.tres:8
+#: characters/skills/principia/equilibrium.tres:12
 msgid "Equilibrium"
+msgstr ""
+
+#: characters/skills/library/bridges/tide.tres:10
+msgid "Equilibrium and Convergence: a spell lands a little more for every foe already struck, and draws foes in from further."
 msgstr ""
 
 #: characters/roster/etheldred.tres:17
@@ -729,7 +869,11 @@ msgstr ""
 msgid "Every blow of the weapon deals 1 more damage a tier."
 msgstr ""
 
-#: characters/web/principia/equilibrium.tres:10
+#: characters/skills/library/calamity/aftershock.tres:10
+msgid "Every burst of a spell breaks out a second time, at half."
+msgstr ""
+
+#: characters/skills/principia/equilibrium.tres:14
 msgid "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
 msgstr ""
 
@@ -739,6 +883,14 @@ msgstr ""
 
 #: interface/panels/new_game.gd:244
 msgid "Every point is spread"
+msgstr ""
+
+#: characters/skills/library/divergence/twin_cut.tres:14
+msgid "Every swing strikes a second time, lighter."
+msgstr ""
+
+#: characters/skills/library/change/shifting_edge.tres:21
+msgid "Every swing throws a short wave of Change, at a quarter of what the spell does."
 msgstr ""
 
 #: interface/panels/rest.gd:64
@@ -773,12 +925,20 @@ msgstr ""
 msgid "Finesse"
 msgstr ""
 
+#: characters/skills/library/revocation/flight.tres:8
+msgid "Flight"
+msgstr ""
+
 #: interface/panels/lift.gd:35
 msgid "Floor %d"
 msgstr ""
 
 #: core/graphics.gd:29
 msgid "Fog"
+msgstr ""
+
+#: characters/skills/library/divergence/fork.tres:9 magic/modifiers/fork.tres:7
+msgid "Fork"
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:36
@@ -789,6 +949,10 @@ msgstr ""
 msgid "Fourth Floor"
 msgstr ""
 
+#: characters/skills/library/creation/fourth_swing.tres:15
+msgid "Fourth Swing"
+msgstr ""
+
 #: core/graphics.gd:29
 msgid "Frame Rate Limit"
 msgstr ""
@@ -797,8 +961,16 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
+#: characters/skills/library/convergence/gather.tres:9 magic/modifiers/gather.tres:7
+msgid "Gather"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:30
 msgid "General"
+msgstr ""
+
+#: characters/skills/library/equilibrium/glide.tres:8
+msgid "Glide"
 msgstr ""
 
 #: core/graphics.gd:29
@@ -815,6 +987,10 @@ msgstr ""
 
 #: world/overworld.gd:270
 msgid "Going Up: %s"
+msgstr ""
+
+#: characters/skills/library/change/wall_run.tres:9
+msgid "Going fast beside a wall in the air, you run along it for a moment, once before you land."
 msgstr ""
 
 #: characters/nightmares/golem.tres:9
@@ -881,6 +1057,10 @@ msgstr ""
 msgid "Holm Oak"
 msgstr ""
 
+#: characters/skills/library/domination/homing.tres:9 magic/modifiers/homing.tres:7
+msgid "Homing"
+msgstr ""
+
 #: characters/beasts/horse.tres:8
 msgid "Horse"
 msgstr ""
@@ -925,6 +1105,10 @@ msgstr ""
 msgid "Human"
 msgstr ""
 
+#: characters/skills/library/bridges/hunt.tres:9 magic/modifiers/hunt.tres:7
+msgid "Hunt"
+msgstr ""
+
 #: characters/nightmares/husk.tres:9
 msgid "Husk"
 msgstr ""
@@ -941,8 +1125,20 @@ msgstr ""
 msgid "INT"
 msgstr ""
 
+#: magic/modifiers/rewind.tres:8
+msgid "If it struck, a quarter of the cooldown left comes back as it ends."
+msgstr ""
+
 #: characters/roster/illyas.tres:18
 msgid "Illyas"
+msgstr ""
+
+#: magic/modifiers/hunt.tres:8
+msgid "In flight it turns toward its foe, and lands more for every foe already struck."
+msgstr ""
+
+#: magic/modifiers/homing.tres:8
+msgid "In flight it turns toward its foe."
 msgstr ""
 
 #: core/graphics.gd:29
@@ -977,6 +1173,10 @@ msgstr ""
 msgid "Iron Sword"
 msgstr ""
 
+#: magic/modifiers/prism.tres:8
+msgid "It arcs to a foe near the one it strikes, and splits into one part more."
+msgstr ""
+
 #: magic/library/offensive/calamity.tres:23
 msgid "It bursts where it is."
 msgstr ""
@@ -989,12 +1189,32 @@ msgstr ""
 msgid "It comes back to the caster, striking again on its way."
 msgstr ""
 
+#: magic/modifiers/undertow.tres:8
+msgid "It draws foes in from further, and a foe it strikes can make no blow for 1 second."
+msgstr ""
+
+#: magic/modifiers/gather.tres:8
+msgid "It draws foes in from half again as far."
+msgstr ""
+
 #: magic/library/offensive/convergence.tres:25
 msgid "It draws the foes near it toward itself."
 msgstr ""
 
 #: magic/library/offensive/revocation.tres:29
 msgid "It is sent at the foe, and cuts a wind-up short."
+msgstr ""
+
+#: magic/modifiers/tide.tres:8
+msgid "It lands more for every foe already struck, and draws foes in from further."
+msgstr ""
+
+#: magic/modifiers/balance.tres:8
+msgid "It lands more for every foe it has already struck."
+msgstr ""
+
+#: magic/modifiers/transmute.tres:8
+msgid "It passes through what it strikes and goes on."
 msgstr ""
 
 #: magic/library/offensive/domination.tres:29
@@ -1005,8 +1225,16 @@ msgstr ""
 msgid "It splits in three."
 msgstr ""
 
+#: magic/modifiers/fork.tres:8
+msgid "It splits into one part more."
+msgstr ""
+
 #: magic/library/offensive/perpetuity.tres:23
 msgid "It stays where it is and strikes on for a while."
+msgstr ""
+
+#: magic/modifiers/mutation.tres:8
+msgid "It travels with a lesser copy of itself, and passes through what it strikes."
 msgstr ""
 
 #: magic/library/offensive/change.tres:31
@@ -1029,6 +1257,18 @@ msgstr ""
 msgid "Its Floors"
 msgstr ""
 
+#: magic/modifiers/aftershock.tres:8
+msgid "Its bursts break out a second time, at half."
+msgstr ""
+
+#: magic/modifiers/embers.tres:8
+msgid "Its bursts break out a second time, lighter, and its fields last longer."
+msgstr ""
+
+#: magic/modifiers/linger.tres:8
+msgid "Its fields last half again as long."
+msgstr ""
+
 #: interface/saves/save_browser.gd:29
 msgid "Jan"
 msgstr ""
@@ -1047,6 +1287,14 @@ msgstr ""
 
 #: core/settings.gd:80
 msgid "Jump"
+msgstr ""
+
+#: characters/skills/library/revocation/flight.tres:9
+msgid "Jump held on in the air revokes gravity: you fly, spending Energy all the while."
+msgstr ""
+
+#: characters/skills/library/equilibrium/glide.tres:9
+msgid "Jump held while falling lets you fall slowly."
 msgstr ""
 
 #: interface/saves/save_browser.gd:29
@@ -1085,7 +1333,7 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:98 interface/saves/save_browser.gd:170
+#: interface/pause/tabs/web.gd:85 interface/saves/save_browser.gd:170
 msgid "Level %d"
 msgstr ""
 
@@ -1115,6 +1363,10 @@ msgstr ""
 
 #: items/library/lightning_ring.tres:8
 msgid "Lightning Bolt Ring"
+msgstr ""
+
+#: characters/skills/library/perpetuity/linger.tres:9 magic/modifiers/linger.tres:7
+msgid "Linger"
 msgstr ""
 
 #: characters/beasts/lion.tres:8
@@ -1217,6 +1469,10 @@ msgstr ""
 msgid "Mitros"
 msgstr ""
 
+#: characters/skills/library/perpetuity/momentum.tres:8
+msgid "Momentum"
+msgstr ""
+
 #: items/library/moon_shard.tres:7
 msgid "Moon Shard"
 msgstr ""
@@ -1225,7 +1481,7 @@ msgstr ""
 msgid "Motion and Control"
 msgstr ""
 
-#: characters/web/traits/domination/mounted.tres:15 characters/web/traits/domination/mounted.tres:9
+#: characters/skills/library/domination/mounted.tres:15 characters/skills/library/domination/mounted.tres:9
 msgid "Mounted"
 msgstr ""
 
@@ -1235,6 +1491,10 @@ msgstr ""
 
 #: interface/settings/sound.tscn:48
 msgid "Music"
+msgstr ""
+
+#: characters/skills/library/bridges/mutation.tres:9 magic/modifiers/mutation.tres:7
+msgid "Mutation"
 msgstr ""
 
 #: interface/pause/tabs/inventory.gd:30
@@ -1289,7 +1549,7 @@ msgstr ""
 msgid "No quests yet."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:136
+#: interface/pause/tabs/web.gd:123
 msgid "Not enough Sora: %d of %d."
 msgstr ""
 
@@ -1313,7 +1573,7 @@ msgstr ""
 msgid "Nothing in this pocket"
 msgstr ""
 
-#: characters/web/principia/change.tres:12
+#: characters/skills/principia/change.tres:15
 msgid "Nothing stays as it was: variety rewarded, and becoming something else."
 msgstr ""
 
@@ -1327,10 +1587,6 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:29
 msgid "Nov"
-msgstr ""
-
-#: characters/web/traits/creation/nurture.tres:9
-msgid "Nurture"
 msgstr ""
 
 #: characters/roster/nyrun.tres:18
@@ -1361,7 +1617,7 @@ msgstr ""
 msgid "On the Roster"
 msgstr ""
 
-#: characters/web/principia/divergence.tres:10
+#: characters/skills/principia/divergence.tres:14
 msgid "One becomes many: blows split across enemies, criticals, images of oneself."
 msgstr ""
 
@@ -1369,12 +1625,16 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:141
+#: interface/pause/tabs/web.gd:128
 msgid "Out of reach: take a node beside it first."
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:268
 msgid "Outfit"
+msgstr ""
+
+#: characters/skills/library/domination/overbear.tres:8
+msgid "Overbear"
 msgstr ""
 
 #: characters/roster/ozydias.tres:17
@@ -1413,8 +1673,12 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: characters/web/principia/perpetuity.tres:8
+#: characters/skills/principia/perpetuity.tres:12
 msgid "Perpetuity"
+msgstr ""
+
+#: characters/skills/library/bridges/embers.tres:10
+msgid "Perpetuity and Calamity: a spell's bursts break out a second time, lighter, and its fields last longer."
 msgstr ""
 
 #: interface/settings/keys.gd:9
@@ -1573,6 +1837,10 @@ msgstr ""
 msgid "Placeholder: what circles under the deep sea."
 msgstr ""
 
+#: characters/skills/library/equilibrium/poise.tres:13
+msgid "Poise"
+msgstr ""
+
 #: interface/widgets/character_profile.gd:34
 msgid "Potency"
 msgstr ""
@@ -1595,6 +1863,10 @@ msgstr ""
 
 #: interface/pause/tabs/grimoire.tscn:69 interface/pause/tabs/web.tscn:13
 msgid "Principia"
+msgstr ""
+
+#: characters/skills/library/bridges/prism.tres:9 magic/modifiers/prism.tres:7
+msgid "Prism"
 msgstr ""
 
 #: core/settings.gd:33
@@ -1693,6 +1965,10 @@ msgstr ""
 msgid "Raises what spells do."
 msgstr ""
 
+#: characters/skills/library/bridges/reckoning.tres:14
+msgid "Reckoning"
+msgstr ""
+
 #: interface/settings/keys.gd:10
 msgid "Red lines answer to the same input in the same place: one press would do both."
 msgstr ""
@@ -1705,12 +1981,20 @@ msgstr ""
 msgid "Reflections"
 msgstr ""
 
-#: characters/web/principia/regression.tres:8
+#: characters/skills/principia/regression.tres:12
 msgid "Regression"
+msgstr ""
+
+#: characters/skills/library/bridges/renewal.tres:10
+msgid "Regression and Creation: a tenth of what a spell's blows take comes back as Life, and it travels with a lesser copy of itself."
 msgstr ""
 
 #: core/graphics.gd:29
 msgid "Render Resolution"
+msgstr ""
+
+#: characters/skills/library/bridges/renewal.tres:9 magic/modifiers/renewal.tres:7
+msgid "Renewal"
 msgstr ""
 
 #: characters/passives/hourglass_ring.tres:12
@@ -1737,8 +2021,20 @@ msgstr ""
 msgid "Revenant"
 msgstr ""
 
-#: characters/web/principia/revocation.tres:8
+#: characters/skills/library/bridges/reversal.tres:9 magic/modifiers/reversal.tres:7
+msgid "Reversal"
+msgstr ""
+
+#: characters/skills/principia/revocation.tres:12
 msgid "Revocation"
+msgstr ""
+
+#: characters/skills/library/bridges/reversal.tres:10
+msgid "Revocation and Regression: a foe a spell strikes can make no blow for a second, and a spell that struck gives back some of its cooldown."
+msgstr ""
+
+#: characters/skills/library/regression/rewind.tres:9 magic/modifiers/rewind.tres:7
+msgid "Rewind"
 msgstr ""
 
 #: world/tower/tower.gd:206
@@ -1771,6 +2067,14 @@ msgstr ""
 
 #: interface/panels/service.gd:15
 msgid "Rings to Raise"
+msgstr ""
+
+#: characters/skills/library/regression/riposte.tres:13
+msgid "Riposte"
+msgstr ""
+
+#: characters/skills/library/calamity/ruin.tres:19
+msgid "Ruin"
 msgstr ""
 
 #: core/graphics.gd:48
@@ -1829,6 +2133,10 @@ msgstr ""
 msgid "Second Floor"
 msgstr ""
 
+#: characters/skills/library/creation/seed.tres:9 magic/modifiers/seed.tres:15
+msgid "Seed"
+msgstr ""
+
 #: interface/settings/access.tscn:28
 msgid "Seeing"
 msgstr ""
@@ -1865,8 +2173,12 @@ msgstr ""
 msgid "Sharona"
 msgstr ""
 
-#: characters/web/traits/change/shift.tres:15 characters/web/traits/change/shift.tres:9
+#: characters/skills/library/change/shift.tres:15 characters/skills/library/change/shift.tres:9
 msgid "Shift"
+msgstr ""
+
+#: characters/skills/library/change/shifting_edge.tres:20
+msgid "Shifting Edge"
 msgstr ""
 
 #: core/graphics.gd:48
@@ -1877,8 +2189,24 @@ msgstr ""
 msgid "Shortens the cooldowns of spells."
 msgstr ""
 
+#: characters/skills/library/revocation/silence.tres:9 magic/modifiers/silence.tres:7
+msgid "Silence"
+msgstr ""
+
+#: characters/skills/library/regression/siphon.tres:9 magic/modifiers/siphon.tres:7
+msgid "Siphon"
+msgstr ""
+
 #: characters/npcs/healer.tres:9
 msgid "Sister Ada"
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:317 interface/widgets/character_profile.gd:163
+msgid "Skills"
+msgstr ""
+
+#: characters/skills/library/calamity/slam.tres:8
+msgid "Slam"
 msgstr ""
 
 #: core/settings.gd:80
@@ -1929,6 +2257,10 @@ msgstr ""
 msgid "Spectral Horse"
 msgstr ""
 
+#: characters/skills/library/convergence/spellblade.tres:14
+msgid "Spellblade"
+msgstr ""
+
 #: core/settings.gd:49
 msgid "Square"
 msgstr ""
@@ -1965,12 +2297,16 @@ msgstr ""
 msgid "Strength"
 msgstr ""
 
-#: characters/web/traits/creation/summon.tres:15 characters/web/traits/creation/summon.tres:9 magic/spell.gd:19
+#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:19
 msgid "Summon"
 msgstr ""
 
 #: core/settings.gd:80
 msgid "Summon or Dismiss Mounts"
+msgstr ""
+
+#: characters/skills/library/revocation/sunder.tres:13
+msgid "Sunder"
 msgstr ""
 
 #: interface/pause/tabs/system.tscn:19
@@ -1997,11 +2333,11 @@ msgstr ""
 msgid "Taken"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:130
+#: interface/pause/tabs/web.gd:117
 msgid "Taken, but it needs its feature's gift to work."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:131
+#: interface/pause/tabs/web.gd:118
 msgid "Taken."
 msgstr ""
 
@@ -2025,7 +2361,7 @@ msgstr ""
 msgid "That save could not be read."
 msgstr ""
 
-#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:112 interface/pause/tabs/web.gd:97 interface/widgets/character_profile.gd:204
+#: characters/skills/skill_node.gd:38 interface/pause/tabs/web.gd:84 interface/pause/tabs/web.gd:99 interface/widgets/character_profile.gd:204
 msgid "The Dream"
 msgstr ""
 
@@ -2073,6 +2409,14 @@ msgstr ""
 msgid "The camera shakes when the leader takes a blow."
 msgstr ""
 
+#: characters/skills/library/creation/fourth_swing.tres:16
+msgid "The combo has a fourth swing, heavier than the third."
+msgstr ""
+
+#: characters/skills/library/perpetuity/linger.tres:10
+msgid "The fields a spell leaves last half again as long."
+msgstr ""
+
 #: magic/library/offensive/convergence.tres:23
 msgid "The foes ahead are drawn to one point."
 msgstr ""
@@ -2097,6 +2441,18 @@ msgstr ""
 msgid "The language the game speaks."
 msgstr ""
 
+#: characters/skills/library/revocation/sunder.tres:14
+msgid "The last swing of the combo cuts a foe's wind-up short."
+msgstr ""
+
+#: characters/skills/library/calamity/ruin.tres:20
+msgid "The last swing of the combo looses a burst of Calamity round you, at half what the spell does."
+msgstr ""
+
+#: characters/skills/library/convergence/spellblade.tres:15
+msgid "The last swing of the combo looses the spell set in the Down slot, at half what it does, on no cooldown."
+msgstr ""
+
 #: core/graphics.gd:69
 msgid "The most frames drawn a second."
 msgstr ""
@@ -2117,7 +2473,7 @@ msgstr ""
 msgid "The sands were loud enough for both of us."
 msgstr ""
 
-#: characters/web/principia/domination.tres:13
+#: characters/skills/principia/domination.tres:16
 msgid "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
 msgstr ""
 
@@ -2161,6 +2517,10 @@ msgstr ""
 msgid "Three lesser bolts are made, spread apart."
 msgstr ""
 
+#: characters/skills/library/bridges/tide.tres:9 magic/modifiers/tide.tres:7
+msgid "Tide"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:401
 msgid "Tier"
 msgstr ""
@@ -2189,12 +2549,8 @@ msgstr ""
 msgid "Tower Level"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:327
-msgid "Trait"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:317 interface/widgets/character_profile.gd:163
-msgid "Traits"
+#: characters/skills/library/change/transmute.tres:9 magic/modifiers/transmute.tres:7
+msgid "Transmute"
 msgstr ""
 
 #: core/settings.gd:49
@@ -2213,12 +2569,24 @@ msgstr ""
 msgid "Triton"
 msgstr ""
 
+#: characters/skills/library/divergence/twin_cut.tres:13
+msgid "Twin Cut"
+msgstr ""
+
 #: core/settings.gd:33
 msgid "Typical"
 msgstr ""
 
 #: core/graphics.gd:24 core/graphics.gd:48
 msgid "Ultra"
+msgstr ""
+
+#: characters/skills/library/perpetuity/unbroken.tres:13
+msgid "Unbroken"
+msgstr ""
+
+#: characters/skills/library/bridges/undertow.tres:9 magic/modifiers/undertow.tres:7
+msgid "Undertow"
 msgstr ""
 
 #: core/graphics.gd:48
@@ -2281,12 +2649,20 @@ msgstr ""
 msgid "Walk Up"
 msgstr ""
 
+#: characters/skills/library/change/wall_run.tres:8
+msgid "Wall Run"
+msgstr ""
+
 #: world/library/warband.tres:11
 msgid "Warband"
 msgstr ""
 
 #: interface/panels/service.gd:15
 msgid "Wares"
+msgstr ""
+
+#: characters/skills/library/convergence/water_stride.tres:8
+msgid "Water Stride"
 msgstr ""
 
 #: dialogue/library/lift_small_talk.tres:15
@@ -2305,11 +2681,11 @@ msgstr ""
 msgid "What It Does"
 msgstr ""
 
-#: characters/web/principia/creation.tres:13
+#: characters/skills/principia/creation.tres:15
 msgid "What is made, grows: allies made, and Life that grows back."
 msgstr ""
 
-#: characters/web/principia/perpetuity.tres:10
+#: characters/skills/principia/perpetuity.tres:14
 msgid "What is, endures: effects that do not fade, Actions that come again, standing when one should fall."
 msgstr ""
 
@@ -2317,12 +2693,16 @@ msgstr ""
 msgid "What the tower asks of you, and what the sands ask back, will be written here."
 msgstr ""
 
-#: characters/web/principia/revocation.tres:10
+#: characters/skills/principia/revocation.tres:14
 msgid "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
 msgstr ""
 
-#: interface/pause/tabs/web.gd:123
+#: interface/pause/tabs/web.gd:110
 msgid "Where %s starts."
+msgstr ""
+
+#: magic/modifiers/seed.tres:16
+msgid "Where it ends it leaves a small field, striking on for a moment."
 msgstr ""
 
 #: magic/library/offensive/equilibrium.tres:25
@@ -2385,11 +2765,11 @@ msgstr ""
 msgid "Yellow lines share a key with something used elsewhere (the world, the menus), so they never meet."
 msgstr ""
 
-#: characters/web/traits/domination/mounted.tres:16
+#: characters/skills/library/domination/mounted.tres:16
 msgid "You ride your beast out in the world."
 msgstr ""
 
-#: characters/web/traits/change/shift.tres:16
+#: characters/skills/library/change/shift.tres:16
 msgid "You take the shape of your beast out in the world."
 msgstr ""
 
@@ -2401,11 +2781,11 @@ msgstr ""
 msgid "Your Name"
 msgstr ""
 
-#: characters/web/traits/domination/beast.tres:16
+#: characters/skills/library/domination/beast.tres:16
 msgid "Your beast walks at your side."
 msgstr ""
 
-#: characters/web/traits/creation/summon.tres:16
+#: characters/skills/library/creation/summon.tres:16
 msgid "Your creature walks at your side."
 msgstr ""
 
@@ -2481,20 +2861,20 @@ msgstr ""
 msgid "shows the centre"
 msgstr ""
 
+#: interface/pause/tabs/sheet.gd:262
+msgid "skills, card and story"
+msgstr ""
+
 #: interface/pause/tabs/map.gd:138
 msgid "stops marking"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:82
+#: interface/pause/tabs/web.gd:69
 msgid "takes the node"
 msgstr ""
 
 #: interface/pause/tabs/map.gd:142
 msgid "the whole map"
-msgstr ""
-
-#: interface/pause/tabs/sheet.gd:262
-msgid "traits, card and story"
 msgstr ""
 
 #: core/settings.gd:438

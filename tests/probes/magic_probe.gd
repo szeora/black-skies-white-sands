@@ -59,10 +59,10 @@ func _ready() -> void:
 # twice, kept by a save as its nature and its steps.
 func _check_recipes() -> void:
 	var listed: Array[StringName] = []
-	for home: Principium in TraitWeb.listed():
+	for home: Principium in SkillTree.listed():
 		listed.append(home.key)
 	var ring: Array[int] = []
-	for home: Principium in TraitWeb.web().principia:
+	for home: Principium in SkillTree.tree().principia:
 		ring.append(home.place)
 	_expect(listed == ORDER and ring == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
 			"the ten principia are listed Creation to Convergence in the order given, the "
@@ -176,8 +176,8 @@ func _check_modifiers() -> void:
 	var bare: SpellPlan = mage.plan_of(example)
 	mage.wear(Item.of(load(LIGHTNING_RING) as Article))
 	var ringed: SpellPlan = mage.plan_of(example)
-	for node: WebNode in TraitWeb.web().nodes.values():
-		if node.trait_given != null and node.trait_given.spell_modifier == ECHOES:
+	for node: SkillNode in SkillTree.tree().nodes.values():
+		if node.skill != null and node.skill.spell_modifier == ECHOES:
 			mage.taken.append(node.key)
 	var learned: SpellPlan = mage.plan_of(example)
 	var score: Attributes = mage.attributes()
@@ -341,8 +341,8 @@ func _check_modified_casts() -> void:
 			+ "it, for half: %d then %d" % [_blows[0][1] if _blows.size() > 0 else 0,
 			_blows[1][1] if _blows.size() > 1 else 0])
 	_mage.strip(_mage.rings.back())
-	for node: WebNode in TraitWeb.web().nodes.values():
-		if node.trait_given != null and node.trait_given.spell_modifier == ECHOES:
+	for node: SkillNode in SkillTree.tree().nodes.values():
+		if node.skill != null and node.skill.spell_modifier == ECHOES:
 			_mage.taken.append(node.key)
 	var echoed: Array[SpellBody] = _cast([&"creation"])
 	var lesser: float = echoed[1].lesser if echoed.size() > 1 else 0.0

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Skill" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Script" path="res://characters/skills/sword_skill.gd" id="e2"]
+[ext_resource type="Script" path="res://world/damage/attack_move.gd" id="e4"]
+[ext_resource type="Resource" path="res://world/damage/library/combo_4.tres" id="e5"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("e2")
+extra = Array[ExtResource("e4")]([ExtResource("e5")])
+
+[resource]
+script = ExtResource("e1")
+key = &"fourth_swing"
+display_name = "Fourth Swing"
+blurb = "The combo has a fourth swing, heavier than the third."
+kind = 1
+sword = SubResource("s1")

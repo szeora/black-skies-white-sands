@@ -4,7 +4,8 @@ extends SpellPhase
 # The spell draws the foes within its `radius` toward itself for a `time`, at `pull` metres a
 # second, and ends with a light blow on those it gathered (this phase's share, within
 # `clasp`). It may first set itself a way in front of the caster (`ahead`), or on the foe it
-# was cast at, when it is how the spell begins.
+# was cast at, when it is how the spell begins. It reaches as much further as the spell's plan
+# has draws reach.
 
 # =================================================================================================
 # ELEMENTS
@@ -17,6 +18,7 @@ extends SpellPhase
 @export var ahead: float = 0.0
 
 var _clock: float = 0.0
+var _reach: float = 0.0
 
 # =================================================================================================
 # HOOKS
@@ -31,13 +33,14 @@ func begin(body: Node3D) -> void:
 	elif ahead > 0.0 and is_instance_valid(bolt.caster):
 		bolt.global_position = bolt.caster.global_position \
 				+ bolt.caster.heading * ahead + Vector3.UP * SpellBody.HIGH
-	bolt.show_ring(radius, time)
+	_reach = radius * bolt.plan.draw_scale
+	bolt.show_ring(_reach, time)
 	pass
 
 # Draws every foe in reach for the tick; over when its time is, with its blow.
 func tick(body: Node3D, delta: float) -> bool:
 	var bolt: SpellBody = body as SpellBody
-	for foe: Foe in bolt.foes_near(bolt.global_position, radius):
+	for foe: Foe in bolt.foes_near(bolt.global_position, _reach):
 		foe.draw_toward(bolt.global_position, pull)
 	_clock += delta
 	if _clock < time:

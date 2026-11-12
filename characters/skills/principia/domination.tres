@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Principium" format=3]
+
+[ext_resource type="Script" path="res://characters/skills/principium.gd" id="e2"]
+[ext_resource type="Script" path="res://characters/skills/skill.gd" id="e1"]
+[ext_resource type="Resource" path="res://characters/skills/library/domination/homing.tres" id="k0"]
+[ext_resource type="Resource" path="res://characters/skills/library/domination/charged_swing.tres" id="k1"]
+[ext_resource type="Resource" path="res://characters/skills/library/domination/overbear.tres" id="k2"]
+[ext_resource type="Resource" path="res://characters/skills/library/domination/beast.tres" id="b0"]
+[ext_resource type="Resource" path="res://characters/skills/library/domination/mounted.tres" id="m0"]
+
+[resource]
+script = ExtResource("e2")
+key = &"domination"
+display_name = "Domination"
+olrun = "Lugalách"
+blurb = "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
+lead = 0
+second = 2
+place = 3
+order = 7
+tint = Color(1.0, 0.56, 0.6, 1)
+skills = Array[ExtResource("e1")]([ExtResource("k0"), ExtResource("k1"), ExtResource("k2")])
+bond = ExtResource("b0")
+bond_skills = Array[ExtResource("e1")]([ExtResource("m0")])

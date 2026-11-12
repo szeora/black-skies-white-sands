@@ -7,7 +7,10 @@ extends MotionState
 # crouches (MotionCrouch). It runs on at the bottom while it has speed and
 # crouch is held, and a jump out of it keeps its speed. Every slide
 # ends: the ground's grip on it grows the longer it lasts (`wear`), so even one fed by a long
-# descent slows in the end and stands the walker up, to slide again on a fresh press.
+# descent slows in the end and stands the walker up, to slide again on a fresh press. A second
+# node is this same script: `LongSlide`, which a skill of the tree opens in its place, runs on
+# over level ground at the speed it has for as long as the walker's Energy pays for it
+# (`drain`, in charges a second), and ends as any slide does once that is spent.
 
 # =================================================================================================
 # ELEMENTS
@@ -23,6 +26,7 @@ extends MotionState
 @export var steer: float = 1.5
 @export var hold: float = 0.5
 @export var run_after: float = 1.5
+@export var drain: float = 0.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -104,6 +108,8 @@ func physics(delta: float) -> State:
 	if input.want.length() > 0.01:
 		way = way.slerp(input.want.normalized(), minf(steer * delta, 1.0))
 	var descent: float = -walker.grade_along(way)
-	speed = clampf(speed + (descent * pull - friction - wear * age) * delta, 0.0, most)
+	var fed: bool = drain > 0.0 and walker.stamina.spend(drain * delta)
+	var grip: float = 0.0 if fed else friction + wear * age
+	speed = clampf(speed + (descent * pull - grip) * delta, 0.0, most)
 	walker.velocity = Vector3(way.x * speed, walker.drop_on_ground(delta), way.z * speed)
 	return standing() if speed < least else null

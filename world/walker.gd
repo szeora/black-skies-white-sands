@@ -92,11 +92,14 @@ var travel_mode: bool = false
 
 var record: Character = null
 var weapon: Weapon = null
+var skills: Array[StringName] = []
+var sword: SwordSkill = SwordSkill.new()
 var down: bool = false
 var blow_from: Vector3 = Vector3.ZERO
 var input: MotionInput = MotionInput.new()
 var air_dashed: bool = false
 var air_jumped: bool = false
+var wall_ran: bool = false
 var wall_kicks: int = 0
 var run_left: float = 0.0
 var combo_step: int = 0
@@ -128,7 +131,19 @@ var _glance_clock: float = 0.0
 # METHODS
 # =================================================================================================
 
-# Says what this walker's Traits give it to cross the world with (SOURCE.md, Bodies): the
+# Whether the walker knows a skill of the tree, by its key: a way of moving it opens, a
+# change to its swings. Only one dressed as the leader ever knows any.
+func knows(skill: StringName) -> bool:
+	return skills.has(skill)
+
+# Takes what the skills of the tree give the walker: the ones it knows, and what they change
+# about its swings.
+func learn(known: Array[StringName], swings: SwordSkill) -> void:
+	skills = known
+	sword = swings if swings != null else SwordSkill.new()
+	pass
+
+# Says what this walker has to cross the world with: the
 # mount a rider rides, which it starts on (but indoors, where it is kept outside for later), and
 # the shape one with Shift may take, which it starts out of. With neither it walks. Told the same
 # again, it stays as it is: whoever got down from their mount, or took their shape, is not put
@@ -190,7 +205,7 @@ func take_shape(worn: Shape) -> void:
 func shaped() -> bool:
 	return guise != null
 
-# The gait multiplier for spectral travel horses, ordinary Trait mounts or beast shapes.
+# The gait multiplier for spectral travel horses, ordinary mounts or beast shapes.
 func gait() -> float:
 	if travel_mode and riding():
 		return TRAVEL_PACE
@@ -206,7 +221,8 @@ static func flat(way: Vector3) -> Vector3:
 # water it stands in, refills its stamina, hands the tick to its machine, whose state under way
 # decides its velocity (walking, a jump, a dash, a slide, a swim, a mount's gait:
 # `world/motion/states/`), moves, and then turns, lays footfalls and tells its body how it
-# moves. Deep enough water takes it out of whatever it was doing into a swim. It never walks
+# moves. Deep enough water takes it out of whatever it was doing into a swim, unless what it
+# is doing keeps it over the water (flight, a run over it). It never walks
 # into water deeper than its `wade_limit`.
 func move(want: Vector3, grip: float, delta: float) -> void:
 	water = WaterBody.deepest_at(get_tree(), global_position.x, global_position.z)
@@ -221,9 +237,11 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 		combo_step = 0
 	input.want = _held_back(Walker.flat(want))
 	input.grip = grip
+	input.held_jump_for = input.held_jump_for + delta if input.held_jump and airborne else 0.0
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
 			else input.want)
-	if not swimming and not down and water.y > SWIM_FROM and _swim != null:
+	if not swimming and not down and water.y > SWIM_FROM and _swim != null \
+			and not (legs() != null and legs().over_water()):
 		machine.change_state(_swim, true)
 	actions.physics(delta)
 	machine.physics(delta)
@@ -292,7 +310,8 @@ func safe_for(time: float) -> void:
 
 # A blow found the walker's hurt box. One with a Character behind it loses the blow's damage in
 # Life (the Character's own, kept between fights), flashes, sounds and says so (`hurt`); with
-# Life left it reels (ActionStagger) and is out of reach of blows a moment; with none it falls
+# Life left it reels (ActionStagger; but not out of a swing, from a blow lighter than a
+# skill of the tree lets it shrug off) and is out of reach of blows a moment; with none it falls
 # (MotionDown) and says so (`fell`). Nothing lands on one already down or out of reach.
 func take_blow(hit: HitBox) -> void:
 	if down or record == null or _safe_left > 0.0:
@@ -306,7 +325,8 @@ func take_blow(hit: HitBox) -> void:
 	hurt.emit(self, hit)
 	if record.life_left() > 0:
 		safe_for(HURT_SAFE)
-		actions.change_state(actions.find(&"Stagger"), true)
+		if not (hit.damage <= sword.poise and actions.current_state is ActionAttack):
+			actions.change_state(actions.find(&"Stagger"), true)
 		return
 	actions.change_state(actions.find(&"Ready"), true)
 	machine.change_state(machine.find(&"Down"), true)
@@ -379,6 +399,7 @@ func take_off() -> void:
 func restore_air_moves() -> void:
 	air_dashed = false
 	air_jumped = false
+	wall_ran = false
 	wall_kicks = 0
 	pass
 

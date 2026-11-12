@@ -332,14 +332,14 @@ func earn_bounty(sora: int) -> void:
 
 # What the leader's next node of the web costs, in Sora.
 func node_cost() -> int:
-	return TraitWeb.cost_of(leader().level) if leader() != null else 0
+	return SkillTree.cost_of(leader().level) if leader() != null else 0
 
 # Buys the leader a node of the web with Sora (Roberto, November 2026: levels are bought on
 # the tree, and the tree is the leader's alone): refused when the node may not be taken or
 # the purse is short. Everyone else keeps the leader's level.
 func buy_node(key: StringName) -> bool:
 	var chief: Character = leader()
-	if chief == null or not TraitWeb.may_take(chief, key) or not inventory.pay(node_cost()):
+	if chief == null or not SkillTree.may_take(chief, key) or not inventory.pay(node_cost()):
 		return false
 	chief.take_node(key)
 	match_levels()
@@ -352,7 +352,7 @@ func rebirth() -> int:
 	var chief: Character = leader()
 	if chief == null:
 		return 0
-	var back: int = TraitWeb.paid_by(chief.level)
+	var back: int = SkillTree.paid_by(chief.level)
 	chief.reborn()
 	inventory.earn(back)
 	match_levels()
@@ -365,7 +365,7 @@ func match_levels() -> void:
 	var chief: Character = leader()
 	if chief == null:
 		return
-	chief.level = TraitWeb.spent_by(chief)
+	chief.level = SkillTree.spent_by(chief)
 	for one: Character in roster:
 		one.level = chief.level
 		one.life_lost = clampi(one.life_lost, 0, one.vitals().life)

@@ -62,7 +62,7 @@ func bands_of(slot: int) -> Array[Color]:
 
 # Learns the Principia's colours, and takes no part in the pointer's doings.
 func _ready() -> void:
-	for home: Principium in TraitWeb.web().principia:
+	for home: Principium in SkillTree.tree().principia:
 		_tints[home.key] = home.tint
 	custom_minimum_size = Vector2.ONE * (SIDE * 3.0 + GAP * 2.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

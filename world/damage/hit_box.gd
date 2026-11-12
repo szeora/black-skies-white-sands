@@ -43,13 +43,15 @@ var _closing: bool = false
 # =================================================================================================
 
 # Opens the box for a blow of so much damage by a wielder: so wide, high and deep, standing on
-# the ground in front of them. A blow that `breaking` cuts a wind-up short whatever its weight.
-func open(blow: int, box: Vector3, by: Node3D, breaking: bool = false) -> void:
+# the ground in front of them, or, `about`, round them. A blow that `breaking` cuts a wind-up
+# short whatever its weight.
+func open(blow: int, box: Vector3, by: Node3D, breaking: bool = false,
+		about: bool = false) -> void:
 	damage = blow
 	breaks = breaking
 	wielder = by
 	_box.size = box
-	position = Vector3(0.0, box.y * 0.5, -box.z * 0.5)
+	position = Vector3(0.0, box.y * 0.5, 0.0 if about else -box.z * 0.5)
 	_struck.clear()
 	_swept = false
 	_scans = 0

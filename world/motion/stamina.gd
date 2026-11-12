@@ -5,7 +5,7 @@ extends Node
 # dash, a jump in the air), refilling one after another with time and never held back. What
 # moves a walker freely costs nothing (a jump, a slide, a kick off a wall); only the bursts do,
 # and only a whole charge pays for one. A Character's walker has as many as their Energy (1
-# and their Dexterity, and what their Traits and rings add: `Vitals.energy`), set as the
+# and their Dexterity, and what the tree and their rings add: `Vitals.energy`), set as the
 # walker is dressed as them; anything else keeps the three here.
 
 # =================================================================================================
