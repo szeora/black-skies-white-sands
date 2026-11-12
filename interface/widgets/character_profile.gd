@@ -17,7 +17,7 @@ extends Control
 # pool it feeds, the two joined by a stroke of the colour they share.
 #
 # A page takes what it needs of it: one that has no level to show leaves out the standing
-# (`standing`), one with no past leaves out the traits and scars (`history`), and what a page
+# (`standing`), one with no past leaves out the traits (`history`), and what a page
 # has to say of its own goes under the figures (`aside`, with `aside_room()` saying how much
 # of it there is before the name) and at the pane's foot (`foot`, the keys it names).
 
@@ -141,8 +141,7 @@ func _show_sign() -> void:
 # Writes the shown Character's base facts: their level as the page's one large figure, with how
 # many levels wait to be taken; every attribute over what it feeds (Strength their Life and
 # Dexterity their charges of Energy, each at its whole; Intellect how much sooner their spells
-# come back and Psyche how much more they do, as shares: SpellCompiler); and their traits and
-# scars.
+# come back and Psyche how much more they do, as shares: SpellCompiler); and their traits.
 func _write_facts(waiting: int) -> void:
 	var whole: Vitals = _shown.vitals()
 	var score: Attributes = _shown.attributes()
@@ -164,11 +163,7 @@ func _write_facts(waiting: int) -> void:
 	var picks: PackedStringArray = []
 	for pick: WebTrait in TraitWeb.traits_of(_shown):
 		picks.append(tr(pick.display_name))
-	var hurts: PackedStringArray = []
-	for scar: Scar in _shown.scars:
-		hurts.append(tr(scar.line()))
 	_record(tr("Traits"), ", ".join(picks) if not picks.is_empty() else tr("none yet"))
-	_record(tr("Scars"), ", ".join(hurts) if not hurts.is_empty() else tr("none"))
 	pass
 
 # One line of what a Character has earned or borne: what it is, and under that name what they

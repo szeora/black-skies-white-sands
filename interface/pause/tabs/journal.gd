@@ -4,7 +4,7 @@ extends MenuTab
 # The journal, docked on the pause overlay's left with the world running on beside it. It waits
 # on quests: for now it says there are none in a line and a quieter one under it, and at its foot
 # sets the journey's standing as figures under small words, as the Party page sets a Character's
-# facts (its difficulty, the packs beaten, the relics found).
+# facts (the packs beaten, the relics found).
 
 # =================================================================================================
 # ELEMENTS
@@ -32,7 +32,6 @@ func refresh(save_data: SaveData) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(note)
 	Widgets.clear(standing)
-	_figure("Difficulty", tr("Difficulty"), tr(SaveData.MODES[save_data.difficulty]))
 	_figure("Beaten", tr("Beaten"), str(save_data.encounters_cleared.size()))
 	_figure("Found", tr("Found"), str(save_data.relics_found.size()))
 	pass

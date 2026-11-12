@@ -1,11 +1,10 @@
 class_name ServicePanel
 extends PageFrame
 
-# What an NPC does for the party once the talk is over: a healer takes a Character's scars away
-# (GAME.md, Scars), a smith raises a ring a tier for Sora (GAME.md, Rings), and a merchant sells
-# what it stocks (GAME.md, Inventory). Every price and stock is a placeholder. A page as every
-# panel of the Tower is (PageFrame), named after the keeper and their trade, the party's Sora as
-# a figure over the rows.
+# What an NPC does for the party once the talk is over: a healer makes a Character's Life whole, a
+# smith raises a ring a tier for Sora, and a merchant sells what it stocks. Every price and stock
+# is a placeholder. A page as every panel of the Tower is (PageFrame), named after the keeper and
+# their trade, the party's Sora as a figure over the rows.
 
 # =================================================================================================
 # ELEMENTS
@@ -13,7 +12,7 @@ extends PageFrame
 
 const ROW_SIZE: Vector2 = Vector2(0.0, 48.0)
 const BUTTON_SIZE: Vector2 = Vector2(240.0, 44.0)
-const HEADS: Dictionary[Npc.Role, String] = {Npc.Role.HEALER: "Scars to Mend",
+const HEADS: Dictionary[Npc.Role, String] = {Npc.Role.HEALER: "Wounds to Mend",
 		Npc.Role.SMITH: "Rings to Raise", Npc.Role.MERCHANT: "Wares"}
 
 # -------------------------------------------------------------------------------------------------
@@ -72,15 +71,13 @@ func _refresh() -> void:
 		rows.add_child(_line(tr("Nothing to be done here now."), &"Note"))
 	pass
 
-# One row per scarred Character, each with its scars and a button to heal them.
+# One row per hurt Character, each with the Life they have left and a button to make it whole.
 func _heal_rows() -> void:
 	for one: Character in _save_data.roster:
-		if one.scars.is_empty():
+		if one.life_lost <= 0:
 			continue
-		var marks: PackedStringArray = []
-		for scar: Scar in one.scars:
-			marks.append(scar.line())
-		rows.add_child(_row(one.display_name, ", ".join(marks), tr("Heal"), true,
+		rows.add_child(_row(one.display_name, tr("%d / %d life") % [one.life_left(),
+				one.vitals().life], tr("Heal"), true,
 				func() -> void:
 					AudioManager.play_press(&"rest" if _save_data.heal(one) else &"refuse")
 					_refresh()))

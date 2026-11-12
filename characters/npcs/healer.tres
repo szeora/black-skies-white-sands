@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = &"healer"
 display_name = "Sister Ada"
-story = "Placeholder NPC: tends the wounds that do not close on their own, and takes scars away."
+story = "Placeholder NPC: tends the party's wounds, and makes their Life whole again."
 gender = 0
 outfit = "Placeholder Outfit"
 race = ExtResource("2")

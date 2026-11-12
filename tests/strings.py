@@ -28,7 +28,6 @@ OUT = os.path.join(ROOT, 'locale', 'messages.pot')
 SKIP = ('.godot', '.git', 'addons', 'tests', 'documents', '.claude', 'assets')
 
 DISPLAY_CONSTANTS = {
-    'core/save_data.gd': ['MODES', 'MODE_LINES', 'SCAR_NAME'],
     'core/settings.gd': ['NAMES', 'PAD_BUTTONS', 'PAD_AXES', 'VISIONS'],
     'core/save_entry.gd': ['NAMES'],
     'core/game_state.gd': ['TOWER_PLACE'],
@@ -45,7 +44,7 @@ DISPLAY_CONSTANTS = {
     'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE'],
     'interface/pause/tabs/grimoire.gd': ['SLOTS', 'NEW', 'BLANK', 'UNWRITTEN', 'FULL', 'COUNT'],
     'magic/spell.gd': ['NATURES'],
-    'interface/saves/save_browser.gd': ['ENDED_NOTE', 'MONTHS'],
+    'interface/saves/save_browser.gd': ['MONTHS'],
     'interface/settings/access.gd': ['NOTES'],
     'interface/settings/keys.gd': ['LISTEN_NOTE', 'CALM_NOTE', 'CLASH_NOTE', 'SHARED_NOTE'],
     'interface/widgets/glossary.gd': ['POOLS'],

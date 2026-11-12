@@ -430,8 +430,8 @@ func _check_journal(run: SaveData) -> void:
 	for column: Node in journal.standing.get_children():
 		read.append("%s %s" % [column.name, (column.get_node(^"Figure") as Label).text])
 	var first: Label = journal.rows.get_child(0) as Label
-	_expect(read == PackedStringArray(["Difficulty %s" % SaveData.MODES[run.difficulty],
-			"Beaten %d" % run.encounters_cleared.size(), "Found %d" % run.relics_found.size()])
+	_expect(read == PackedStringArray(["Beaten %d" % run.encounters_cleared.size(),
+			"Found %d" % run.relics_found.size()])
 			and first.text == "No quests yet." and first.theme_type_variation == &"Name"
 			and is_equal_approx(PauseMenu.dock_rule.size.x, journal.frame.size.x),
 			"the Journal says it has no quests yet, and sets the journey's standing as figures "
@@ -1115,8 +1115,8 @@ func _check_saves(system: SystemTab) -> void:
 	_expect(browser.masthead.visible and browser.place.text == listed[0].place
 			and browser.leader_line.words == run.leader().display_name
 			and browser.leader_line.style == &"Signature"
-			and browser.standing.text == "Level %d    %s    %s" % [run.party_level(),
-			SaveData.MODES[run.difficulty], Widgets.time_played(listed[0].play_time)]
+			and browser.standing.text == "Level %d    %s" % [run.party_level(),
+			Widgets.time_played(listed[0].play_time)]
 			and system.get_viewport().get_visible_rect().has_point(
 			PauseMenu.page_chart.global_position) and PauseMenu.page_chart.visible,
 			"the journey is named over its saves the way the overlay names it, where it stands, "

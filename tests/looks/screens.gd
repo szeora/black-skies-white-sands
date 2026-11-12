@@ -5,7 +5,7 @@ extends Node
 # out for). It shoots in turn every view named in `SHOT_LIST` (split by ";", all of them by
 # default): the `title` as it opens, its `menu`, the `newgame` page as it opens and with every
 # question answered another way (`newpick`: a name typed, the other body, the points spread
-# otherwise and the hardest difficulty chosen, the focus on an attribute's row), the saves it
+# otherwise, the focus on an attribute's row), the saves it
 # lists (`load`), and the black the game shows while a
 # scene loads, the twin moons glowing in its corner (`loading`); then,
 # on a fresh journey in the world, the System page's `sound`, `graphics`, `controls` and
@@ -101,7 +101,6 @@ func _shoot_title() -> void:
 		page.raise(Attributes.Kind.STRENGTH, -1)
 		page.raise(Attributes.Kind.PSYCHE, 1)
 		page.raise(Attributes.Kind.DEXTERITY, -1)
-		(page.modes.get_child(2) as Button).pressed.emit()
 		(page.scores.get_child(3).get_child(1) as Button).grab_focus()
 		await _shot("newpick")
 		title.open_menu()

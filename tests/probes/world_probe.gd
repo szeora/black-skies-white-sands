@@ -703,7 +703,6 @@ func _check_defeat(world: Overworld) -> void:
 	var run: SaveData = GameState.save_data
 	run.inventory.earn(40)
 	var carried: int = run.inventory.currency
-	var scars: int = run.leader().scars.size()
 	var fell_at: Vector3 = hero.global_position
 	var blow: HitBox = HitBox.new()
 	world.add_child(blow)
@@ -732,9 +731,9 @@ func _check_defeat(world: Overworld) -> void:
 			and arrived.player.global_position.distance_to(arrived.tower.arrival().origin) < 1.0
 			and not arrived.player.down,
 			"the leader out of Life falls, and the party wakes at the Tower")
-	_expect(run.leader().scars.size() == scars and run.leader().life_left() == whole
+	_expect(run.leader().life_left() == whole
 			and run.roster.has(run.leader()),
-			"whole again, with no scar and nobody lost: %d of %d"
+			"whole again, and nobody lost: %d of %d"
 			% [run.leader().life_left(), whole])
 	_expect(carried > 0 and run.dropped_sora == carried and run.inventory.currency == 0
 			and cache != null and cache.global_position.distance_to(fell_at) < 0.5,

@@ -60,10 +60,10 @@ func new_run() -> SaveData:
 
 # -------------------------------------------------------------------------------------------------
 
-# Whether the run may be saved now: one is live and still going, no scene is loading, and the
+# Whether the run may be saved now: one is live, no scene is loading, and the
 # party stands somewhere a save can name.
 func can_save() -> bool:
-	return save_data != null and not save_data.is_over and not SceneManager.busy() \
+	return save_data != null and not SceneManager.busy() \
 			and not place_name().is_empty()
 
 # Writes the live run as a new save of its journey, of a kind, with a picture of the moment;
@@ -90,12 +90,12 @@ func autosave(forced: bool = false) -> SaveEntry:
 	_last_autosave = now
 	return save_game(SaveEntry.Kind.AUTO, SaveManager.capture(get_viewport()))
 
-# Reads a save and starts it, refusing one that will not read or whose journey has ended.
+# Reads a save and starts it, refusing one that will not read.
 func load_save(path: String) -> bool:
 	if not SaveManager.describe(path).playable():
 		return false
 	var found: SaveData = SaveManager.load_save(path)
-	if found == null or found.is_over:
+	if found == null:
 		return false
 	start_run(found)
 	return true
@@ -105,14 +105,6 @@ func begin_journey(run: SaveData) -> void:
 	run.journey = SaveManager.new_journey()
 	start_run(run)
 	save_game(SaveEntry.Kind.AUTO)
-	pass
-
-# Ends the live journey for good, its Dreamer fallen on Dusk: none of its saves loads again.
-func end_journey() -> void:
-	if save_data == null:
-		return
-	save_data.is_over = true
-	SaveManager.end_journey(save_data.journey)
 	pass
 
 # Where the party stands, the way a save names it: the scene's own word for it (`place()`), or the
@@ -186,7 +178,7 @@ func _ready() -> void:
 # Counts the time played while the party stands somewhere a save can name (paused or not).
 func _process(delta: float) -> void:
 	var scene: Node = get_tree().current_scene
-	if save_data != null and not save_data.is_over and scene != null \
+	if save_data != null and scene != null \
 			and scene.has_method(&"place"):
 		save_data.play_time += delta
 	pass

@@ -60,7 +60,7 @@ func _build() -> void:
 			SaveData.PARTY_SIZE]], [tr("On the Roster"), str(_save_data.roster.size())]])
 	pass
 
-# One roster row: portrait, name over calling, level, life and scars, and the march switch.
+# One roster row: portrait, name over calling, level and Life, and the march switch.
 func _row(one: Character) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 16)
@@ -77,8 +77,8 @@ func _row(one: Character) -> HBoxContainer:
 	var called: Label = Widgets.text_in(one.display_name, &"Strong")
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.add_child(called)
-	var line: Label = Widgets.text_in(tr("%s  level %d   %d / %d life%s") % [one.calling(),
-			one.level, one.life_left(), one.vitals().life, _scars(one)], &"Note")
+	var line: Label = Widgets.text_in(tr("%s  level %d   %d / %d life") % [one.calling(),
+			one.level, one.life_left(), one.vitals().life], &"Note")
 	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.add_child(line)
 	row.add_child(told)
@@ -93,13 +93,6 @@ func _row(one: Character) -> HBoxContainer:
 	pip.pressed.connect(_on_toggled.bind(one))
 	row.add_child(pip)
 	return row
-
-# A Character's scars as one short line, or empty.
-func _scars(one: Character) -> String:
-	var marks: PackedStringArray = []
-	for scar: Scar in one.scars:
-		marks.append(scar.line())
-	return "   " + "  ".join(marks) if marks.size() > 0 else ""
 
 # Marches or stands down a Character, refusing a full party, and announces the change.
 func _on_toggled(one: Character) -> void:

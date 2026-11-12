@@ -114,29 +114,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Stakes" type="VBoxContainer" parent="Form"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Head" type="Label" parent="Form/Stakes"]
-layout_mode = 2
-theme_type_variation = &"Kicker"
-text = "Difficulty"
-uppercase = true
-
-[node name="Modes" type="HBoxContainer" parent="Form/Stakes"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Mode" type="Label" parent="Form/Stakes"]
-unique_name_in_owner = true
-auto_translate_mode = 2
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-theme_type_variation = &"Note"
-autowrap_mode = 3
-
 [node name="Gap" type="Control" parent="Form"]
 layout_mode = 2
 size_flags_vertical = 3

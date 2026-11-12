@@ -4,7 +4,7 @@ extends Control
 # Every journey's saves, after Baldur's Gate 3's load screen: the journeys down the left, one for
 # each Dreamer begun from New Game, the one played last first; down the right the journey in
 # focus named the way the pause overlay names the one in play (where it last stood, its Dreamer
-# in the name's own face, and its level, difficulty and time played), then its saves, newest
+# in the name's own face, and its level and time played), then its saves, newest
 # first, each with the picture taken as it was made, how it was made, where, at what level, after
 # how long, and when. Pressing a save loads it, asking first over a
 # run in play; the delete key deletes the save or the whole journey in focus, asking first. Where
@@ -26,7 +26,6 @@ const PICTURE_SIZE: Vector2 = Vector2(168.0, 96.0)
 const LINE_ROOM: float = 16.0
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
 		"Oct", "Nov", "Dec"]
-const ENDED_NOTE: String = "This journey is over. Its saves no longer load."
 
 # -------------------------------------------------------------------------------------------------
 
@@ -140,24 +139,22 @@ func _build_journeys() -> void:
 	_mark_journeys()
 	pass
 
-# One journey's row: who leads it, their level and difficulty and how many saves it holds, and
-# when it was last played, or that it is over. Focusing it opens its saves on the right.
+# One journey's row: who leads it, their level and how many saves it holds, and when it was
+# last played. Focusing it opens its saves on the right.
 func _journey_row(journey: String, listed: Array[SaveEntry]) -> Button:
 	var newest: SaveEntry = listed[0] if not listed.is_empty() else null
 	var lines: PackedStringArray = []
 	if newest == null:
 		var run: SaveData = GameState.save_data
 		lines.append(run.leader().display_name if run.leader() != null else tr("nobody"))
-		lines.append(tr("Level %d    %s") % [run.party_level(), tr(SaveData.MODES[run.difficulty])])
+		lines.append(tr("Level %d") % run.party_level())
 		lines.append(tr("Not saved yet"))
 	else:
 		lines.append(newest.leader)
 		var count: String = tr("1 save") if listed.size() == 1 \
 				else tr("%d saves") % listed.size()
-		lines.append(tr("Level %d    %s    %s") % [newest.level,
-				tr(SaveData.MODES[newest.difficulty]), count])
-		lines.append(tr("The journey is over") if newest.ended
-				else tr("Last played %s") % _when(newest))
+		lines.append(tr("Level %d    %s") % [newest.level, count])
+		lines.append(tr("Last played %s") % _when(newest))
 	var row: Button = _row(lines, JOURNEY_HIGH, null)
 	row.set_meta(&"journey", journey)
 	row.focus_entered.connect(_open_journey.bind(journey))
@@ -211,15 +208,12 @@ func _build_saves() -> void:
 	for journey: String in _journey_pips:
 		var pip: Button = _journey_pips[journey]
 		pip.focus_neighbor_right = pip.get_path_to(first) if first != null else NodePath(".")
-	if not listed.is_empty() and listed[0].ended:
-		note.text = tr(ENDED_NOTE)
-	else:
-		note.text = ""
+	note.text = ""
 	pass
 
 # Names the open journey over its saves, as the pause overlay names the one in play: where its
-# newest save was made, its Dreamer as large as the column allows, and its level, difficulty and
-# time played; the live run's own when it has no save yet.
+# newest save was made, its Dreamer as large as the column allows, and its level and time
+# played; the live run's own when it has no save yet.
 func _name_journey(newest: SaveEntry, live: bool) -> void:
 	var run: SaveData = GameState.save_data
 	masthead.visible = newest != null or live
@@ -229,9 +223,8 @@ func _name_journey(newest: SaveEntry, live: bool) -> void:
 	place.visible = not place.text.is_empty()
 	leader_line.fit(newest.leader if newest != null else run.leader().display_name,
 			masthead.size.x)
-	standing.text = tr("Level %d    %s    %s") % [newest.level if newest != null
-			else run.party_level(), tr(SaveData.MODES[newest.difficulty if newest != null
-			else run.difficulty]), Widgets.time_played(newest.play_time if newest != null
+	standing.text = tr("Level %d    %s") % [newest.level if newest != null
+			else run.party_level(), Widgets.time_played(newest.play_time if newest != null
 			else run.play_time)]
 	pass
 

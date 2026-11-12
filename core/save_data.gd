@@ -22,25 +22,13 @@ signal spells_changed()
 
 # -------------------------------------------------------------------------------------------------
 
-enum Difficulty { DAWN, TWILIGHT, DUSK }
-
-# -------------------------------------------------------------------------------------------------
-
 const PARTY_SIZE: int = 3
-const SCAR_NAME: String = "%s scar"
 const RAISE_COST: int = 32
 const LEVEL_STEP: int = 100
 const RING_TIER_CAP: int = 5
 const SPELL_SLOTS: int = 4
 const SPELLS_MOST: int = 24
 const NO_SPELL: int = -1
-const MODES: Array[String] = ["Dawn", "Twilight", "Dusk"]
-const MODE_LINES: Array[String] = [
-	"A fall leaves a scar. Nobody dies.",
-	"A fall leaves a scar, and a companion dies on the fourth. The Dreamer wakes at the tower.",
-	"A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey"
-			+ " ends and its save is lost.",
-]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -53,8 +41,6 @@ const MODE_LINES: Array[String] = [
 
 @export var relics_found: Array[StringName] = []
 @export var encounters_cleared: Array[StringName] = []
-@export var difficulty: Difficulty = Difficulty.TWILIGHT
-@export var is_over: bool = false
 @export var in_world: bool = false
 @export var world_position: Vector2 = Vector2.ZERO
 @export var world_heading: float = 0.0
@@ -340,11 +326,11 @@ func buy(article: Article) -> bool:
 	bag_changed.emit()
 	return true
 
-# Takes every scar off a Character, which is what a healer does.
+# Makes a Character's Life whole again, which is what a healer does; refuses one unhurt.
 func heal(one: Character) -> bool:
-	if one == null or one.scars.is_empty():
+	if one == null or one.life_lost <= 0:
 		return false
-	one.heal_scars()
+	one.rest()
 	party_changed.emit()
 	return true
 

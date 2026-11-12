@@ -52,12 +52,9 @@ func _ready() -> void:
 # Repaints the party's state: what a night would mend.
 func _refresh() -> void:
 	var hurt: int = 0
-	var scars: int = 0
 	for one: Character in _save_data.roster:
 		hurt += one.life_lost
-		scars += one.scars.size()
-	set_facts(facts, [[tr("Wounds to Mend"), str(hurt), Palette.LIFE],
-			[tr("Scars"), str(scars)]])
+	set_facts(facts, [[tr("Wounds to Mend"), str(hurt), Palette.LIFE]])
 	pass
 
 # Sleeps: everyone rests and mends, the run is saved, and the panel repaints.

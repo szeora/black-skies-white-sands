@@ -2,7 +2,7 @@ extends Node
 
 # The Sheet (SOURCE.md, Characters): every authored file loads, the twenty companions derive
 # their fundamentals by the rules, a Dreamer made on the new-game page is whole, the save
-# round-trips what a run changes (levels, nodes of the web, Life lost, scars, rings), a save of
+# round-trips what a run changes (levels, nodes of the web, Life lost, rings), a save of
 # another version is refused, a torn save file is read from its backup, journeys list their saves
 # newest first and keep only the last few quick ones, an ended journey loads no more, and the
 # enums a save stores keep their numbers.
@@ -53,7 +53,7 @@ func _line(one: Character) -> String:
 			one.attributes().line(), whole.life, whole.energy]
 
 # That the twenty companions are SOURCE.md's, two to a race, and derive their fundamentals by
-# the rules; a level and a scar change them as they say.
+# the rules; a level changes them as it says.
 func _check_sheets() -> void:
 	var races: Dictionary[String, int] = {}
 	var lowest: int = 99
@@ -79,10 +79,7 @@ func _check_sheets() -> void:
 	ur.level = 3
 	_expect(ur.vitals().life == 30 + 7 * 3, "Life grows by Strength a level: %d"
 			% ur.vitals().life)
-	ur.take_scar(Scar.taken("Test", Attributes.Kind.STRENGTH))
-	_expect(ur.vitals().life == 30 + 6 * 3 and ur.attributes().strength == 6,
-			"a Strength scar lowers Strength, and Life with it")
-	_expect(Character.template(&"ur").scars.is_empty(), "the template stays untouched")
+	_expect(Character.template(&"ur").level == 0, "the template stays untouched")
 	pass
 
 # That a Dreamer built on the new-game page comes out whole, and a ring adds what it grants.
@@ -101,7 +98,7 @@ func _check_origin() -> void:
 	_expect(made.vitals().life == life + 16, "a tier-2 Ring of Vigor adds 16 Life")
 	pass
 
-# That a journey round-trips what a run changes: levels, nodes of the web, Life lost, scars,
+# That a journey round-trips what a run changes: levels, nodes of the web, Life lost,
 # rings and their tiers, the Dreamer's spread, the Tonic of Rebirth.
 func _check_save() -> void:
 	GameState.start_run(GameState.new_run())
@@ -115,7 +112,6 @@ func _check_save() -> void:
 	sharona.level_up()
 	sharona.take_node(&"regression/inner_1")
 	sharona.life_lost = 5
-	sharona.take_scar(Scar.taken("Dexterity scar", Attributes.Kind.DEXTERITY))
 	run.inventory.add(RING)
 	var chief: Character = run.leader()
 	var band_before: int = chief.rings.size()
@@ -297,8 +293,8 @@ func _check_backup() -> void:
 	pass
 
 # That journeys list their saves newest first and the journey played last first; that only the
-# last few quick and automatic saves are kept, every one made by hand; and that a journey ended
-# (its Dreamer fallen on Dusk) is still listed but loads no more.
+# last few quick and automatic saves are kept, every one made by hand; and that a journey an
+# older version ended (a Dreamer fallen for good, when that could happen) loads as any other.
 func _check_journeys() -> void:
 	var run: SaveData = GameState.new_run()
 	run.journey = PROBE_JOURNEY
@@ -333,11 +329,12 @@ func _check_journeys() -> void:
 	var named: PackedStringArray = SaveManager.journeys()
 	_expect(named.find(OTHER_JOURNEY) >= 0 and named.find(OTHER_JOURNEY) < named.find(PROBE_JOURNEY),
 			"the journey saved last is listed first")
-	SaveManager.end_journey(OTHER_JOURNEY)
-	var fallen: SaveEntry = SaveManager.entries(OTHER_JOURNEY)[0]
-	_expect(not fallen.playable() and not GameState.load_save(fallen.path)
-			and SaveManager.latest(OTHER_JOURNEY) == null and SaveManager.journeys().has(OTHER_JOURNEY),
-			"an ended journey is still listed, and none of its saves loads")
+	AtomicFile.write_text(SaveManager.saves_root.path_join(OTHER_JOURNEY).path_join(
+			"ended.json"), JSON.stringify({"ended": true}))
+	var once_ended: SaveEntry = SaveManager.entries(OTHER_JOURNEY)[0]
+	_expect(once_ended.playable() and SaveManager.latest(OTHER_JOURNEY) != null
+			and SaveManager.journeys().has(OTHER_JOURNEY),
+			"a journey an older version marked as ended is listed and loads: nobody dies now")
 	SaveManager.delete_journey(PROBE_JOURNEY)
 	SaveManager.delete_journey(OTHER_JOURNEY)
 	_expect(not SaveManager.journeys().has(PROBE_JOURNEY)
@@ -345,13 +342,13 @@ func _check_journeys() -> void:
 	pass
 
 # That the text a player reads goes through the string table: a translation laid in for a locale
-# turns a journey's line on the save list into its words, template and difficulty both, and
-# taking it out again gives the English back.
+# turns a journey's line on the save list into its words, and taking it out again gives the
+# English back.
 func _check_translation() -> void:
 	var words: Translation = Translation.new()
 	words.locale = "pt_BR"
-	words.add_message("Level %d    %s    %s", "Nível %d    %s    %s")
-	words.add_message("Twilight", "Crepúsculo")
+	words.add_message("Level %d    %s", "Nível %d    %s")
+	words.add_message("1 save", "1 jogo salvo")
 	TranslationServer.add_translation(words)
 	var was: String = TranslationServer.get_locale()
 	var run: SaveData = GameState.new_run()
@@ -369,8 +366,8 @@ func _check_translation() -> void:
 	var plain: String = _journey_line(browser)
 	browser.queue_free()
 	SaveManager.delete_journey(PROBE_JOURNEY)
-	_expect(spoken.begins_with("Nível 0") and spoken.contains("Crepúsculo")
-			and plain.begins_with("Level 0") and plain.contains("Twilight"),
+	_expect(spoken.begins_with("Nível 0") and spoken.contains("1 jogo salvo")
+			and plain.begins_with("Level 0") and plain.contains("1 save"),
 			"a journey's line speaks the player's language: %s, and English again: %s"
 			% [spoken, plain])
 	pass
@@ -384,13 +381,11 @@ func _journey_line(browser: SaveBrowser) -> String:
 # That the enums a save stores as numbers keep them: a member moved or taken out would turn every
 # old save's number into another member, so new members only ever go on the end.
 func _check_stored_enums() -> void:
-	_expect(SaveData.Difficulty.DAWN == 0 and SaveData.Difficulty.TWILIGHT == 1
-			and SaveData.Difficulty.DUSK == 2, "the difficulties keep their stored numbers")
 	_expect(Character.Gender.FEMALE == 0 and Character.Gender.MALE == 1,
 			"the genders keep their stored numbers")
 	_expect(Attributes.Kind.STRENGTH == 0 and Attributes.Kind.DEXTERITY == 1
 			and Attributes.Kind.INTELLECT == 2 and Attributes.Kind.PSYCHE == 3,
-			"the attributes a scar marks keep their stored numbers")
+			"the attributes keep their stored numbers")
 	pass
 
 # Writes a raw dictionary straight to the probe journey's one save, to plant an old-format save;
@@ -423,11 +418,8 @@ func _check_new_roster() -> void:
 func _sketch(run: SaveData) -> String:
 	var bits: PackedStringArray = ["x%d" % run.experience, str(run.flags), str(run.quests)]
 	for one: Character in run.roster:
-		var marks: PackedStringArray = []
-		for scar: Scar in one.scars:
-			marks.append(scar.line())
-		bits.append("%s/%s/%s/%d/%d/%s/%s/%s" % [one.display_name, one.calling(),
-				one.in_party, one.level, one.life_lost, ",".join(marks),
+		bits.append("%s/%s/%s/%d/%d/%s/%s" % [one.display_name, one.calling(),
+				one.in_party, one.level, one.life_lost,
 				one.attributes().line(), ", ".join(one.rings.map(
 				func(worn: Item) -> String: return worn.title()))])
 	return " ".join(bits)

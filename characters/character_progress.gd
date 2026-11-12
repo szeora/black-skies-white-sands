@@ -3,7 +3,7 @@ extends RefCounted
 
 # What a run changes on a Character, which is all a save keeps of one: whether they march, their
 # level and the nodes of the web they took with it (by their keys, TraitWeb), how much of their
-# Life the last fights took, their scars and the rings they wear. Everything else (who they
+# Life the last fights took and the rings they wear. Everything else (who they
 # are) comes back from their authored template (Character.template()) when the save
 # is loaded, so an edit to a template reaches every journey. The Dreamer keeps beside it what New
 # Game chose: the name, the face, the gender, the race and the starting attributes. The authored
@@ -17,9 +17,6 @@ extends RefCounted
 
 # A Character's progress as a plain dictionary ready for JSON.
 static func pack(one: Character) -> Dictionary:
-	var marks: Array = []
-	for scar: Scar in one.scars:
-		marks.append({"name": scar.display_name, "attribute": int(scar.attribute)})
 	var nodes: Array = []
 	for key: StringName in one.taken:
 		nodes.append(String(key))
@@ -34,7 +31,6 @@ static func pack(one: Character) -> Dictionary:
 		"party": one.in_party,
 		"level": one.level,
 		"lost": [one.life_lost],
-		"scars": marks,
 		"taken": nodes,
 		"rings": worn,
 		"weapon": held,
@@ -86,12 +82,6 @@ static func unpack(raw: Dictionary) -> Character:
 			worn.append(item)
 	made.rings = worn
 	made.weapon = Item.unpacked(raw.get("weapon", null))
-	var marks: Array[Scar] = []
-	for entry: Variant in raw.get("scars", []):
-		var mark: Dictionary = entry as Dictionary
-		marks.append(Scar.taken(str(mark.get("name", "Wound")),
-				int(mark.get("attribute", 0)) as Attributes.Kind))
-	made.scars = marks
 	var lost: Array = raw.get("lost", []) as Array
 	if lost != null and not lost.is_empty():
 		made.life_lost = clampi(int(lost[0]), 0, made.vitals().life)

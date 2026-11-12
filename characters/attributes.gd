@@ -80,7 +80,7 @@ func scaled(times: int) -> Attributes:
 	return Attributes.rolled(strength * times, dexterity * times, intellect * times,
 			psyche * times)
 
-# A copy with one score moved by an amount, which is how a scar takes its toll.
+# A copy with one score moved by an amount.
 func shifted(kind: Kind, amount: int) -> Attributes:
 	var made: Attributes = plus(null)
 	match kind:

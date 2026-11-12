@@ -3,7 +3,7 @@ extends Node3D
 
 # Someone standing in the world who talks (GAME.md, NPCs). Every one carries a full Character
 # sheet, as GAME.md's Sheet asks of everyone. A recruit joins the roster once spoken to (GAME.md,
-# Characters: the Dreamer starts alone and meets the others out here); a healer takes scars away,
+# Characters: the Dreamer starts alone and meets the others out here); a healer mends wounds,
 # a smith raises a ring's tier, and a merchant sells what it stocks, each after the talk.
 
 # =================================================================================================

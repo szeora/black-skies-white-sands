@@ -212,7 +212,7 @@ func _check_page(page: PageFrame, named: String) -> void:
 	_expect(left[0], "and Back leaves it")
 	pass
 
-# That the Healer keeps a room of Floor 1, talks, then takes a scar away and lets the party on.
+# That the Healer keeps a room of Floor 1, talks, then mends a wound and lets the party on.
 func _check_healer(world: Overworld, tower: Tower) -> void:
 	var save_data: SaveData = GameState.save_data
 	var healer: Npc = tower.keepers.get_node_or_null("Healer") as Npc
@@ -220,7 +220,7 @@ func _check_healer(world: Overworld, tower: Tower) -> void:
 			and tower.floor_of(healer.global_position) == 1, "the Healer keeps Floor 1")
 	if healer == null:
 		return
-	save_data.leader().take_scar(Scar.taken("Probe", Attributes.Kind.STRENGTH))
+	save_data.leader().life_lost = 8
 	var hero: PlayerBody = world.player
 	await _stand(hero, healer.global_position + Vector3(1.0, 0.0, 0.0))
 	_expect(world.hud.prompt_text().contains("Talk"),
@@ -232,8 +232,13 @@ func _check_healer(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	_expect(world.service.visible and hero.is_frozen(),
 			"she opens her service after the talk, the party held")
-	_expect(save_data.heal(save_data.leader()) and save_data.leader().scars.is_empty(),
-			"and takes the scar away")
+	var rows: Array[Node] = world.service.rows.find_children("*", "Button", true, false)
+	_expect(not rows.is_empty(), "which lists whoever is hurt, with a button to heal them")
+	if not rows.is_empty():
+		(rows[0] as Button).pressed.emit()
+	await _frames(1)
+	_expect(save_data.leader().life_lost == 0 and not save_data.heal(save_data.leader()),
+			"and makes their Life whole again, once")
 	world.service.closed.emit()
 	await _frames(2)
 	_expect(not hero.is_frozen(), "then the party walks on")

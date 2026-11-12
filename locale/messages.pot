@@ -9,6 +9,10 @@ msgstr ""
 msgid "    worn by %s"
 msgstr ""
 
+#: interface/panels/service.gd:79
+msgid "%d / %d life"
+msgstr ""
+
 #: world/overworld.gd:468
 msgid "%d Experience, %d Sora"
 msgstr ""
@@ -29,16 +33,16 @@ msgstr ""
 msgid "%d of %d pages"
 msgstr ""
 
-#: interface/saves/save_browser.gd:156
+#: interface/saves/save_browser.gd:155
 msgid "%d saves"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:150
+#: interface/widgets/character_profile.gd:149
 msgid "%d to take"
 msgstr ""
 
 #: interface/panels/party.gd:80
-msgid "%s  level %d   %d / %d life%s"
+msgid "%s  level %d   %d / %d life"
 msgstr ""
 
 #: characters/web/web_node.gd:39
@@ -55,10 +59,6 @@ msgstr ""
 
 #: interface/pause/tabs/sheet.gd:340
 msgid "%s may take level %d: %d more Trait points to spend on the web."
-msgstr ""
-
-#: core/save_data.gd:30
-msgid "%s scar"
 msgstr ""
 
 #: interface/pause/tabs/sheet.gd:22
@@ -81,7 +81,7 @@ msgstr ""
 msgid "1 more Intellect a tier."
 msgstr ""
 
-#: interface/saves/save_browser.gd:155
+#: interface/saves/save_browser.gd:154
 msgid "1 save"
 msgstr ""
 
@@ -157,10 +157,6 @@ msgstr ""
 msgid "A colossus who stands between the party and the night, as the old stones stand."
 msgstr ""
 
-#: core/save_data.gd:38
-msgid "A companion who falls is dead. The Dreamer scars, and dies on the fourth fall: the journey ends and its save is lost."
-msgstr ""
-
 #: characters/roster/lunarica.tres:25
 msgid "A daemon sorceress of the night, drinking the will of every foe."
 msgstr ""
@@ -179,14 +175,6 @@ msgstr ""
 
 #: characters/roster/sharona.tres:19
 msgid "A faerie healer who walks the battlefields mending what the night breaks."
-msgstr ""
-
-#: core/save_data.gd:38
-msgid "A fall leaves a scar, and a companion dies on the fourth. The Dreamer wakes at the tower."
-msgstr ""
-
-#: core/save_data.gd:38
-msgid "A fall leaves a scar. Nobody dies."
 msgstr ""
 
 #: magic/library/offensive/perpetuity.tres:21
@@ -369,7 +357,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:352
+#: interface/saves/save_browser.gd:345
 msgid "Anything since your last save is lost."
 msgstr ""
 
@@ -389,7 +377,7 @@ msgstr ""
 msgid "Astrarós"
 msgstr ""
 
-#: interface/panels/service.gd:96
+#: interface/panels/service.gd:93
 msgid "At Its Highest Tier"
 msgstr ""
 
@@ -405,7 +393,7 @@ msgstr ""
 msgid "Attack"
 msgstr ""
 
-#: interface/panels/new_game.gd:285
+#: interface/panels/new_game.gd:268
 msgid "Attribute"
 msgstr ""
 
@@ -421,7 +409,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:147 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:591 interface/saves/save_browser.gd:324
+#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:591 interface/saves/save_browser.gd:317
 msgid "Back"
 msgstr ""
 
@@ -433,7 +421,7 @@ msgstr ""
 msgid "Beast"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:36
+#: interface/pause/tabs/journal.gd:35
 msgid "Beaten"
 msgstr ""
 
@@ -477,7 +465,7 @@ msgstr ""
 msgid "Brushwork"
 msgstr ""
 
-#: interface/panels/service.gd:110
+#: interface/panels/service.gd:107
 msgid "Buy: %d Sora"
 msgstr ""
 
@@ -637,10 +625,6 @@ msgstr ""
 msgid "Dash, Hold to Run"
 msgstr ""
 
-#: core/save_data.gd:37
-msgid "Dawn"
-msgstr ""
-
 #: interface/saves/save_browser.gd:27
 msgid "Dec"
 msgstr ""
@@ -649,15 +633,15 @@ msgstr ""
 msgid "Defensive"
 msgstr ""
 
-#: interface/saves/save_browser.gd:323 interface/saves/save_browser.gd:381 interface/saves/save_browser.gd:385
+#: interface/saves/save_browser.gd:316 interface/saves/save_browser.gd:374 interface/saves/save_browser.gd:378
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:381
+#: interface/saves/save_browser.gd:374
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:384
+#: interface/saves/save_browser.gd:377
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -667,10 +651,6 @@ msgstr ""
 
 #: characters/attributes.gd:10
 msgid "Dexterity"
-msgstr ""
-
-#: interface/panels/new_game.tscn:124 interface/pause/tabs/journal.gd:35
-msgid "Difficulty"
 msgstr ""
 
 #: core/graphics.gd:48
@@ -717,10 +697,6 @@ msgstr ""
 msgid "Dry Grass"
 msgstr ""
 
-#: core/save_data.gd:37
-msgid "Dusk"
-msgstr ""
-
 #: magic/modifiers/arcing.tres:8
 msgid "Each strike arcs to as many as 2 foes nearby for half its damage."
 msgstr ""
@@ -761,15 +737,15 @@ msgstr ""
 msgid "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
 msgstr ""
 
-#: interface/saves/save_browser.gd:384
+#: interface/saves/save_browser.gd:377
 msgid "Every one of its saves is lost."
 msgstr ""
 
-#: interface/panels/new_game.gd:259
+#: interface/panels/new_game.gd:244
 msgid "Every point is spread"
 msgstr ""
 
-#: interface/panels/rest.gd:67
+#: interface/panels/rest.gd:64
 msgid "Everyone rests and mends."
 msgstr ""
 
@@ -809,7 +785,7 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:37
+#: interface/pause/tabs/journal.gd:36
 msgid "Found"
 msgstr ""
 
@@ -881,7 +857,7 @@ msgstr ""
 msgid "Harrow"
 msgstr ""
 
-#: interface/panels/service.gd:83
+#: interface/panels/service.gd:80
 msgid "Heal"
 msgstr ""
 
@@ -985,7 +961,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:147
+#: interface/panels/new_game.tscn:131
 msgid "Into the Desert"
 msgstr ""
 
@@ -1009,7 +985,7 @@ msgstr ""
 msgid "It bursts where it is."
 msgstr ""
 
-#: interface/saves/save_browser.gd:381
+#: interface/saves/save_browser.gd:374
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1097,7 +1073,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: interface/saves/save_browser.gd:160
+#: interface/saves/save_browser.gd:157
 msgid "Last played %s"
 msgstr ""
 
@@ -1113,16 +1089,12 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:131
+#: interface/pause/tabs/web.gd:131 interface/saves/save_browser.gd:150
 msgid "Level %d"
 msgstr ""
 
-#: interface/saves/save_browser.gd:151 interface/saves/save_browser.gd:244
+#: interface/pause/pause.gd:453 interface/saves/save_browser.gd:156 interface/saves/save_browser.gd:226 interface/saves/save_browser.gd:237
 msgid "Level %d    %s"
-msgstr ""
-
-#: interface/pause/pause.gd:453 interface/saves/save_browser.gd:157 interface/saves/save_browser.gd:232
-msgid "Level %d    %s    %s"
 msgstr ""
 
 #: characters/nightmares/leviathan.tres:9
@@ -1153,7 +1125,7 @@ msgstr ""
 msgid "Lion"
 msgstr ""
 
-#: interface/saves/save_browser.gd:322 interface/saves/save_browser.gd:353
+#: interface/saves/save_browser.gd:315 interface/saves/save_browser.gd:346
 msgid "Load"
 msgstr ""
 
@@ -1161,7 +1133,7 @@ msgstr ""
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:352
+#: interface/saves/save_browser.gd:345
 msgid "Load this save?"
 msgstr ""
 
@@ -1297,7 +1269,7 @@ msgstr ""
 msgid "New Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:195
+#: interface/saves/save_browser.gd:192
 msgid "New Save"
 msgstr ""
 
@@ -1325,7 +1297,7 @@ msgstr ""
 msgid "No quests yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:152
+#: interface/saves/save_browser.gd:151
 msgid "Not saved yet"
 msgstr ""
 
@@ -1349,7 +1321,7 @@ msgstr ""
 msgid "Nothing stays as it was: variety rewarded, and becoming something else."
 msgstr ""
 
-#: interface/panels/service.gd:72
+#: interface/panels/service.gd:71
 msgid "Nothing to be done here now."
 msgstr ""
 
@@ -1478,7 +1450,7 @@ msgid "Placeholder Lift Talk: The Long Ride"
 msgstr ""
 
 #: characters/npcs/healer.tres:10
-msgid "Placeholder NPC: tends the wounds that do not close on their own, and takes scars away."
+msgid "Placeholder NPC: tends the party's wounds, and makes their Life whole again."
 msgstr ""
 
 #: characters/npcs/merchant.tres:10
@@ -1709,7 +1681,7 @@ msgstr ""
 msgid "Race Card"
 msgstr ""
 
-#: interface/panels/service.gd:99
+#: interface/panels/service.gd:96
 msgid "Raise a Tier: %d Sora"
 msgstr ""
 
@@ -1805,7 +1777,7 @@ msgstr ""
 msgid "Rings are changed on the Inventory page."
 msgstr ""
 
-#: interface/panels/service.gd:16
+#: interface/panels/service.gd:15
 msgid "Rings to Raise"
 msgstr ""
 
@@ -1829,24 +1801,16 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:334
+#: interface/saves/save_browser.gd:327
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:340
+#: interface/saves/save_browser.gd:333
 msgid "Saved."
 msgstr ""
 
 #: interface/pause/tabs/system.tscn:54
 msgid "Saves"
-msgstr ""
-
-#: interface/panels/rest.gd:60 interface/widgets/character_profile.gd:171
-msgid "Scars"
-msgstr ""
-
-#: interface/panels/service.gd:16
-msgid "Scars to Mend"
 msgstr ""
 
 #: characters/roster/eldryn.tres:18
@@ -1953,11 +1917,11 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:243
+#: interface/saves/save_browser.gd:236
 msgid "Somewhere"
 msgstr ""
 
-#: interface/panels/service.gd:61 interface/panels/tower.gd:54
+#: interface/panels/service.gd:60 interface/panels/tower.gd:54
 msgid "Sora Held"
 msgstr ""
 
@@ -2061,11 +2025,11 @@ msgstr ""
 msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:361 interface/screens/title.gd:408
+#: interface/saves/save_browser.gd:354 interface/screens/title.gd:408
 msgid "That save could not be read."
 msgstr ""
 
-#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:130 interface/pause/tabs/web.gd:144 interface/widgets/character_profile.gd:212
+#: characters/web/web_node.gd:37 interface/pause/tabs/web.gd:130 interface/pause/tabs/web.gd:144 interface/widgets/character_profile.gd:207
 msgid "The Dream"
 msgstr ""
 
@@ -2125,11 +2089,7 @@ msgstr ""
 msgid "The journey cannot be saved here."
 msgstr ""
 
-#: interface/saves/save_browser.gd:159
-msgid "The journey is over"
-msgstr ""
-
-#: interface/panels/rest.gd:74
+#: interface/panels/rest.gd:71
 msgid "The journey is saved."
 msgstr ""
 
@@ -2141,7 +2101,7 @@ msgstr ""
 msgid "The most frames drawn a second."
 msgstr ""
 
-#: interface/panels/rest.gd:75
+#: interface/panels/rest.gd:72
 msgid "The night went unkept."
 msgstr ""
 
@@ -2181,10 +2141,6 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:29
-msgid "This journey is over. Its saves no longer load."
-msgstr ""
-
 #: interface/pause/tabs/grimoire.gd:20
 msgid "This nature is not written yet."
 msgstr ""
@@ -2193,7 +2149,7 @@ msgstr ""
 msgid "This ride gets longer every time, I swear."
 msgstr ""
 
-#: interface/saves/save_browser.gd:245
+#: interface/saves/save_browser.gd:238
 msgid "This save could not be read"
 msgstr ""
 
@@ -2237,7 +2193,7 @@ msgstr ""
 msgid "Trait Points"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:319 interface/widgets/character_profile.gd:170
+#: interface/pause/tabs/sheet.gd:319 interface/widgets/character_profile.gd:166
 msgid "Traits"
 msgstr ""
 
@@ -2255,10 +2211,6 @@ msgstr ""
 
 #: characters/races/triton.tres:8
 msgid "Triton"
-msgstr ""
-
-#: core/save_data.gd:37
-msgid "Twilight"
 msgstr ""
 
 #: core/settings.gd:33
@@ -2289,7 +2241,7 @@ msgstr ""
 msgid "Use on %s"
 msgstr ""
 
-#: characters/character.gd:29 characters/roster/dreamer.tres:19
+#: characters/character.gd:28 characters/roster/dreamer.tres:19
 msgid "Vanquisher of the Night"
 msgstr ""
 
@@ -2333,7 +2285,7 @@ msgstr ""
 msgid "Warband"
 msgstr ""
 
-#: interface/panels/service.gd:16
+#: interface/panels/service.gd:15
 msgid "Wares"
 msgstr ""
 
@@ -2405,7 +2357,7 @@ msgstr ""
 msgid "Worth"
 msgstr ""
 
-#: interface/panels/rest.gd:59
+#: interface/panels/rest.gd:57 interface/panels/service.gd:15
 msgid "Wounds to Mend"
 msgstr ""
 
@@ -2453,7 +2405,7 @@ msgstr ""
 msgid "Your creature walks at your side."
 msgstr ""
 
-#: interface/panels/new_game.gd:159
+#: interface/panels/new_game.gd:147
 msgid "chooses"
 msgstr ""
 
@@ -2473,7 +2425,7 @@ msgstr ""
 msgid "leaves"
 msgstr ""
 
-#: interface/panels/new_game.gd:286
+#: interface/panels/new_game.gd:269
 msgid "less"
 msgstr ""
 
@@ -2481,7 +2433,7 @@ msgstr ""
 msgid "lifts every pin"
 msgstr ""
 
-#: interface/panels/new_game.gd:287
+#: interface/panels/new_game.gd:270
 msgid "more"
 msgstr ""
 
@@ -2489,15 +2441,11 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:286 core/save_manager.gd:291 interface/saves/save_browser.gd:150
+#: core/save_manager.gd:260 core/save_manager.gd:265 interface/saves/save_browser.gd:149
 msgid "nobody"
 msgstr ""
 
-#: interface/widgets/character_profile.gd:171
-msgid "none"
-msgstr ""
-
-#: interface/widgets/character_profile.gd:170
+#: interface/widgets/character_profile.gd:166
 msgid "none yet"
 msgstr ""
 
@@ -2541,7 +2489,7 @@ msgstr ""
 msgid "unbound"
 msgstr ""
 
-#: interface/panels/service.gd:94
+#: interface/panels/service.gd:91
 msgid "worn by %s"
 msgstr ""
 
@@ -2565,7 +2513,7 @@ msgid_plural "%d pins set"
 msgstr[0] ""
 msgstr[1] ""
 
-#: interface/panels/new_game.gd:258
+#: interface/panels/new_game.gd:243
 msgid "%d point left to spread"
 msgid_plural "%d points left to spread"
 msgstr[0] ""

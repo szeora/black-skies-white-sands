@@ -3,7 +3,7 @@ extends Resource
 
 # A full sheet: who they are, their race (which sets where they start on the web of
 # principia), their starting attributes, the nodes they take on the web (`taken`, the web's
-# node keys, TraitWeb), how much of their Life the last fights took, their scars, and, for the
+# node keys, TraitWeb), how much of their Life the last fights took, and, for the
 # leader alone, the rings worn and the weapon held. What they carry all the while is their
 # Traits' and their rings' (`gift()`); where a Trait brings a creature or a shape, the
 # Character's own takes its place once they have one (`mount`, `companion`, `summon`, `shape`).
@@ -24,7 +24,6 @@ const POINTS_A_LEVEL: int = 2
 const RING_SLOTS: int = 5
 const BASE_SCORE: int = 1
 const SPREAD: int = 8
-const SCAR_LIMIT: int = 3
 const STAR_LEAD_SHARE: float = 0.25
 const DREAMER_COGNOMEN: String = "Vanquisher of the Night"
 const BLANK_FACE: Texture2D = preload("res://assets/textures/placeholder/face_ally.png")
@@ -64,7 +63,6 @@ const RESTING_BY_LEAD: Dictionary[Attributes.Kind, Array] = {
 @export var level: int = 0
 @export var in_party: bool = false
 @export var life_lost: int = 0
-@export var scars: Array[Scar] = []
 @export var rings: Array[Item] = []
 @export var weapon: Item = null
 @export var greeting: Dialogue = null
@@ -99,7 +97,6 @@ static func template(key: StringName) -> Character:
 func copied() -> Character:
 	var made: Character = duplicate() as Character
 	made.taken = taken.duplicate()
-	made.scars = scars.duplicate()
 	made.base = base.plus(null) if base != null else null
 	var worn: Array[Item] = []
 	for one: Item in rings:
@@ -183,15 +180,12 @@ func principium() -> Principium:
 
 # -------------------------------------------------------------------------------------------------
 
-# The four scores as they end up: their starting ones, what the nodes taken on the web and the
-# rings worn add, less every scar.
+# The four scores as they end up: their starting ones, and what the nodes taken on the web and
+# the rings worn add.
 func attributes() -> Attributes:
 	var score: Attributes = base.plus(null) if base != null \
 			else Attributes.rolled(BASE_SCORE, BASE_SCORE, BASE_SCORE, BASE_SCORE)
-	score = score.plus(TraitWeb.boost_of(self)).plus(gift().boost)
-	for one: Scar in scars:
-		score = score.plus(one.toll())
-	return score
+	return score.plus(TraitWeb.boost_of(self)).plus(gift().boost)
 
 # Their Life and Energy whole, as their attributes and level derive them.
 func vitals() -> Vitals:
@@ -336,17 +330,3 @@ func rest() -> void:
 func recover_after_fight() -> void:
 	mend(ceili(float(life_lost) / 2.0))
 	pass
-
-# Adds one scar, which stays until a healer takes it away.
-func take_scar(one: Scar) -> void:
-	scars.append(one)
-	pass
-
-# Takes every scar away, which is what a healer does.
-func heal_scars() -> void:
-	scars.clear()
-	pass
-
-# Whether this Character is at the scar limit, so the next fall is their last.
-func doomed() -> bool:
-	return scars.size() >= SCAR_LIMIT

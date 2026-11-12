@@ -25,17 +25,15 @@ var play_time: float = 0.0
 var place: String = ""
 var leader: String = ""
 var level: int = 1
-var difficulty: int = SaveData.Difficulty.TWILIGHT
-var ended: bool = false
 var readable: bool = true
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Whether this save can still be loaded: it reads, and its journey has not ended.
+# Whether this save can be loaded: it reads.
 func playable() -> bool:
-	return readable and not ended
+	return readable
 
 # Where the picture taken as it was made sits, beside its file.
 func picture_path() -> String:

@@ -429,9 +429,8 @@ func _on_new() -> void:
 
 # Begins a new journey from the new-game page (saved at once, so it is listed from the start)
 # and goes into the world.
-func _on_begun(record: Character, mode: SaveData.Difficulty) -> void:
+func _on_begun(record: Character) -> void:
 	var run: SaveData = GameState.new_run()
-	run.difficulty = mode
 	run.lead(record)
 	GameState.begin_journey(run)
 	new_game.hide()

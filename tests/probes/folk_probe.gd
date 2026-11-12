@@ -46,7 +46,6 @@ func _ready() -> void:
 			"the chosen spread stuck: %s" % run.roster[0].base.line())
 	_expect(marching.size() == SaveData.PARTY_SIZE and marching.slice(1) == PackedStringArray([
 			"aeron", "gwendolyn"]), "marching beside Aeron and Gwendolyn: %s" % [marching])
-	_expect(run.difficulty == SaveData.Difficulty.DUSK, "the chosen difficulty stuck")
 	var journey: String = run.journey
 	var first: SaveEntry = SaveManager.latest(journey)
 	_expect(not journey.is_empty() and first != null and first.kind == SaveEntry.Kind.AUTO,
@@ -66,12 +65,12 @@ func _ready() -> void:
 	pass
 
 # That the new-game page asks little at a time and shows what the answers make: a name already
-# suggested, two bodies, the four attributes with the eight points spread, and three
-# difficulties, with the Dreamer they make beside them as the Party page shows a Character; that
-# only a press chooses a body or a difficulty, the pane describing what the focus rests on; that
-# no name, or a point left to spread, means no start; and that the constellation is the
-# Dreamer's whatever they are named. It leaves a Dreamer named Roberto on Dusk, in the second
-# body, Strength 2 and Psyche 4, ready to begin.
+# suggested, two bodies and the four attributes with the eight points spread, and no
+# difficulty, with the Dreamer they make beside them as the Party page shows a Character; that
+# only a press chooses a body, the pane describing what the focus rests on; that no name, or a
+# point left to spread, means no start; and that the constellation is the Dreamer's whatever
+# they are named. It leaves a Dreamer named Roberto, in the second body, Strength 2 and Psyche
+# 4, ready to begin.
 func _check_new_game(page: NewGamePanel) -> void:
 	var suggested: String = Character.template(NewGamePanel.SUGGESTED).display_name
 	_expect(page.visible and page.called.text == suggested and suggested == "Hero"
@@ -80,10 +79,9 @@ func _check_new_game(page: NewGamePanel) -> void:
 			"new game opens on the name Hero, chosen whole so typing replaces it, every point "
 			+ "spread, and could begin at once: %s" % page.called.text)
 	_expect(page.faces.get_child_count() == 2 and page.scores.get_child_count() == 4
-			and page.modes.get_child_count() == 3
-			and page.mode.text == SaveData.MODE_LINES[SaveData.Difficulty.TWILIGHT],
-			"it asks little: two bodies, the four attributes, and three difficulties, Twilight "
-			+ "first with what it costs")
+			and page.find_child("Modes", true, false) == null
+			and page.find_child("Stakes", true, false) == null,
+			"it asks little: two bodies and the four attributes, and no difficulty")
 	await _check_new_game_keys(page, suggested)
 	var shown: CharacterProfile = page.profile
 	await _frames(2)
@@ -117,7 +115,6 @@ func _check_new_game(page: NewGamePanel) -> void:
 	await _frames(1)
 	var short: bool = page.begin.disabled and page.spread_left() == 1
 	page.raise(Attributes.Kind.PSYCHE, 1)
-	(page.modes.get_child(2) as Button).pressed.emit()
 	await _frames(2)
 	_expect(short and not page.begin.disabled and page.made().base.strength == 2
 			and page.made().base.psyche == 4 and shown.shown().base.psyche == 4,

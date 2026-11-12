@@ -441,7 +441,7 @@ func _ride_spine(pick: Control) -> void:
 	pass
 
 # Names the journey over the list: where the party stands, who leads it, and how far it has come
-# (its level, its difficulty and the time played).
+# (its level and the time played).
 func _name_journey() -> void:
 	var run: SaveData = GameState.save_data
 	if run == null or run.leader() == null:
@@ -450,8 +450,8 @@ func _name_journey() -> void:
 	place.text = GameState.place_name()
 	place.visible = not place.text.is_empty()
 	dreamer.text = tr(run.leader().display_name)
-	standing.text = tr("Level %d    %s    %s") % [run.party_level(),
-			tr(SaveData.MODES[run.difficulty]), Widgets.time_played(run.play_time)]
+	standing.text = tr("Level %d    %s") % [run.party_level(),
+			Widgets.time_played(run.play_time)]
 	pass
 
 # Brings the overlay in: the list's choices one after another, its spine drawing itself.
