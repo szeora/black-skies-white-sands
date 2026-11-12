@@ -182,24 +182,31 @@ func _check_talk(world: Overworld, tower: Tower) -> void:
 	await _frames(2)
 	pass
 
-# That a panel of the Tower stands as a page does: named large over a rule drawn across the
-# page, what it holds in a column under it with its facts as figures under small words, and the
-# key that leaves it named on a button along the foot; and that Back leaves it (the caller
-# opens it again when it needs it still).
+# That a panel of the Tower stands as a page does, on the panels every screen stands on: named
+# large on the left one over a rule as wide as its column, its facts as figures under small
+# words under that; what it holds on one wide panel; and the key that leaves it named on a
+# button at the foot, under the panels; and that Back leaves it (the caller opens it again
+# when it needs it still).
 func _check_page(page: PageFrame, named: String) -> void:
-	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var figures: int = 0
-	for column: Node in page.find_children("Figure", "Label", true, false):
+	for column: Node in page.side.find_children("Figure", "Label", true, false):
 		figures += 1 if (column as Label).theme_type_variation == &"Count" else 0
+	var panels: PanelLayout = page.get_node(^"Panels") as PanelLayout
+	var left_pane: Rect2 = panels.left.get_global_rect()
+	var wide_pane: Rect2 = panels.centre.get_global_rect()
 	_expect(page.heading.text == named and page.heading.theme_type_variation == &"Display"
-			and page.rule.get_global_rect().size.x > screen.x * 0.8
+			and panels.view == PanelLayout.View.WIDE and left_pane.encloses(
+			page.rule.get_global_rect()) and left_pane.encloses(page.side.get_global_rect())
+			and is_equal_approx(page.rule.size.x, Layout.SIDE_WIDE - Layout.INSET * 2.0)
 			and page.rule.global_position.y > page.heading.global_position.y
-			and page.body.global_position.y > page.rule.global_position.y and figures > 0
-			and absf(page.body.get_global_rect().get_center().x - screen.x * 0.5) < 1.0
+			and page.side.global_position.y > page.rule.global_position.y and figures > 0
+			and wide_pane.encloses(page.body.get_global_rect())
+			and wide_pane.position.x >= left_pane.end.x + Layout.GAP - 0.5
 			and page.back.words == "Back" and page.back.global_position.y
-			> page.body.get_global_rect().end.y - 1.0,
-			"the panel stands as a page does: %s over a rule across the page, %d facts as "
-			% [named, figures] + "figures, its column down the middle, Back along the foot")
+			> left_pane.end.y - 1.0,
+			"the panel stands as a page does: %s on the left panel over a rule as wide as its "
+			% named + "column, %d facts as figures under it, what it holds on one wide " % figures
+			+ "panel, Back at the foot")
 	var left: Array[bool] = [false]
 	var note: Callable = func() -> void: left[0] = true
 	page.closed.connect(note)

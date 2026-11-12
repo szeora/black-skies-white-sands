@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://interface/widgets/character_profile.tscn" id="2_profile"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="3_line"]
 [ext_resource type="Script" path="res://interface/widgets/prompt_button.gd" id="4_prompt"]
+[ext_resource type="PackedScene" path="res://interface/widgets/panel_layout.tscn" id="5_panels"]
 
 [node name="Origin" type="Control"]
 layout_mode = 3
@@ -12,11 +13,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_origin")
 
-[node name="Shade" type="Panel" parent="."]
+[node name="Panels" parent="." instance=ExtResource("5_panels")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 
 [node name="Profile" parent="." instance=ExtResource("2_profile")]
 unique_name_in_owner = true
@@ -27,9 +25,9 @@ history = false
 [node name="Heading" type="Label" parent="."]
 layout_mode = 0
 offset_left = 96.0
-offset_top = 56.0
-offset_right = 594.0
-offset_bottom = 128.0
+offset_top = 72.0
+offset_right = 640.0
+offset_bottom = 144.0
 theme_type_variation = &"Display"
 text = "New Game"
 
@@ -37,9 +35,9 @@ text = "New Game"
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 96.0
-offset_top = 114.0
-offset_right = 594.0
-offset_bottom = 134.0
+offset_top = 130.0
+offset_right = 640.0
+offset_bottom = 150.0
 mouse_filter = 2
 script = ExtResource("3_line")
 
@@ -48,9 +46,9 @@ unique_name_in_owner = true
 layout_mode = 1
 anchor_bottom = 1.0
 offset_left = 96.0
-offset_top = 160.0
-offset_right = 594.0
-offset_bottom = -104.0
+offset_top = 176.0
+offset_right = 640.0
+offset_bottom = -128.0
 theme_override_constants/separation = 24
 
 [node name="Naming" type="VBoxContainer" parent="Form"]

@@ -143,6 +143,23 @@ func announce(text: String) -> void:
 	fade.tween_property(_news, "modulate:a", 0.0, NEWS_FADE)
 	pass
 
+# Puts the HUD away while a page stands over the world (the pause menu, a panel of the Tower,
+# a keeper's service), and brings it back when the page closes.
+func step_aside(open: bool) -> void:
+	cue.visible = not open and not _cue_text.is_empty()
+	_news.visible = not open
+	party.visible = not open
+	party_shade.visible = not open
+	sora.visible = not open
+	sora_shade.visible = not open
+	spells.visible = not open
+	if not open:
+		refresh_party()
+	if open:
+		Widgets.clear(notices)
+		taken_head.hide()
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -170,18 +187,7 @@ func _ready() -> void:
 # the notices of what was just taken are put away for good: what was taken is in the bag the
 # menu opens on.
 func _on_pause_shown(open: bool) -> void:
-	cue.visible = not open and not _cue_text.is_empty()
-	_news.visible = not open
-	party.visible = not open
-	party_shade.visible = not open
-	sora.visible = not open
-	sora_shade.visible = not open
-	spells.visible = not open
-	if not open:
-		refresh_party()
-	if open:
-		Widgets.clear(notices)
-		taken_head.hide()
+	step_aside(open)
 	pass
 
 # Takes a notice that has faded away down, and the small word over the notices with the last.

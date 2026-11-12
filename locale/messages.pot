@@ -33,7 +33,7 @@ msgstr ""
 msgid "%d of %d pages"
 msgstr ""
 
-#: interface/saves/save_browser.gd:155
+#: interface/saves/save_browser.gd:175
 msgid "%d saves"
 msgstr ""
 
@@ -81,7 +81,7 @@ msgstr ""
 msgid "1 more Intellect a tier."
 msgstr ""
 
-#: interface/saves/save_browser.gd:154
+#: interface/saves/save_browser.gd:174
 msgid "1 save"
 msgstr ""
 
@@ -357,7 +357,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:345
+#: interface/saves/save_browser.gd:365
 msgid "Anything since your last save is lost."
 msgstr ""
 
@@ -365,7 +365,7 @@ msgstr ""
 msgid "Apply a Principium to begin."
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Apr"
 msgstr ""
 
@@ -397,11 +397,11 @@ msgstr ""
 msgid "Attribute"
 msgstr ""
 
-#: interface/panels/new_game.tscn:101
+#: interface/panels/new_game.tscn:99
 msgid "Attributes"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Aug"
 msgstr ""
 
@@ -409,7 +409,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:590 interface/saves/save_browser.gd:317
+#: core/settings.gd:80 interface/panels/new_game.gd:135 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:590 interface/saves/save_browser.gd:337
 msgid "Back"
 msgstr ""
 
@@ -449,7 +449,7 @@ msgstr ""
 msgid "Blow"
 msgstr ""
 
-#: interface/panels/new_game.tscn:81
+#: interface/panels/new_game.tscn:79
 msgid "Body"
 msgstr ""
 
@@ -625,7 +625,7 @@ msgstr ""
 msgid "Dash, Hold to Run"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Dec"
 msgstr ""
 
@@ -633,15 +633,15 @@ msgstr ""
 msgid "Defensive"
 msgstr ""
 
-#: interface/saves/save_browser.gd:316 interface/saves/save_browser.gd:374 interface/saves/save_browser.gd:378
+#: interface/saves/save_browser.gd:336 interface/saves/save_browser.gd:394 interface/saves/save_browser.gd:398
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:374
+#: interface/saves/save_browser.gd:394
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:377
+#: interface/saves/save_browser.gd:397
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -737,7 +737,7 @@ msgstr ""
 msgid "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
 msgstr ""
 
-#: interface/saves/save_browser.gd:377
+#: interface/saves/save_browser.gd:397
 msgid "Every one of its saves is lost."
 msgstr ""
 
@@ -765,7 +765,7 @@ msgstr ""
 msgid "Faerie"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Feb"
 msgstr ""
 
@@ -961,7 +961,7 @@ msgstr ""
 msgid "Interact"
 msgstr ""
 
-#: interface/panels/new_game.tscn:131
+#: interface/panels/new_game.tscn:129
 msgid "Into the Desert"
 msgstr ""
 
@@ -985,7 +985,7 @@ msgstr ""
 msgid "It bursts where it is."
 msgstr ""
 
-#: interface/saves/save_browser.gd:374
+#: interface/saves/save_browser.gd:394
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1033,7 +1033,7 @@ msgstr ""
 msgid "Its Floors"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Jan"
 msgstr ""
 
@@ -1045,7 +1045,7 @@ msgstr ""
 msgid "Journeys"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Jul"
 msgstr ""
 
@@ -1053,7 +1053,7 @@ msgstr ""
 msgid "Jump"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Jun"
 msgstr ""
 
@@ -1073,7 +1073,7 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: interface/saves/save_browser.gd:157
+#: interface/saves/save_browser.gd:177
 msgid "Last played %s"
 msgstr ""
 
@@ -1089,11 +1089,11 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: interface/pause/tabs/web.gd:131 interface/saves/save_browser.gd:150
+#: interface/pause/tabs/web.gd:131 interface/saves/save_browser.gd:170
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:488 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:156 interface/saves/save_browser.gd:226 interface/saves/save_browser.gd:237
+#: interface/pause/pause.gd:488 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1125,15 +1125,15 @@ msgstr ""
 msgid "Lion"
 msgstr ""
 
-#: interface/saves/save_browser.gd:315 interface/saves/save_browser.gd:346
+#: interface/saves/save_browser.gd:335 interface/saves/save_browser.gd:366
 msgid "Load"
 msgstr ""
 
-#: interface/screens/title.gd:384 interface/screens/title.tscn:98
+#: interface/screens/title.gd:384 interface/screens/title.tscn:99
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:345
+#: interface/saves/save_browser.gd:365
 msgid "Load this save?"
 msgstr ""
 
@@ -1173,7 +1173,7 @@ msgstr ""
 msgid "Map"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Mar"
 msgstr ""
 
@@ -1185,7 +1185,7 @@ msgstr ""
 msgid "Master Volume"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "May"
 msgstr ""
 
@@ -1245,7 +1245,7 @@ msgstr ""
 msgid "Mystic"
 msgstr ""
 
-#: interface/panels/new_game.tscn:63
+#: interface/panels/new_game.tscn:61
 msgid "Name"
 msgstr ""
 
@@ -1265,11 +1265,11 @@ msgstr ""
 msgid "Neserettia"
 msgstr ""
 
-#: interface/panels/new_game.tscn:34 interface/screens/title.gd:382
+#: interface/panels/new_game.tscn:32 interface/screens/title.gd:382
 msgid "New Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:192
+#: interface/saves/save_browser.gd:212
 msgid "New Save"
 msgstr ""
 
@@ -1297,7 +1297,7 @@ msgstr ""
 msgid "No quests yet."
 msgstr ""
 
-#: interface/saves/save_browser.gd:151
+#: interface/saves/save_browser.gd:171
 msgid "Not saved yet"
 msgstr ""
 
@@ -1329,7 +1329,7 @@ msgstr ""
 msgid "Nothing to do with it here"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Nov"
 msgstr ""
 
@@ -1341,7 +1341,7 @@ msgstr ""
 msgid "Nyrún"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Oct"
 msgstr ""
 
@@ -1589,7 +1589,7 @@ msgstr ""
 msgid "Press a key or mouse button for %s"
 msgstr ""
 
-#: interface/screens/title.tscn:68
+#: interface/screens/title.tscn:69
 msgid "Press any button to start"
 msgstr ""
 
@@ -1801,11 +1801,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:327
+#: interface/saves/save_browser.gd:347
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:333
+#: interface/saves/save_browser.gd:353
 msgid "Saved."
 msgstr ""
 
@@ -1845,7 +1845,7 @@ msgstr ""
 msgid "Send It To"
 msgstr ""
 
-#: interface/saves/save_browser.gd:27
+#: interface/saves/save_browser.gd:29
 msgid "Sep"
 msgstr ""
 
@@ -1917,7 +1917,7 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:236
+#: interface/saves/save_browser.gd:256
 msgid "Somewhere"
 msgstr ""
 
@@ -2025,7 +2025,7 @@ msgstr ""
 msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:354 interface/screens/title.gd:408
+#: interface/saves/save_browser.gd:374 interface/screens/title.gd:408
 msgid "That save could not be read."
 msgstr ""
 
@@ -2153,7 +2153,7 @@ msgstr ""
 msgid "This ride gets longer every time, I swear."
 msgstr ""
 
-#: interface/saves/save_browser.gd:238
+#: interface/saves/save_browser.gd:258
 msgid "This save could not be read"
 msgstr ""
 
@@ -2401,7 +2401,7 @@ msgstr ""
 msgid "Young Gryffin"
 msgstr ""
 
-#: interface/panels/new_game.tscn:71
+#: interface/panels/new_game.tscn:69
 msgid "Your Name"
 msgstr ""
 
@@ -2453,7 +2453,7 @@ msgstr ""
 msgid "no pins yet"
 msgstr ""
 
-#: core/save_manager.gd:260 core/save_manager.gd:265 interface/saves/save_browser.gd:149
+#: core/save_manager.gd:260 core/save_manager.gd:265 interface/saves/save_browser.gd:169
 msgid "nobody"
 msgstr ""
 

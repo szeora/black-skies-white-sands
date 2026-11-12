@@ -331,7 +331,7 @@ content_margin_left = 32.0
 content_margin_top = 28.0
 content_margin_right = 32.0
 content_margin_bottom = 28.0
-bg_color = Color(0.92, 0.91, 0.92, 0.82)
+bg_color = Color(0.92, 0.91, 0.92, 0.9)
 anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aocur"]

@@ -108,6 +108,7 @@ func _on_talked() -> void:
 				recruited.emit(one)
 		Npc.Role.HEALER, Npc.Role.SMITH, Npc.Role.MERCHANT:
 			_service.open(_save_data, npc)
+			_hud.step_aside(true)
 			return
 	_release()
 	pass
@@ -115,6 +116,7 @@ func _on_talked() -> void:
 # The service panel closed: the party walks on.
 func _on_served() -> void:
 	_service.hide()
+	_hud.step_aside(false)
 	_release()
 	pass
 

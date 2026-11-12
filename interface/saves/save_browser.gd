@@ -9,7 +9,9 @@ extends Control
 # how long, and when. Pressing a save loads it, asking first over a
 # run in play; the delete key deletes the save or the whole journey in focus, asking first. Where
 # the run may be saved (`saving`, the pause menu's System page), a new save heads the live
-# journey's list, made with the `picture` its host took before the menu showed.
+# journey's list, made with the `picture` its host took before the menu showed. Where it is
+# a screen of its own (`spread`, the title's Load Game), its two sides stand on the panels
+# every screen stands on (Layout): the journeys on the left one, the saves on one wide panel.
 
 # =================================================================================================
 # ELEMENTS
@@ -31,6 +33,7 @@ const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", 
 
 @export var saving: bool = false
 @export var offers_back: bool = false
+@export var spread: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -90,6 +93,8 @@ func is_empty() -> bool:
 
 # Wires the clickable keys along the foot, Back among them where the host wants it.
 func _ready() -> void:
+	if spread:
+		_spread_over_panels()
 	load_key.pressed.connect(_press_focused)
 	delete_key.pressed.connect(_delete_focused)
 	back_key.pressed.connect(func() -> void: backed.emit())
@@ -111,6 +116,21 @@ func _unhandled_input(event: InputEvent) -> void:
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
+
+# Takes the two sides out of the row they share and lays each over its panel (Layout): the
+# journeys on the left one, under where the screen's name stands, the saves on the wide one.
+func _spread_over_panels() -> void:
+	var row: Control = get_node(^"Split") as Control
+	var left: Control = row.get_node(^"Left") as Control
+	var right: Control = row.get_node(^"Right") as Control
+	for side: Control in [left, right]:
+		row.remove_child(side)
+		add_child(side)
+		move_child(side, 0)
+	Layout.fit(left, Layout.Slot.LEFT, true)
+	Layout.fit(right, Layout.Slot.WIDE, true)
+	row.hide()
+	pass
 
 # The journey of the run in play, or empty with none.
 func _live_journey() -> String:

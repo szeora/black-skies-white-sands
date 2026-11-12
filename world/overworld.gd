@@ -641,6 +641,7 @@ func _on_lift_arrived(_index: int) -> void:
 func _show(panel: Control) -> void:
 	_open = panel
 	player.freeze(PlayerBody.Hold.PANEL)
+	hud.step_aside(true)
 	pass
 
 # Closes the open panel and hands the party back their feet.
@@ -649,6 +650,7 @@ func _shut() -> void:
 		_open.hide()
 	_open = null
 	player.thaw(PlayerBody.Hold.PANEL)
+	hud.step_aside(false)
 	pass
 
 # Re-forms the trail and re-seats the residents after the marching party changed.

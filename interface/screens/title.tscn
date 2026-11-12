@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://interface/widgets/sky_chart.gd" id="23_chart"]
 [ext_resource type="Shader" path="res://interface/screens/horizon_flair.gdshader" id="24_flair"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="25_line"]
+[ext_resource type="PackedScene" path="res://interface/widgets/panel_layout.tscn" id="26_panels"]
 
 [sub_resource type="ShaderMaterial" id="Paint_flair"]
 shader = ExtResource("24_flair")
@@ -95,30 +96,26 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Shade" type="Panel" parent="Shell/Saves"]
+[node name="Panels" parent="Shell/Saves" instance=ExtResource("26_panels")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+view = 4
 
 [node name="Heading" type="Label" parent="Shell/Saves"]
 layout_mode = 0
 offset_left = 96.0
-offset_top = 56.0
-offset_right = 1824.0
-offset_bottom = 128.0
+offset_top = 72.0
+offset_right = 640.0
+offset_bottom = 144.0
 theme_type_variation = &"Display"
 text = "Load Game"
 
 [node name="Rule" type="Control" parent="Shell/Saves"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
+layout_mode = 0
 offset_left = 96.0
-offset_top = 114.0
-offset_right = -96.0
-offset_bottom = 134.0
+offset_top = 130.0
+offset_right = 640.0
+offset_bottom = 150.0
 mouse_filter = 2
 script = ExtResource("25_line")
 
@@ -128,11 +125,8 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 96.0
-offset_top = 160.0
-offset_right = -96.0
-offset_bottom = -48.0
 offers_back = true
+spread = true
 
 [node name="NewGame" parent="Shell" unique_id=151706960 instance=ExtResource("3_origin")]
 unique_name_in_owner = true
