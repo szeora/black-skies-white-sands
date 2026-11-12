@@ -350,13 +350,13 @@ func _ready() -> void:
 			"every foe of the pack walks the sands: %d" % pack.figures.size())
 	hero.global_position = world.terrain.ground_at(pack.home + Vector3(0.0, 0.0, 60.0))
 	await _frames(20)
-	var placed: Vector3 = pack.global_position
+	var placed: Vector3 = pack.where()
 	var roamed: float = 0.0
 	var strayed: float = 0.0
 	for tick: int in range(900):
 		await _frames(1)
-		roamed = maxf(roamed, Walker.flat(pack.global_position - placed).length())
-		strayed = maxf(strayed, Walker.flat(pack.global_position - pack.home).length())
+		roamed = maxf(roamed, Walker.flat(pack.where() - placed).length())
+		strayed = maxf(strayed, Walker.flat(pack.where() - pack.home).length())
 	_expect(roamed > 1.0 and strayed <= pack.wander_radius + 1.0
 			and pack.mood == EnemyGroup.Mood.CALM,
 			"a pack wanders round its home while it has not seen anyone: %.1f m, never past %.1f"
@@ -365,14 +365,14 @@ func _ready() -> void:
 	for figure: Avatar in pack.figures:
 		faint += 1 if figure.faded() < 1.0 else 0
 	_expect(faint == 0, "and is seen whole from %.0f m off, as from anywhere: %d faded"
-			% [Walker.flat(pack.global_position - hero.global_position).length(), faint])
-	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
-	hero.global_position = world.terrain.ground_at(pack.global_position - ahead * 6.0)
+			% [Walker.flat(pack.where() - hero.global_position).length(), faint])
+	var ahead: Vector3 = pack.facing()
+	hero.global_position = world.terrain.ground_at(pack.where() - ahead * 6.0)
 	await _frames(10)
 	_expect(pack.mood == EnemyGroup.Mood.CALM and world.battle == null,
 			"it does not see what is behind it")
 	pack.set_physics_process(false)
-	hero.global_position = world.terrain.ground_at(pack.global_position + ahead * 8.0)
+	hero.global_position = world.terrain.ground_at(pack.where() + ahead * 8.0)
 	await _frames(2)
 	pack.set_physics_process(true)
 	await _frames(4)
@@ -405,7 +405,7 @@ func _ready() -> void:
 	var at: Vector2 = GameState.save_data.world_position
 	var spot: Vector3 = Vector3(at.x, 0.0, at.y)
 	var toward: float = Walker.flat(battle.global_basis.x).normalized().dot(
-			Walker.flat(pack.global_position - hero.global_position).normalized())
+			Walker.flat(pack.where() - hero.global_position).normalized())
 	_expect(toward > cos(PI / 4.0) - 0.01,
 			"turned so the party's side faces the way it came: %.2f" % toward)
 	var clashing: PackedStringArray = []
@@ -514,8 +514,8 @@ func _ready() -> void:
 	var other: EnemyGroup = world.actors.get_node("Pack2") as EnemyGroup
 	await _frames(roundi(Overworld.RESPITE * 60.0) + 10)
 	other.set_physics_process(false)
-	var other_ahead: Vector3 = Vector3(-sin(other.rotation.y), 0.0, -cos(other.rotation.y))
-	hero.global_position = world.terrain.ground_at(other.global_position - other_ahead * 1.0)
+	var other_ahead: Vector3 = other.facing()
+	hero.global_position = world.terrain.ground_at(other.where() - other_ahead * 1.0)
 	other.mood = EnemyGroup.Mood.CALM
 	other.set_physics_process(true)
 	waited = 0
@@ -713,11 +713,12 @@ func _check_blows(world: Overworld) -> void:
 	world.turn_based = false
 	for one: Follower in world.followers.walkers():
 		one.fights = false
+		one.safe_for(99999.0)
 	hero.safe_for(99999.0)
 	var unhurt: int = hero.record.life_lost
 	var key: StringName = pack.key
-	var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
-	hero.global_position = world.terrain.ground_at(pack.global_position + ahead * 6.0)
+	var ahead: Vector3 = pack.facing()
+	hero.global_position = world.terrain.ground_at(pack.where() + ahead * 6.0)
 	hero.reset_physics_interpolation()
 	world.followers.regroup()
 	hero.shelter(0.0)
@@ -726,7 +727,7 @@ func _check_blows(world: Overworld) -> void:
 		await get_tree().physics_frame
 		waited += 1
 	var stood: Vector3 = pack.global_position
-	var reach: float = pack.foes[0].blow.reach
+	var reach: float = maxf(pack.foes[0].longest_reach(), pack.foes[0].temper.ring)
 	var tokens: int = 0
 	var winding: bool = false
 	for tick: int in range(480):
@@ -740,10 +741,10 @@ func _check_blows(world: Overworld) -> void:
 			pack.mood))
 	_expect(world.battle == null and not hero.is_frozen() and not world._engaged,
 			"a pack that reaches the party starts no fight of turns")
-	_expect(pack.fighting() and pack.global_position.distance_to(stood) < 0.1
-			and gap < reach + 0.5 and winding and tokens > 0 and tokens <= AttackTokens.MOST,
-			"it stands off while its foes close on the party on their own and strike, %d at "
-			% tokens + "a time at most: the nearest %.2f m off" % gap)
+	_expect(pack.fighting() and pack.global_position.is_equal_approx(stood)
+			and gap < reach + 1.0 and winding and tokens > 0 and tokens <= AttackTokens.MOST,
+			"its foes close on the party each on its own and strike, %d at a time at most: "
+			% tokens + "the nearest %.2f m off" % gap)
 	_expect(hero.record.life_lost == unhurt,
 			"a leader out of reach of blows loses nothing to them")
 	hero._safe_left = 0.0
@@ -763,7 +764,7 @@ func _check_blows(world: Overworld) -> void:
 			"a foe's blow takes the leader's Life (%d), sets them reeling, and the HUD reads "
 			% lost + "it")
 	await _frames(40)
-	var toward: Vector3 = Walker.flat(pack.global_position - hero.global_position).normalized()
+	var toward: Vector3 = Walker.flat(pack.where() - hero.global_position).normalized()
 	world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)) + 20.0)
 	await _frames(4)
 	hero.locked.connect(func(_point: Node3D) -> void:
@@ -817,7 +818,7 @@ func _check_blows(world: Overworld) -> void:
 			"the companions fight of themselves: the pack lost Life with the leader's hand "
 			+ "still")
 	var first: Foe = pack.foes[0]
-	var figure: Node3D = first.get_parent() as Node3D
+	var figure: Node3D = first
 	var whole: int = first.life
 	var many: int = pack.foes.size()
 	var called: String = pack.name
@@ -835,7 +836,7 @@ func _check_blows(world: Overworld) -> void:
 	var left: int = pack.foes.size() if is_instance_valid(pack) else 0
 	print("blows: %d of %d foes left standing" % [left, many])
 	_expect(left == 0 and many > 1 and world.battle == null
-			and _left_lying_in == world.actors,
+			and _left_lying_in == pack,
 			"struck to no Life every foe falls where it stood, left behind by its pack: %d of "
 			% left + "%d left standing" % many)
 	await _frames(roundi(Foe.STAY * 60.0) + 20)
@@ -909,7 +910,7 @@ func _nearest_foe(pack: EnemyGroup, hero: PlayerBody) -> float:
 	for foe: Foe in pack.foes:
 		if not foe.down:
 			nearest = minf(nearest, Walker.flat(hero.global_position
-					- (foe.get_parent() as Node3D).global_position).length())
+					- foe.global_position).length())
 	return nearest
 
 # Stands the leader in front of the foe at a pack's head and swings at it, so many swings at
@@ -922,9 +923,9 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 		if not is_instance_valid(pack) or pack.foes.is_empty():
 			return pushed
 		var foe: Foe = pack.foes[0]
-		var figure: Node3D = foe.get_parent() as Node3D
+		var figure: Node3D = foe
 		var before: int = foe.life
-		var ahead: Vector3 = Vector3(-sin(pack.rotation.y), 0.0, -cos(pack.rotation.y))
+		var ahead: Vector3 = Vector3(-sin(foe.rotation.y), 0.0, -cos(foe.rotation.y))
 		var stood: Vector3 = figure.global_position
 		hero.global_position = world.terrain.ground_at(stood + ahead * 1.5)
 		hero.velocity = Vector3.ZERO
@@ -934,7 +935,7 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 		await _frames(2)
 		hero.press(MotionInput.ATTACK)
 		var waited: int = 0
-		while foe.life == before and waited < 60:
+		while is_instance_valid(foe) and foe.life == before and waited < 60:
 			await get_tree().physics_frame
 			waited += 1
 		pushed = 0.0
@@ -1005,7 +1006,7 @@ func _check_golems(world: Overworld) -> void:
 	var rocks: Array[Node] = golems.find_children("Guise*", "MeshInstance3D", false, false)
 	var hidden: int = 0
 	for figure: Avatar in golems.figures:
-		hidden += 0 if figure.visible else 1
+		hidden += 0 if figure.is_visible_in_tree() else 1
 	var shapes: Array[float] = []
 	for rock: Node in rocks:
 		shapes.append((rock as Node3D).transform.basis.get_scale().y)
@@ -1025,7 +1026,7 @@ func _check_golems(world: Overworld) -> void:
 	await _frames(roundi(golems.rouse_time * 60.0) + 2)
 	var standing: int = 0
 	for figure: Avatar in golems.figures:
-		standing += 1 if figure.visible else 0
+		standing += 1 if figure.is_visible_in_tree() else 0
 	var still_rocks: int = 0
 	for rock: Node in rocks:
 		still_rocks += 1 if (rock as Node3D).visible else 0
@@ -1736,27 +1737,27 @@ func _check_overlay_hold(world: Overworld) -> void:
 	if pack == null:
 		return
 	world.player.shelter(60.0)
-	pack.global_position = world.terrain.ground_at(pack.home + Vector3(6.0, 0.0, 0.0))
+	pack.leader().global_position = world.terrain.ground_at(pack.home + Vector3(6.0, 0.0, 0.0))
 	pack.calm()
 	await _frames(4)
-	var from: Vector3 = pack.global_position
+	var from: Vector3 = pack.where()
 	await _frames(20)
-	var walked: float = pack.global_position.distance_to(from)
+	var walked: float = pack.where().distance_to(from)
 	PauseMenu.open()
 	await _frames(2)
-	var stood: Vector3 = pack.global_position
+	var stood: Vector3 = pack.where()
 	await _frames(40)
 	var all_held: bool = true
 	for group: EnemyGroup in world._groups:
 		all_held = all_held and (not is_instance_valid(group) or group.held())
-	var still: bool = pack.global_position.is_equal_approx(stood)
+	var still: bool = pack.where().is_equal_approx(stood)
 	PauseMenu.close()
 	await _frames(20)
 	_expect(walked > 0.1 and all_held and still and not pack.held()
-			and pack.global_position.distance_to(stood) > 0.1,
+			and pack.where().distance_to(stood) > 0.1,
 			"the pause overlay holds every pack where it stands (one walking home moved %.2f m "
 			% walked + "before it, none under it and %.2f m after) and lets them go as it closes"
-			% pack.global_position.distance_to(stood))
+			% pack.where().distance_to(stood))
 	world.player.shelter(0.0)
 	pass
 

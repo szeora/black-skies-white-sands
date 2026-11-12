@@ -20,6 +20,9 @@ const FOOT_LIFT: float = 0.5
 const FLOOR_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
 const GROUP: StringName = &"walkers"
 const HURT_SAFE: float = 0.5
+const LOUD_WALK: float = 6.0
+const LOUD_RUN: float = 12.0
+const LOUD_BURST: float = 18.0
 const WADE_SLOW: float = 0.55
 const WADE_HEARD: float = 0.08
 const SWIM_FROM: float = 1.45
@@ -314,6 +317,20 @@ func rise() -> void:
 		record.life_lost = mini(record.life_lost, record.vitals().life - 1)
 	machine.change_state(legs().standing(), true)
 	pass
+
+# How far off the walker can be heard as it moves now, in metres: not at all standing still,
+# crouching or down; near at a walk, further at a run, and furthest in a burst (a dash, a
+# slide, a jump), in the air or swinging. It is what a band listens for.
+func loudness() -> float:
+	var state: MotionState = legs()
+	if down or state == null or state is MotionCrouch:
+		return 0.0
+	if actions.current_state is ActionAttack or airborne or state.bursts():
+		return LOUD_BURST
+	var pace: float = Walker.flat(velocity).length()
+	if pace < STIR:
+		return 0.0
+	return LOUD_RUN if running else LOUD_WALK
 
 # Is told a blow is coming at it from somewhere, landing in so long: nothing to a walker that
 # is steered by a player; a companion may answer it (Follower).

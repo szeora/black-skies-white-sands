@@ -1,13 +1,18 @@
 class_name EnemyGroup
 extends Node3D
 
-# A pack of foes out in the world (GAME.md, Encounters). It travels together, the way the party
-# does: it wanders round where it was placed, or walks a patrol route when it has Marker3D
-# waypoints for children. It sees in a cone in front of it and nothing behind it, so the party can
-# walk up on it unseen; once it has noticed the party it runs at them, and gives up when they have
-# been out of sight a while or it has strayed too far from home. Touching starts the fight.
+# A band of foes out in the world (GAME.md, Encounters). This node is the band's home and what
+# its foes share, and never moves: every foe is a body of its own (Foe) that walks, turns and
+# fights for itself, so one of them turning swings nobody else. The band decides what they do
+# together: it wanders round home or walks a patrol route of Marker3D waypoints, its first foe
+# leading and the rest keeping places behind it; it sees in a cone ahead of its leader, past
+# nothing solid, and hears whoever of the party moves loudly near it; once it has noticed them
+# it runs them down, shouting other bands near awake, and gives up when they have been out of
+# sight and hearing a while or it has strayed too far from home. Fought by a touch (the fight
+# of turns) touching starts the fight; fought with blows it comes to blows instead
+# (`fighting()`), and from then each foe fights on its own.
 #
-# A pack can lie in wait instead (`dormant`), the way the reference project's golems do: each of
+# A band can lie in wait instead (`dormant`), the way the reference project's golems do: each of
 # its foes lies as a boulder (`guise`) among the rocks round it, neither moving nor seen on the
 # map, with only a slow breath to give it away. When the party comes within `rouse_range` the
 # boulders shake and rise, which nothing interrupts, and the foes stand up where they lay and run
@@ -24,12 +29,11 @@ signal fallen(group: EnemyGroup)
 
 enum Mood { CALM, ALERT, CHASE, RETURN, DORMANT, ROUSING, FALLEN }
 
-const FIGURE: PackedScene = preload("res://characters/avatar.tscn")
-const FOE: PackedScene = preload("res://world/foe.tscn")
+const FOE: String = "res://world/foe.tscn"
+const GROUP: StringName = &"bands"
 const ENGAGE: float = 8.0
 const SPACING: float = 2.0
 const ROW_GAP: float = 2.0
-const TURN_RATE: float = 6.0
 const ARRIVE: float = 0.6
 const PAUSE_SHORTEST: float = 1.5
 const PAUSE_LONGEST: float = 4.0
@@ -39,13 +43,18 @@ const RISE: float = 0.7
 const SHAKE: float = 0.12
 const BREATH: float = 0.025
 const BREATH_RATE: float = 1.3
+const EYES: float = 1.5
+const SIGHT_MASK: int = PhysicsLayers.WORLD | PhysicsLayers.GROUND
+const AWAKE: float = 96.0
 
 # -------------------------------------------------------------------------------------------------
 
 @export var key: StringName = &""
 @export var encounter: Encounter = null
-@export var sight_range: float = 12.0
-@export var sight_angle: float = 120.0
+@export var sight_range: float = 20.0
+@export var sight_angle: float = 160.0
+@export var hearing: float = 1.0
+@export var shout_range: float = 24.0
 @export var touch_range: float = 1.6
 @export var wander_radius: float = 8.0
 @export var walk_speed: float = 1.5
@@ -71,25 +80,28 @@ var foes: Array[Foe] = []
 var hittable: bool = false
 var mood: Mood = Mood.CALM
 var home: Vector3 = Vector3.ZERO
+var march_to: Vector3 = Vector3.INF
+var march_pace: float = 0.0
+var look_to: Vector3 = Vector3.INF
+var rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _goal: Vector3 = Vector3.INF
 var _pause: float = 0.0
 var _clock: float = 0.0
 var _unseen: float = 0.0
-var _heading: float = 0.0
 var _route: PackedVector3Array = PackedVector3Array()
 var _leg: int = 0
-var _rolls: RandomNumberGenerator = RandomNumberGenerator.new()
 var _guises: Array[MeshInstance3D] = []
 var _rests: Array[Transform3D] = []
 var _rousing: float = 0.0
 var _held: bool = false
+var _turn: float = 0.0
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Names the player body this pack watches for, the ground it walks on, and a test for where it
+# Names the player body this band watches for, the ground it walks on, and a test for where it
 # may walk.
 func watch(target: PlayerBody, floor_under: Terrain = null, may_walk: Callable = Callable()) \
 		-> void:
@@ -98,82 +110,149 @@ func watch(target: PlayerBody, floor_under: Terrain = null, may_walk: Callable =
 	walkable = may_walk
 	pass
 
-# The flat distance from the pack to a point, ignoring height.
-func gap_to(point: Vector3) -> float:
-	return Walker.flat(point - global_position).length()
+# The foe the rest of the band keeps behind: the first still standing, or none.
+func leader() -> Foe:
+	return foes[0] if not foes.is_empty() else null
 
-# Whether the pack can see a point: in range, inside its cone of sight.
+# Where the band is: where its leader stands, or its home with nobody left.
+func where() -> Vector3:
+	var first: Foe = leader()
+	return first.global_position if first != null else home
+
+# The way the band faces on the level: the way its leader does.
+func facing() -> Vector3:
+	var first: Foe = leader()
+	var turn: float = first.rotation.y if first != null else rotation.y
+	return Vector3(-sin(turn), 0.0, -cos(turn))
+
+# The flat distance from the band to a point, ignoring height.
+func gap_to(point: Vector3) -> float:
+	return Walker.flat(point - where()).length()
+
+# Whether the band can see a point: in range, inside its cone of sight, with nothing solid
+# between its leader's eyes and it.
 func sees(point: Vector3) -> bool:
-	var way: Vector3 = Walker.flat(point - global_position)
+	var way: Vector3 = Walker.flat(point - where())
 	var gap: float = way.length()
 	if gap > sight_range or gap < 0.01:
 		return false
-	var facing: Vector3 = Vector3(-sin(_heading), 0.0, -cos(_heading))
-	return facing.angle_to(way.normalized()) <= deg_to_rad(sight_angle) * 0.5
+	if facing().angle_to(way.normalized()) > deg_to_rad(sight_angle) * 0.5:
+		return false
+	return not SpaceQuery.blocked(get_world_3d(), where() + Vector3.UP * EYES,
+			point + Vector3.UP * EYES, SIGHT_MASK)
+
+# Whether the band can hear a walker: near enough for how loudly it moves.
+func hears(one: Walker) -> bool:
+	return one.loudness() * hearing >= gap_to(one.global_position)
+
+# Everyone of the party a band may notice or fight: the walkers with a Character behind them,
+# on their feet and in the world.
+func party() -> Array[Walker]:
+	var found: Array[Walker] = []
+	for node: Node in get_tree().get_nodes_in_group(Walker.GROUP):
+		var one: Walker = node as Walker
+		if one != null and one.record != null and not one.down and one.is_visible_in_tree():
+			found.append(one)
+	return found
 
 # Where each foe stands, in the encounter's order (its Nightmares, then its villains), which is
 # where each walks on to the battlefield from.
 func spots() -> PackedVector3Array:
 	var found: PackedVector3Array = PackedVector3Array()
-	for figure: Avatar in figures:
-		found.append(figure.global_position)
+	for foe: Foe in foes:
+		found.append(foe.global_position)
 	return found
 
-# Sets the pack down on the ground where it stands, each figure under its own feet.
+# Where a foe of the band belongs while the band keeps together: the leader where the band is
+# marching (or where it stands), each of the rest at its place in the wedge behind the leader,
+# turned the way the band last marched: never as the leader happens to face, so a leader
+# turning to look at something swings nobody round it.
+func slot_of(foe: Foe) -> Vector3:
+	var index: int = foes.find(foe)
+	var first: Foe = leader()
+	if index <= 0 or first == null:
+		return march_to if march_to.is_finite() else foe.global_position
+	return first.global_position + _slot(index, foes.size(), null).rotated(Vector3.UP, _turn)
+
+# Sets the band down on the ground where it stands, each foe under its own feet.
 func settle(floor_under: Terrain) -> void:
 	ground = floor_under
 	global_position = floor_under.ground_at(global_position)
-	for figure: Avatar in figures:
-		figure.global_position = floor_under.ground_at(figure.global_position)
-		figure.reset_physics_interpolation()
-	reset_physics_interpolation()
+	home = global_position
+	for foe: Foe in foes:
+		foe.global_position = floor_under.ground_at(foe.global_position)
+		foe.reset_physics_interpolation()
 	if mood == Mood.DORMANT:
 		_disguise()
 	pass
 
-# Says whether the party fights this pack where it stands, with blows (the action RPG), or by
+# Says whether the party fights this band where it stands, with blows (the action RPG), or by
 # touching it, which starts a fight of turns. Fought with blows, its foes can be struck and
-# strike back, it stops short of the party rather than touch them, and falls once they all
-# have.
+# strike back, and it falls once they all have.
 func set_hittable(on: bool) -> void:
 	hittable = on
 	pass
 
-# Whether the pack has come to blows with the party: fought with blows (not by a touch),
-# running them down, and within `ENGAGE` of them. From then it stands where it is and each of
-# its foes leaves the wedge to fight on its own (Foe); it is a pack on the move again only once
-# it loses them or gives up.
+# Whether the band has come to blows with the party: fought with blows (not by a touch),
+# running them down, and within `ENGAGE` of one of them. From then each of its foes leaves its
+# place to fight on its own (Foe); it is a band on the march again only once it loses them or
+# gives up.
 func fighting() -> bool:
-	return hittable and mood == Mood.CHASE and not _held and quarry != null \
-			and gap_to(quarry.global_position) <= ENGAGE
+	if not hittable or mood != Mood.CHASE or _held:
+		return false
+	for one: Walker in party():
+		if gap_to(one.global_position) <= ENGAGE:
+			return true
+	return false
 
-# Holds the pack where it stands, or lets it go on: held, it neither wanders, notices, chases
-# nor touches the party, and its figures fall to their idling; only a pack lying in wait goes on
-# breathing. The pause overlay holds every pack (Roberto, October 2026: opening it should feel a
-# pause, though the world's air goes on moving).
+# Whether the band's foes have anything to do: something of the party is near, or the band is
+# no longer calm. A band far from everyone stands still, costing nothing.
+func awake() -> bool:
+	return mood != Mood.CALM or (quarry != null
+			and gap_to(quarry.global_position) <= AWAKE)
+
+# Holds the band where it stands, or lets it go on: held, it neither wanders, notices, chases
+# nor touches the party; only a band lying in wait goes on breathing. The pause overlay holds
+# every band (Roberto, October 2026: opening it should feel a pause, though the world's air
+# goes on moving).
 func hold(on: bool) -> void:
 	_held = on
 	pass
 
-# Whether the pack is held where it stands.
+# Whether the band is held where it stands.
 func held() -> bool:
 	return _held
 
-# Sends the pack back to calm at home, as after a fight elsewhere.
+# Sends the band back to calm at home, as after a fight elsewhere.
 func calm() -> void:
 	mood = Mood.RETURN
 	_unseen = 0.0
+	pass
+
+# The band has noticed the party: it turns to them and stops a beat before it runs. Seen,
+# heard, struck or shouted awake, it is the same.
+func notice() -> void:
+	if mood != Mood.CALM and mood != Mood.RETURN:
+		return
+	mood = Mood.ALERT
+	_clock = 0.0
+	_unseen = 0.0
+	march_to = Vector3.INF
+	for foe: Foe in foes:
+		foe.body.react(&"grim")
 	pass
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Stands one figure for every foe of the encounter, learns its route, and seeds its wandering.
+# Stands one foe for every foe of the encounter, each a body of its own at its place in the
+# wedge, learns the band's route, and seeds its luck.
 func _ready() -> void:
+	add_to_group(GROUP)
 	home = global_position
-	_heading = rotation.y
-	_rolls.seed = hash(String(key))
+	_turn = rotation.y
+	rolls.seed = hash(String(key))
 	for child: Node in get_children():
 		var mark: Marker3D = child as Marker3D
 		if mark != null and String(mark.name).begins_with(WAYPOINT_PREFIX):
@@ -186,35 +265,27 @@ func _ready() -> void:
 	for one: Character in encounter.villains:
 		roll.append(one)
 	for index: int in range(roll.size()):
-		var figure: Avatar = FIGURE.instantiate() as Avatar
-		figure.name = "Figure%d" % (index + 1)
-		add_child(figure)
-		figure.position = _slot(index, roll.size(), roll[index])
-		var beast: Nightmare = roll[index] as Nightmare
-		figure.add_to_group(Avatar.INTERESTS)
-		var life: int = 0
-		if beast != null:
-			figure.dress_nightmare(beast)
-			figure.scale = Vector3.ONE * beast.stature
-			life = beast.life
-		else:
-			figure.dress(roll[index] as Character)
-			life = (roll[index] as Character).vitals().life
-		figures.append(figure)
-		var foe: Foe = FOE.instantiate() as Foe
-		figure.add_child(foe)
-		foe.setup(life, beast.poise if beast != null else 0)
+		var foe: Foe = (load(FOE) as PackedScene).instantiate() as Foe
+		foe.name = "Foe%d" % (index + 1)
+		add_child(foe)
+		foe.global_position = global_position + _slot(index, roll.size(), roll[index]) \
+				.rotated(Vector3.UP, rotation.y)
+		foe.rotation.y = 0.0
+		foe.setup(roll[index], self)
 		foe.struck.connect(_on_foe_struck)
 		foe.fell.connect(_on_foe_fell)
 		foes.append(foe)
+		figures.append(foe.body)
 	if dormant:
 		_make_guises()
 		_disguise()
 	pass
 
-# Wanders, patrols, notices, chases or heads home, and starts the fight on touching the party
-# (or, fought with blows, stops at arm's length of them and stands to be struck); held, it only
-# breathes where it lies in wait; fallen, it does nothing more.
+# Decides what the band does together: wandering or patrolling, going to look at a noise,
+# noticing, running the party down, heading home; where its leader is to march and how fast
+# (`march_to`, `march_pace`) and where its foes are to look (`look_to`), which each foe then
+# does on its own feet; and starts the fight of turns on touching the party, where a touch is
+# how it is fought. Held, it only breathes where it lies in wait; fallen, it does nothing more.
 func _physics_process(delta: float) -> void:
 	if quarry == null or mood == Mood.FALLEN:
 		return
@@ -223,11 +294,21 @@ func _physics_process(delta: float) -> void:
 	for foe: Foe in foes:
 		foe.set_hittable(standing)
 	if _held:
+		march_to = Vector3.INF
 		if mood == Mood.DORMANT:
 			_breathe()
 		return
 	var target: Vector3 = quarry.global_position
-	var seen: bool = quarry.touchable() and sees(target)
+	var seen: bool = false
+	var heard: Vector3 = Vector3.INF
+	if quarry.touchable() and awake():
+		for one: Walker in party():
+			seen = seen or sees(one.global_position)
+			if hittable and hears(one):
+				heard = one.global_position
+		if not hittable:
+			seen = sees(target)
+	look_to = Vector3.INF
 	match mood:
 		Mood.DORMANT:
 			_breathe()
@@ -240,25 +321,34 @@ func _physics_process(delta: float) -> void:
 				_stand_up()
 		Mood.CALM:
 			if seen:
-				_notice()
+				notice()
+			elif heard.is_finite():
+				_goal = heard
+				_pause = 0.0
+				_roam(delta)
 			else:
 				_roam(delta)
 		Mood.ALERT:
-			_face(target, delta)
+			look_to = target
 			_clock += delta
 			if _clock >= alert_time:
 				mood = Mood.CHASE
+				_shout()
 		Mood.CHASE:
-			_unseen = 0.0 if seen else _unseen + delta
+			_unseen = 0.0 if seen or heard.is_finite() else _unseen + delta
+			look_to = target
 			if _unseen > lost_time or gap_to(home) > leash or not quarry.touchable():
 				mood = Mood.RETURN
-			elif not fighting():
-				_walk_to(target, chase_speed, delta)
+			elif fighting():
+				march_to = Vector3.INF
+			else:
+				_march(target, chase_speed)
 		Mood.RETURN:
 			if seen and gap_to(home) < leash * 0.5:
-				_notice()
-			elif _walk_to(home, walk_speed, delta):
+				notice()
+			elif _march(home, walk_speed):
 				mood = Mood.CALM
+				march_to = Vector3.INF
 				if dormant:
 					_disguise()
 	if not hittable and quarry.touchable() and _touching(target):
@@ -269,25 +359,28 @@ func _physics_process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The pack has seen the party: it turns to them and stops a beat before it runs.
-func _notice() -> void:
-	mood = Mood.ALERT
-	_clock = 0.0
-	_unseen = 0.0
-	for figure: Avatar in figures:
-		figure.react(&"grim")
+# Rouses every calm band within a shout of this one, as it sets off after the party.
+func _shout() -> void:
+	for node: Node in get_tree().get_nodes_in_group(GROUP):
+		var other: EnemyGroup = node as EnemyGroup
+		if other != null and other != self and other.hittable and not other.dormant \
+				and other.gap_to(where()) <= shout_range:
+			other.notice()
 	pass
 
-# Walks the patrol route leg by leg, or wanders to a spot near home and waits there a while.
+# Walks the patrol route leg by leg, or wanders to a spot near home and waits there a while;
+# or to where a noise came from.
 func _roam(delta: float) -> void:
 	if _pause > 0.0:
 		_pause -= delta
+		march_to = Vector3.INF
 		return
 	if not _goal.is_finite():
 		_goal = _next_goal()
-	if _walk_to(_goal, walk_speed, delta):
+	if _march(_goal, walk_speed):
 		_goal = Vector3.INF
-		_pause = _rolls.randf_range(PAUSE_SHORTEST, PAUSE_LONGEST)
+		march_to = Vector3.INF
+		_pause = rolls.randf_range(PAUSE_SHORTEST, PAUSE_LONGEST)
 	pass
 
 # The next place to walk: the next waypoint of the route, or a spot within the wander radius.
@@ -295,55 +388,37 @@ func _next_goal() -> Vector3:
 	if not _route.is_empty():
 		_leg = (_leg + 1) % _route.size()
 		return _route[_leg]
-	var turn: float = _rolls.randf() * TAU
-	var far: float = sqrt(_rolls.randf()) * wander_radius
+	var turn: float = rolls.randf() * TAU
+	var far: float = sqrt(rolls.randf()) * wander_radius
 	return home + Vector3(cos(turn), 0.0, sin(turn)) * far
 
-# Takes one step toward a point at a pace, turning to face the way it goes and keeping to the
-# ground, and says whether it has arrived. A step onto ground it may not walk is not taken.
-func _walk_to(point: Vector3, pace: float, delta: float) -> bool:
-	var way: Vector3 = Walker.flat(point - global_position)
-	if way.length() <= ARRIVE:
+# Sends the band's leader toward a point at a pace, the rest keeping behind it, and says whether
+# the band has arrived. A point the band may not walk to counts as arrived at.
+func _march(point: Vector3, pace: float) -> bool:
+	if gap_to(point) <= ARRIVE or (walkable.is_valid() and not walkable.call(point)
+			and mood != Mood.CHASE):
 		return true
-	_face(point, delta)
-	var step: Vector3 = way.normalized() * minf(pace * delta, way.length())
-	var next: Vector3 = global_position + step
-	if walkable.is_valid() and not walkable.call(next):
-		_goal = Vector3.INF
-		return true
-	if ground != null:
-		next = ground.ground_at(next)
-	global_position = next
-	for figure: Avatar in figures:
-		if ground != null:
-			figure.global_position.y = ground.ground_at(figure.global_position).y
+	march_to = point
+	march_pace = pace
+	var way: Vector3 = Walker.flat(point - where())
+	if way.length() > 0.5:
+		_turn = atan2(-way.x, -way.z)
 	return false
 
-# Eases the whole pack round to face a point.
-func _face(point: Vector3, delta: float) -> void:
-	var way: Vector3 = Walker.flat(point - global_position)
-	if way.length() < 0.01:
-		return
-	_heading = lerp_angle(_heading, atan2(-way.x, -way.z), minf(TURN_RATE * delta, 1.0))
-	rotation.y = _heading
-	pass
-
-# Whether any figure of the pack stands within touching distance of a point.
+# Whether any foe of the band stands within touching distance of a point.
 func _touching(point: Vector3) -> bool:
-	for figure: Avatar in figures:
-		if Walker.flat(point - figure.global_position).length() <= touch_range:
+	for foe: Foe in foes:
+		if Walker.flat(point - foe.global_position).length() <= touch_range:
 			return true
-	return gap_to(point) <= touch_range
+	return false
 
-# One of the pack was struck: a pack that had not seen the party has now.
+# One of the band was struck: a band that had not noticed the party has now.
 func _on_foe_struck(_foe: Foe, _hit: HitBox) -> void:
-	if mood == Mood.CALM or mood == Mood.RETURN:
-		_notice()
+	notice()
 	pass
 
-# One of the pack fell: it is out of the pack (and its boulder with it, for a pack that lies in
-# wait), the rest close up into the wedge again, the next of them at its front; and once they
-# all have, the pack has fallen and says so.
+# One of the band fell: it is out of the band (and its boulder with it, for a band that lies in
+# wait), the next of them leads; and once they all have, the band has fallen and says so.
 func _on_foe_fell(lost: Foe) -> void:
 	var index: int = foes.find(lost)
 	if index < 0:
@@ -354,8 +429,6 @@ func _on_foe_fell(lost: Foe) -> void:
 		_guises[index].queue_free()
 		_guises.remove_at(index)
 		_rests.remove_at(index)
-	for place: int in range(foes.size()):
-		foes[place].settle_at(_slot(place, foes.size(), null))
 	if not foes.is_empty():
 		return
 	mood = Mood.FALLEN
@@ -387,27 +460,30 @@ func _make_guises() -> void:
 		add_child(rock)
 		var size: float = guise_size * figures[index].scale.x \
 				/ maxf(maxf(box.size.x, box.size.z), 0.01)
-		var turned: Basis = Basis(Vector3.UP, _rolls.randf() * TAU) \
-				* Basis(Vector3.RIGHT, _rolls.randf_range(-0.2, 0.2))
+		var turned: Basis = Basis(Vector3.UP, rolls.randf() * TAU) \
+				* Basis(Vector3.RIGHT, rolls.randf_range(-0.2, 0.2))
 		_rests.append(Transform3D(turned.scaled(Vector3.ONE * size), Vector3.ZERO))
 		_guises.append(rock)
 	pass
 
-# Lays the pack down as rocks where its foes stand, each sunk into the ground under it, the foes
-# themselves hidden and still.
+# Lays the band down as rocks at its places round home, each sunk into the ground under it, the
+# foes themselves hidden and still.
 func _disguise() -> void:
 	if _guises.is_empty():
 		return
 	mood = Mood.DORMANT
 	_rousing = 0.0
-	for index: int in range(figures.size()):
-		var figure: Avatar = figures[index]
-		figure.position = _slot(index, figures.size(), null)
-		figure.hide()
-		var foot: Vector3 = figure.global_position
+	march_to = Vector3.INF
+	for index: int in range(foes.size()):
+		var foe: Foe = foes[index]
+		var foot: Vector3 = home + _slot(index, foes.size(), null).rotated(Vector3.UP,
+				rotation.y)
 		if ground != null:
 			foot = ground.ground_at(foot)
-			figure.global_position = foot
+		foe.global_position = foot
+		foe.velocity = Vector3.ZERO
+		foe.reset_physics_interpolation()
+		foe.hide()
 		var rest: Transform3D = _rests[index]
 		var box: AABB = _guises[index].mesh.get_aabb()
 		var lift: float = -box.position.y * rest.basis.get_scale().y - box.size.y \
@@ -438,7 +514,7 @@ func _rouse() -> void:
 func _shake() -> void:
 	var share: float = clampf(_rousing / maxf(rouse_time, 0.01), 0.0, 1.0)
 	for index: int in range(_guises.size()):
-		var jolt: Vector3 = Vector3(_rolls.randf() - 0.5, 0.0, _rolls.randf() - 0.5) * SHAKE \
+		var jolt: Vector3 = Vector3(rolls.randf() - 0.5, 0.0, rolls.randf() - 0.5) * SHAKE \
 				* share
 		_guises[index].transform = Transform3D(_rests[index].basis,
 				_rests[index].origin + jolt + Vector3.UP * RISE * share * share)
@@ -447,10 +523,10 @@ func _shake() -> void:
 # The rising is over: the rocks are gone, the foes stand where they lay, and they run the party
 # down.
 func _stand_up() -> void:
-	for index: int in range(figures.size()):
+	for index: int in range(foes.size()):
 		_guises[index].hide()
-		figures[index].show()
-		figures[index].react(&"grim")
+		foes[index].show()
+		foes[index].body.react(&"grim")
 	mood = Mood.CHASE
 	_unseen = 0.0
 	pass

@@ -1921,34 +1921,47 @@ World (Node3D)
   It fills the **Map page** of the pause menu, where `pinning` is on: clicking the
   sands drops a pin, clicking a pin lifts it, and the pins live on the run (`SaveData.map_pins`,
   saved). Elden Ring's "find the map fragments" comes later; today the whole sheet is shown.
-- **`EnemyGroup`** (`world/enemy_group.gd`, the overworld's `Pack1..5`) is a pack that **travels
-  together** (GAME.md, Encounters): one `Avatar` for every foe of its `Encounter` (`figures`, the
-  Nightmares then the villains), the first leading and the rest in a loose wedge behind, tinted and
-  scaled by stature. Its moods: **CALM** — it wanders round `home` within `wander_radius`, pausing
-  between walks, or walks its route when it has `Marker3D` children named `Waypoint…`; **ALERT** —
-  it has seen the party and stops to face them for `alert_time`; **CHASE** — it runs at them at
-  `chase_speed`; **RETURN** — it lost them for `lost_time`, strayed past `leash` from home, or the
-  party became untouchable, and walks home. **It sees only in a cone** (`sight_range`,
-  `sight_angle`) in front of it, never behind, so the party can walk up on it unseen. Touching
-  (`touch_range`, any figure) emits `engaged(group)`, unless the pack is fought with blows
-  (`set_hittable()`, which the world sets from `turn_based`). Then **it comes to blows**
-  (`fighting()`: running the party down and within `ENGAGE`, 8 m): the pack stands where it is
-  and **each of its foes fights on its own**. Every figure carries a **`Foe`** (`world/foe.tscn`,
-  `world/foe.gd`): a `HurtBox` on the FoeHurt layer, the Life and poise of its Nightmare, a
-  `HitBox` that finds the party's hurt boxes, and a machine of its own (`FoeState`,
-  `world/foes/`): `Keep` (its place in the wedge, moved by the pack), `Chase` (it closes on
-  whoever of the party is nearest, on the ground the pack may walk, clear of the rest of the
-  pack; it is no physics body), `Strike` and `Stagger`. **Its blow is an `AttackMove`**
-  (`Foe.blow`, today `foe_strike.tres` for every Nightmare: a placeholder) counted on the
-  state's clock like a walker's swing: it **winds up in plain sight** for `active_from` (the
-  body flashes a warning, and the walker it is aimed at is told, `Walker.sense_blow()`), is
-  open between its marks, recovers, and waits `cooldown` before the next. **Only a few strike
-  at once** (`AttackTokens`, 2: taken as a foe winds up, given back as its blow ends), so a
-  pack takes turns at the party. A blow on a foe takes its damage from that Life, flashes it
-  and sets it reeling, **cutting its wind-up short unless the blow is weaker than its poise**;
-  struck unaware, the pack notices. At no Life the foe **falls where it stands**: its figure
-  leaves the pack, lies `Foe.STAY` and is gone, and the rest close up into the wedge. With none
-  left the pack is **FALLEN** and says `fallen(group)`: a fight won (above). A pack lying in wait
+- **`EnemyGroup`** (`world/enemy_group.gd`, the overworld's `Pack1..5`) is a **band** of foes
+  (GAME.md, Encounters). **The node is the band's home and what its foes share, and never
+  moves** (the `[Action]` branch, November 2026: every figure used to be a child the pack
+  carried, so the pack turning swung them all round it). **Every foe is a body of its own**
+  (`Foe`, `world/foe.tscn`: a `CharacterBody3D` on the Roamers layer with its `Avatar`, a
+  `HurtBox` on FoeHurt, a `HitBox` that finds the party's, and a machine). The band decides
+  what they do together and each foe does it on its own feet: its moods are **CALM** (it
+  wanders round `home` within `wander_radius`, or walks its `Waypoint…` markers), **ALERT**
+  (it has noticed the party and stops to face them `alert_time`), **CHASE** and **RETURN**; it
+  names where its leader is to march and how fast (`march_to`, `march_pace`) and where its foes
+  look (`look_to`); the first foe standing leads (`leader()`, `where()`, `facing()`) and the
+  rest keep places in a wedge behind it, **turned the way the band last marched and never as
+  the leader happens to face** (`slot_of()`). **It sees** `sight_range` (20 m) in a cone of
+  `sight_angle` (160°) ahead of its leader with **nothing solid between** (`sees()`), and **it
+  hears**: every walker with a Character behind it is as loud as how it moves
+  (`Walker.loudness()`: silent standing, crouching or down; 6 m at a walk, 12 at a run, 18 in a
+  dash, a slide, the air or a swing), and a calm band that hears one goes to look. Noticing
+  (seen, struck, or shouted awake), it runs the party down and **its shout rouses every calm
+  band within `shout_range`** (`_shout()`). It gives up when they are out of sight and hearing
+  `lost_time`, or it strays past `leash`. A band far from everyone stands still (`awake()`).
+  Fought by a touch (`Overworld.turn_based`), touching emits `engaged(group)`. Fought with
+  blows (`set_hittable()`) it **comes to blows** (`fighting()`: chasing, and within `ENGAGE`,
+  8 m, of someone of the party), and from then **each foe fights for itself** (`FoeState`,
+  `world/foes/`): `Keep` (its place in the band), `Chase` (it closes on whoever is nearest and
+  decides: back off, strike, run in for a rested blow while a token is free, or stand off),
+  `Circle` (it keeps its `ring` from its prey and may walk round them, so a band surrounds the
+  party rather than queue), `Strike`, `Retreat` and `Stagger`. **What it chooses with is its
+  temper** (`FoeTemper`, `world/foes/tempers/`, one for each of the battle's tactics profiles,
+  found by the profile's file name; placeholders): its **blows** (`AttackMove`s, each with the
+  range it is made from, `least` to `reach`, a `weight`, a `cooldown`, and whether it is
+  `heavy`), its `ring`, how readily it circles (`flank`), how much likelier a heavy blow is
+  against a prey that cannot answer (`punish`: reeling, or with its back turned), and the share
+  of Life under which it backs off (`retreat_at`). Three blows exist: a quick one, a heavy one
+  no blow cuts short, and a lunge from afar that bears the foe at its prey. A blow **winds up
+  in plain sight** (the body flashes a warning, and the walker it is aimed at is told,
+  `Walker.sense_blow()`), is open between its marks, and rests. **Only a few strike at once**
+  (`AttackTokens`, 2). A blow on a foe takes its damage from its Life, flashes it and sets it
+  reeling, **cutting its wind-up short unless its own blow is heavy or the blow is weaker than
+  its poise**; struck unaware, the band notices. At no Life the foe **falls where it stands**,
+  lies `Foe.STAY` and is gone; the next foe leads. With none left the band is **FALLEN** and
+  says `fallen(group)`: a fight won (above). A pack lying in wait
   cannot be struck until it has stood up, nor any pack while the pause overlay holds it. It
   walks on the ground (`Terrain.ground_at()`) and only where the world's
   `_walkable()` lets it — dry enough to stand, not a cliff — so it never wades after the party. Its
@@ -3805,7 +3818,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn
                           library/  <the swings>.tres
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
-             enemy_group.gd/.tscn  foe.gd/.tscn  foes/ (the foe's states)  lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
+             enemy_group.gd/.tscn  foe.gd/.tscn  foes/ (the foe's states, foe_temper.gd, tempers/)
+             lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)
              wildlife/    wildlife.gd  critter.gd  flock.gd  school.gd  frog.gd

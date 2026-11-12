@@ -513,10 +513,10 @@ func _on_engaged(group: EnemyGroup) -> void:
 	_foe = group
 	player.freeze(PlayerBody.Hold.BATTLE)
 	var searching: int = Time.get_ticks_usec()
-	_bearing = site.bearing_toward(group.global_position, player.global_position, camera.yaw())
-	_arena = site.staged(group.global_position, _bearing)
+	_bearing = site.bearing_toward(group.where(), player.global_position, camera.yaw())
+	_arena = site.staged(group.where(), _bearing)
 	if not site.is_dry(_arena, _bearing):
-		_arena = site.clearing(group.global_position, _bearing)
+		_arena = site.clearing(group.where(), _bearing)
 	_hidden = site.blockers(_arena, _bearing)
 	_site_ms = float(Time.get_ticks_usec() - searching) / 1000.0
 	for shard: Pickup in _shards:
@@ -524,7 +524,7 @@ func _on_engaged(group: EnemyGroup) -> void:
 			_hidden.append(shard)
 	for other: EnemyGroup in _groups:
 		if other != group and is_instance_valid(other) \
-				and BattleSite.covers(_arena, _bearing, other.global_position):
+				and BattleSite.covers(_arena, _bearing, other.where()):
 			_hidden.append(other)
 	actors.process_mode = Node.PROCESS_MODE_DISABLED
 	var at: Vector3 = player.global_position

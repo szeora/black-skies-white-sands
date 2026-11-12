@@ -2,13 +2,15 @@ class_name AttackMove
 extends Resource
 
 # One swing of the Base Attack: its clip, how long it lasts, when in it the blow can land (the
-# marks `active_from` and `active_until`, counted on the Attack action's own clock, never read
-# off the clip), what it does and where, how much of their pace the legs keep until the blow has
-# landed (`pace`), and how fast a walker standing or walking steps into it (`carry`). The three
-# swings of the combo are the Attack action's; every other is the one a way of moving opens with
-# (`MotionState.opener`). A foe's blow is one too (`Foe.blow`), and reads two things a walker's
-# swing does not: how near its prey must be for it to begin (`reach`) and how long it waits
-# before another (`cooldown`). Every number is a placeholder of Roberto's to set.
+# marks `active_from` and `active_until`, counted on the Attack action's own clock, never read off
+# the clip), what it does and where, how much of their pace the legs keep until the blow has landed
+# (`pace`), and how fast a walker standing or walking steps into it (`carry`). The three swings of
+# the combo are the Attack action's; every other is the one a way of moving opens with
+# (`MotionState.opener`). A foe's blows are these too (`FoeTemper.blows`), and read what a walker's
+# swing does not: the range its prey must stand in for it to be chosen (`least` to `reach`), how
+# long it rests before it may be chosen again (`cooldown`), how likely it is among those that fit
+# (`weight`), and whether it is a `heavy` one, which no blow cuts short. Every number is a
+# placeholder of Roberto's to set.
 
 # =================================================================================================
 # ELEMENTS
@@ -24,4 +26,7 @@ extends Resource
 @export var carry: float = 0.0
 @export var until_landing: bool = false
 @export var reach: float = 2.0
+@export var least: float = 0.0
 @export var cooldown: float = 2.0
+@export var weight: float = 1.0
+@export var heavy: bool = false

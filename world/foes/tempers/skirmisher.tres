@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FoeTemper" format=3]
+
+[ext_resource type="Script" path="res://world/foes/foe_temper.gd" id="1"]
+[ext_resource type="Script" path="res://world/damage/attack_move.gd" id="2"]
+[ext_resource type="Resource" path="res://world/damage/library/foe_quick.tres" id="3"]
+[ext_resource type="Resource" path="res://world/damage/library/foe_lunge.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+blows = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
+ring = 4.5
+flank = 0.8
+punish = 1.5
+retreat_at = 0.4
+retreat_time = 1.5

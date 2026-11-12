@@ -5,10 +5,14 @@
 [resource]
 script = ExtResource("1")
 clip = &"strike"
-time = 1.25
-active_from = 0.5
-active_until = 0.75
-damage = 4
-box = Vector3(2.0, 2.0, 2.5)
-reach = 2.0
-cooldown = 2.0
+time = 1.75
+active_from = 0.875
+active_until = 1.125
+damage = 8
+box = Vector3(2.5, 2.0, 2.75)
+carry = 0.0
+reach = 2.25
+least = 0.0
+cooldown = 4.0
+weight = 1.0
+heavy = true
