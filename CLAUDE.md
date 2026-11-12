@@ -27,13 +27,24 @@ In practice:
 ## The engine
 
 ```bash
-GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"
+GODOT="/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot"                    # the Mac
+GODOT="C:/Users/rseaz/Downloads/Games/Godot/Godot_v4.8-beta1_win64_console.exe"         # the PC
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --fixed-fps 60 --quit-after 600
 ```
 
-Godot 4.8 (a dev snapshot: dev 7, which `--version` names), GDScript only. Screenshots from a
-windowed run land in `~/Library/Application Support/Godot/app_userdata/Black Skies White Sands/`.
+Godot 4.8, GDScript only: dev 7 on the Mac, **beta 1 on the Windows PC** (an RTX 5060 Laptop,
+8 GB, drawn through D3D12), which is where the game is worked on since November 2026.
+`tests/machine.sh` holds what differs between the two (the engine, the scratch folder, where
+the player's files are), and both runners read it; a caller's own `GODOT` wins. The player's
+files are under `~/Library/Application Support/Godot/app_userdata/Black Skies White Sands/` on
+the Mac and `%APPDATA%\Godot\app_userdata\Black Skies White Sands\` on the PC.
+
+**On the PC, in Git Bash**: Python is `python`, not `python3` (3.12, installed for the user;
+the `python3` on the path is the Store's stub, so a script that calls `python3` needs a
+launcher of that name put first on `PATH`). The skill's `lint.py` does not run there as it is:
+it reads the server's file addresses the Unix way and copies the project past Windows's 260
+characters a path, so a run needs a short `--scratch` and the fix proposed to the skill.
 
 Reference project by the same developer, for house patterns:
 `/Users/grupotaak/Downloads/Jogos/vanquish-all-evil`.

@@ -52,6 +52,11 @@ Team Row Highlight Kind Filter Slot Weight Span Brew Look Mood Voice Keep""".spl
 EXTS = "gd|tscn|tres|md|json|sh|gdshader|gdshaderinc|glsl|exr|ttf|otf|png|ogg|mp3|wav"
 
 
+# A file's path from the project root, written with forward slashes on every machine.
+def local(base, name):
+    return os.path.relpath(os.path.join(base, name), ".").replace(os.sep, "/").replace("./", "")
+
+
 # Reads the whole project once: which classes exist, what each one declares, and what it extends.
 def survey():
     classes, files, members, parent, nodes = set(), set(), {}, {}, set()
@@ -59,7 +64,7 @@ def survey():
         if ".godot" in base or ".git" in base:
             continue
         for n in names:
-            files.add(os.path.relpath(os.path.join(base, n), ".").replace("./", ""))
+            files.add(local(base, n))
             if n.endswith(".tscn"):
                 scene = io.open(os.path.join(base, n), encoding="utf-8").read()
                 nodes |= set(re.findall(r'^\[node name="([^"]+)"', scene, re.M))
@@ -70,7 +75,7 @@ def survey():
                 continue
             if not n.endswith(".gd"):
                 continue
-            path = os.path.relpath(os.path.join(base, n), ".").replace("./", "")
+            path = local(base, n)
             src = io.open(os.path.join(base, n), encoding="utf-8").read()
             own = set(re.findall(r"^(?:static )?func (\w+)", src, re.M))
             own |= set(re.findall(r"^(?:@export\w*(?:\([^)\n]*\))?\s+\w*\s*|@onready |static )?(?:var|const) (\w+)",
@@ -143,6 +148,7 @@ def check(doc, classes, files, members, parent, calls, nodes):
 
 # Checks each document named on the command line, or the four design documents by default.
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
     docs = sys.argv[1:] or ["documents/ARCHITECTURE.md", "documents/ROADMAP.md",
                             "documents/SOURCE.md", "documents/TERRAIN.md"]
     classes, files, members, parent, nodes = survey()

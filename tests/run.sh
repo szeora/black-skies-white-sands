@@ -4,10 +4,11 @@
 # game) and given a scratch folder of its own to keep saves and settings in (core/user_data.gd),
 # empty as a first launch finds it. Nothing of the player's is read or written and the project
 # file is never edited, so a run can be cut short, overlap another, or go on while the game is
-# played from the editor. Needs GODOT pointing at the engine binary (see CLAUDE.md).
+# played from the editor. The engine and the scratch folder are the machine's (tests/machine.sh),
+# or the caller's own GODOT.
 cd "$(dirname "$0")/.." || exit 1
-GODOT="${GODOT:-/Users/grupotaak/Downloads/Jogos/Godot.app/Contents/MacOS/Godot}"
-LOGS="${LOGS:-/tmp/bsws_probes}"
+. tests/machine.sh
+LOGS="${LOGS:-$SCRATCH/bsws_probes}"
 mkdir -p "$LOGS"
 # The hook is what adds a probe to the game. Without its autoload line no probe would run, and
 # the suite would pass by checking nothing. Refuse to.
@@ -21,7 +22,7 @@ fi
 "$GODOT" --headless --path . --log-file "$LOGS/import.log" --import >/dev/null 2>&1
 failed=0
 for probe in "$@"; do
-  root="$(mktemp -d "${TMPDIR:-/tmp}/bsws_probe.XXXXXX")"
+  root="$(mktemp -d "$SCRATCH/bsws_probe.XXXXXX")"
   # A probe quits itself; the watchdog only stops one that hangs. It counts seconds, not frames:
   # scenes load on a worker thread, and headless frames run so fast while one loads (about 5 us
   # each) that a frame limit would stop a probe mid-load.
