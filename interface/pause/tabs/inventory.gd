@@ -99,8 +99,11 @@ func turn_bearer(step: int) -> void:
 	pass
 
 # Everyone the reel turns through, in order: the party as it marches, then everyone at the tower
-# in rows of one race each (GameState.by_race()), then anyone neither placed.
+# in rows of one race each (GameState.by_race()), then anyone neither placed. For something
+# worn or wielded it is the leader alone: nobody else has equipment (Roberto, November 2026).
 func bearers() -> Array[Character]:
+	if _chosen != null and _chosen.slot() != Article.Slot.NONE:
+		return [_save_data.leader()]
 	var found: Array[Character] = _save_data.party()
 	var others: Array[Character] = []
 	for one: Character in _save_data.roster:
@@ -289,6 +292,9 @@ func _build_rows() -> void:
 	for item: Item in _save_data.inventory.items:
 		if _fits(item):
 			rows.add_child(_row(item, null))
+	var chief: Character = _save_data.leader()
+	if chief != null and chief.weapon != null and _fits(chief.weapon):
+		rows.add_child(_row(chief.weapon, chief))
 	if filter == Filter.ALL or filter == Filter.RING:
 		for one: Character in _save_data.roster:
 			for ring: Item in one.rings:
@@ -426,7 +432,7 @@ func _held(item: Item) -> bool:
 	if _save_data.inventory.items.has(item):
 		return true
 	for one: Character in _save_data.roster:
-		if one.rings.has(item):
+		if one.rings.has(item) or one.weapon == item:
 			return true
 	return false
 
@@ -438,7 +444,8 @@ func _wearer(item: Item) -> Character:
 	return null
 
 # The chosen item, what it is, and the buttons that do what can be done with it for whoever is
-# shown: put on or take off a ring, drink a potion, or the respec a tonic opens.
+# shown: put on or take off a ring, wield a weapon or put it away, drink a potion, or the respec
+# a tonic opens.
 func _build_deeds() -> void:
 	Widgets.clear(deeds)
 	if _chosen == null:
@@ -448,6 +455,14 @@ func _build_deeds() -> void:
 		return
 	if _chosen.slot() == Article.Slot.RING:
 		_build_ring_deeds()
+		return
+	if _chosen.slot() == Article.Slot.WEAPON:
+		var wielded: bool = _save_data.leader().weapon == _chosen
+		deeds.add_child(_deed(tr("Put Away") if wielded else tr("Wield"), func() -> void:
+				var done: bool = _save_data.sheathe() if wielded else _save_data.wield(_chosen)
+				AudioManager.play_press((&"unequip" if wielded else &"equip") if done
+						else &"back")
+				refresh(_save_data)))
 		return
 	var brew: Consumable = _chosen.article as Consumable
 	if brew == null or not brew.calm_use():

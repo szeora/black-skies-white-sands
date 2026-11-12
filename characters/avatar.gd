@@ -55,8 +55,9 @@ const CLIPS: Dictionary[StringName, StringName] = {
 	&"victory": &"Dance", &"mount": &"Sitting_Enter", &"dismount": &"Sitting_Exit",
 	&"air_jump": &"NinjaJump_Start", &"wall_kick": &"NinjaJump_Start", &"air_dash": &"Roll",
 	&"dash_jump": &"Jump_Start", &"combo_1": &"Sword_Regular_A", &"combo_2": &"Sword_Regular_B",
-	&"combo_3": &"Sword_Regular_C", &"lunge": &"Melee_Hook", &"jump_attack": &"Sword_Attack",
-	&"run_attack": &"Punch_Cross", &"slide_attack": &"Punch_Jab", &"hit": &"Hit_Chest",
+	&"combo_3": &"Sword_Regular_C", &"lunge": &"Sword_Dash_RM", &"jump_attack": &"Sword_Attack",
+	&"run_attack": &"Sword_Regular_C", &"slide_attack": &"Sword_Regular_A", &"hit": &"Hit_Chest",
+	&"punch_jab": &"Punch_Jab", &"punch_cross": &"Punch_Cross", &"punch_hook": &"Melee_Hook",
 	&"creep": &"Crouch_Fwd", &"mantle": &"NinjaJump_Land",
 }
 const BLEND_TIME: float = 0.2
@@ -81,6 +82,7 @@ const SHADOW_HUE: float = 0.05
 const SHADOW_JOINTS: float = 0.5
 const FLAT_JOINTS: float = 0.55
 const HIPS: StringName = &"Hips"
+const HAND: StringName = &"RightHand"
 const FLOAT_EASE: float = 4.0
 const SWIM_PITCH: float = 1.3
 const SWIM_TIP: float = 0.4
@@ -153,6 +155,10 @@ var _settling: bool = false
 var _gestures: int = 0
 var _act: int = -1
 var _action: ActionModifier = null
+var _hand: BoneAttachment3D = null
+var _held_scene: PackedScene = null
+var _held_size: float = 1.0
+var _held_turn: Vector3 = Vector3.ZERO
 var _resting: StringName = &""
 
 static var _moves: AnimationLibrary = null
@@ -259,6 +265,8 @@ func wear(scene: PackedScene) -> void:
 		_skeleton.add_child(_gaze)
 	_apply_colours()
 	set_alpha(_faded)
+	_hand = null
+	hold(_held_scene, _held_size, _held_turn)
 	_pace = 0.0
 	_last = Vector3.INF
 	if steed != null:
@@ -461,6 +469,32 @@ func leap() -> void:
 	if steed == null and form == null:
 		_gesture(&"jump_start", false, false, LAND_RATE)
 	pass
+
+# Puts a weapon's model in the right hand, at a size and turned so many degrees to sit in the
+# fist, or empties the hand with none: it rides the hand's bone (a BoneAttachment3D), so it
+# swings with every clip. Kept as what is wanted, and set again when the body wears a new model.
+func hold(scene: PackedScene, size: float = 1.0, turn: Vector3 = Vector3.ZERO) -> void:
+	_held_scene = scene
+	_held_size = size
+	_held_turn = turn
+	if _hand != null:
+		_hand.queue_free()
+		_hand = null
+	if scene == null or _skeleton == null or _skeleton.find_bone(HAND) < 0:
+		return
+	_hand = BoneAttachment3D.new()
+	_hand.name = "Hand"
+	_skeleton.add_child(_hand)
+	_hand.bone_name = HAND
+	var held: Node3D = scene.instantiate() as Node3D
+	held.scale = Vector3.ONE * size
+	held.rotation_degrees = turn
+	_hand.add_child(held)
+	pass
+
+# Whether the body holds something in its hand.
+func holding() -> bool:
+	return _hand != null
 
 # Plays an action's clip, by the game's name for it (`CLIPS`), on the upper body alone and over
 # a time, the legs keeping the clip of the way the body moves (ActionModifier); returns how long

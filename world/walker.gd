@@ -90,6 +90,7 @@ var indoors: bool = false
 var travel_mode: bool = false
 
 var record: Character = null
+var weapon: Weapon = null
 var down: bool = false
 var blow_from: Vector3 = Vector3.ZERO
 var input: MotionInput = MotionInput.new()
@@ -527,6 +528,15 @@ func stop_action() -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null:
 		shown.stop_action()
+	pass
+
+# Puts a weapon in the walker's hand, or leaves it empty with none.
+func arm(with: Weapon) -> void:
+	weapon = with
+	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
+	if shown != null:
+		shown.hold(with.model if with != null else null, with.size if with != null else 1.0,
+				with.turn if with != null else Vector3.ZERO)
 	pass
 
 # Lays the body down as it falls, or stands it up again.

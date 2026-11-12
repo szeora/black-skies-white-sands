@@ -80,6 +80,7 @@ const RESTING_BY_LEAD: Dictionary[Attributes.Kind, Array] = {
 @export var essence_lost: int = 0
 @export var scars: Array[Scar] = []
 @export var rings: Array[Item] = []
+@export var weapon: Item = null
 @export var greeting: Dialogue = null
 @export var linger_pose: StringName = &""
 
@@ -121,7 +122,12 @@ func copied() -> Character:
 	for one: Item in rings:
 		worn.append(one.duplicate() as Item)
 	made.rings = worn
+	made.weapon = weapon.duplicate() as Item if weapon != null else null
 	return made
+
+# The weapon they wield, as what it is; null with their hands empty.
+func armed() -> Weapon:
+	return weapon.article as Weapon if weapon != null else null
 
 # -------------------------------------------------------------------------------------------------
 

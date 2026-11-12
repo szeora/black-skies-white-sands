@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 clip = &"jump_attack"
+bare_clip = &"punch_cross"
 time = 0.75
 active_from = 0.125
 active_until = 0.25

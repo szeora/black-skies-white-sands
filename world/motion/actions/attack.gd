@@ -19,6 +19,11 @@ extends ActionState
 # ELEMENTS
 # =================================================================================================
 
+const BARE_MIGHT: float = 0.5
+const BARE_REACH: float = 0.75
+
+# -------------------------------------------------------------------------------------------------
+
 @export var combo: Array[AttackMove] = []
 @export var chain_time: float = 1.0
 
@@ -96,7 +101,8 @@ func physics(delta: float) -> State:
 		return waiting
 	if _fresh:
 		_fresh = false
-		walker.show_action(move.clip, move.time)
+		walker.show_action(move.clip if walker.weapon != null or move.bare_clip.is_empty()
+				else move.bare_clip, move.time)
 	_clock += delta
 	walker.keep_chain(chain_time)
 	var held_open: bool = move.until_landing and walker.airborne
@@ -104,7 +110,7 @@ func physics(delta: float) -> State:
 		_clock = minf(_clock, move.active_until)
 	if not _opened and _clock >= move.active_from:
 		_opened = true
-		walker.hit_box.open(move.damage, move.box, walker)
+		walker.hit_box.open(_damage(), _box(), walker)
 	elif _opened and not _closed and _clock >= move.active_until and not held_open:
 		_closed = true
 		_legs_then = legs
@@ -141,6 +147,19 @@ func _start() -> void:
 		walker.velocity = Vector3(walker.heading.x * move.carry, walker.velocity.y,
 				walker.heading.z * move.carry)
 	pass
+
+# What the swing takes: all of the move's damage times the weapon's might, or a share of it
+# with bare hands.
+func _damage() -> int:
+	var might: float = walker.weapon.might if walker.weapon != null else BARE_MIGHT
+	return maxi(roundi(float(move.damage) * might), 1)
+
+# The box the swing strikes in: the move's, as much deeper as the weapon reaches, or shorter
+# with bare hands.
+func _box() -> Vector3:
+	if walker.weapon == null:
+		return Vector3(move.box.x, move.box.y, move.box.z * BARE_REACH)
+	return move.box + Vector3(0.0, 0.0, walker.weapon.reach)
 
 # The blow landed on something: time holds for a moment.
 func _on_struck(_hurt: HurtBox) -> void:

@@ -78,7 +78,16 @@ func touchable() -> bool:
 func dress(one: Character) -> void:
 	record = one
 	body.dress(one)
-	stamina.set_charges(one.vitals().guard)
+	equip()
+	pass
+
+# Takes up what the leader's Character has now: the weapon they wield, in the hand, and the
+# charges of stamina their rings and Traits leave them. Asked again whenever their kit changes.
+func equip() -> void:
+	if record == null:
+		return
+	arm(record.armed())
+	stamina.set_charges(record.vitals().guard)
 	pass
 
 # How fast the leader walks right now: its speed, half again while it runs (held, or for the

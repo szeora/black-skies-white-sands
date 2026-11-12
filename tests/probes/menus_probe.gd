@@ -471,14 +471,14 @@ func _check_stores(run: SaveData) -> void:
 			Settings.hint_for(&"ui_right")]),
 			"with no item picked, left and right turn them too, their keys on pills at either "
 			+ "end of the centred pockets: %s" % " ".join(ends))
-	stores.filter = InventoryTab.Filter.KEY
+	stores.filter = InventoryTab.Filter.GENERAL
 	stores.refresh(run)
 	await _frames(2)
-	var lost: bool = get_viewport().gui_get_focus_owner() == null
-	_press(&"ui_left")
+	var lost: bool = get_viewport().gui_get_focus_owner() == null \
+			and stores.rows.get_child(0) is Label
+	_press(&"ui_right")
 	await _frames(2)
-	_expect(lost and stores.filter == InventoryTab.Filter.MYSTIC
-			and (stores.rows.get_child(0) is Label),
+	_expect(lost and stores.filter == InventoryTab.Filter.MYSTIC,
 			"an empty pocket says so, and left and right still turn the pockets from it")
 	stores.filter = pocket
 	stores.refresh(run)
@@ -520,32 +520,21 @@ func _check_stores(run: SaveData) -> void:
 	_expect(stores.panel_shown() and stores.chosen() != null and PauseMenu.paging()
 			and get_tree().paused, "pressing it opens the panel on the right, pausing the game")
 	var order: Array[Character] = stores.bearers()
-	var marching: int = run.party().size()
-	var kin_after: bool = true
-	for index: int in range(marching, order.size()):
-		kin_after = kin_after and not order[index].in_party
-	_expect(stores.shown() == run.leader() and order[0] == run.leader()
-			and order.size() == run.roster.size() and kin_after,
-			"the panel's reel starts on the Dreamer, the party first and the tower after")
-	var caps: PackedStringArray = []
-	for part: Node in stores.reel.get_children():
-		if part is Label and (part as Label).theme_type_variation == &"KeyCap":
-			caps.append((part as Label).text)
-	_expect(stores.reel.get_child_count() == 5
-			and caps == PackedStringArray([Settings.label_for(&"focus_left"),
-			Settings.label_for(&"focus_right")]),
-			"the one either side smaller, beside the key that brings them in: %s" % ", ".join(caps))
-	_press(&"focus_right")
-	await _frames(2)
-	_expect(stores.shown() == order[1], "the key turns the reel to the next: %s"
-			% stores.shown().display_name)
-	_press(&"focus_left")
-	await _frames(2)
-	_expect(stores.shown() == order[0], "and back")
-	var aeron: Character = run.member(&"aeron")
+	_expect(stores.shown() == run.leader() and order.size() == 1 and order[0] == run.leader()
+			and stores.reel.get_child_count() == 1,
+			"for a ring the panel's reel shows the leader alone: nobody else has equipment")
+	var squire: Character = run.member(&"aeron")
+	_expect(squire.rings.is_empty() and squire.weapon == null
+			and not run.wear_ring(squire, stores.chosen()) and squire.rings.is_empty(),
+			"a companion wears nothing, and is refused a ring")
+	var aeron: Character = run.leader()
+	if aeron.rings.is_empty():
+		aeron.wear(Item.of(load("res://items/library/hourglass_ring.tres") as Article))
+		stores.refresh(run)
+		await _frames(1)
 	stores.show_bearer(aeron)
 	await _frames(1)
-	var wear: Button = _deed_named(stores, "Put On Aeron")
+	var wear: Button = _deed_named(stores, "Put On %s" % aeron.display_name)
 	var shown_slots: Node = stores.deeds.get_node_or_null(^"Slots")
 	_expect(wear != null and shown_slots != null
 			and shown_slots.get_child_count() == Character.RING_SLOTS
@@ -571,27 +560,28 @@ func _check_stores(run: SaveData) -> void:
 	_press(&"cancel")
 	await _frames(2)
 	_expect(not stores._placing and stores.panel_shown() and aeron.rings.size() == had
-			and _deed_named(stores, "Put On Aeron") != null,
+			and _deed_named(stores, "Put On %s" % aeron.display_name) != null,
 			"back gives the choosing up without leaving the panel")
-	_deed_named(stores, "Put On Aeron").pressed.emit()
+	_deed_named(stores, "Put On %s" % aeron.display_name).pressed.emit()
 	await _frames(2)
 	(stores.deeds.get_node(^"Slots").get_child(had) as Button).pressed.emit()
 	await _frames(2)
 	_expect(aeron.rings.size() == had + 1 and aeron.rings.back().article == RING
 			and not stores._placing,
-			"and choosing an empty slot puts it on Aeron beside the ring he wore")
+			"and choosing an empty slot puts it on the leader beside the ring they wore")
 	var worn: Button = _row_named(stores, "Ring of Might")
 	_expect(worn != null and (worn.find_child("Called", true, false) as Label).text.contains(
-			"worn by Aeron") and _deed_named(stores, "Take Off Aeron") != null,
+			"worn by %s" % aeron.display_name)
+			and _deed_named(stores, "Take Off %s" % aeron.display_name) != null,
 			"it stays listed, saying who wears it, and the panel offers to take it off")
 	var might: Item = aeron.rings.back()
-	_deed_named(stores, "Take Off Aeron").pressed.emit()
+	_deed_named(stores, "Take Off %s" % aeron.display_name).pressed.emit()
 	await _frames(1)
 	_expect(not aeron.rings.has(might) and run.inventory.holds(RING) > 0
 			and stores.find_children("*", "DialogueBust", true, false).is_empty(),
 			"and taking it off puts it back in the bag; no model stands in the panel")
 	var first_worn: Item = aeron.rings[0] if not aeron.rings.is_empty() else null
-	_deed_named(stores, "Put On Aeron").pressed.emit()
+	_deed_named(stores, "Put On %s" % aeron.display_name).pressed.emit()
 	await _frames(2)
 	(stores.deeds.get_node(^"Slots").get_child(0) as Button).pressed.emit()
 	await _frames(2)
@@ -606,6 +596,28 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	_expect(not stores.panel_shown() and not get_tree().paused and PauseMenu.docking(),
 			"back closes the panel onto the list, the world running again")
+	stores.filter = InventoryTab.Filter.ALL
+	stores.refresh(run)
+	await _frames(1)
+	var blade: Button = _row_named(stores, "Iron Sword")
+	var sword: Item = run.leader().weapon
+	_expect(blade != null and sword != null and blade.get_meta(&"item") == sword
+			and _world().player.weapon == sword.article
+			and _world().player.body.holding(),
+			"the leader's sword is listed as wielded, and is in their hand out in the world")
+	stores.choose(sword, run.leader())
+	await _frames(1)
+	_deed_named(stores, "Put Away").pressed.emit()
+	await _frames(2)
+	_expect(run.leader().weapon == null and run.inventory.items.has(sword)
+			and _world().player.weapon == null and not _world().player.body.holding(),
+			"Put Away sends it to the bag and empties the hand")
+	stores.choose(sword, null)
+	await _frames(1)
+	_deed_named(stores, "Wield").pressed.emit()
+	await _frames(2)
+	_expect(run.leader().weapon == sword and not run.inventory.items.has(sword)
+			and _world().player.body.holding(), "and Wield takes it up again")
 	stores.filter = InventoryTab.Filter.CONSUMABLE
 	var trev: Character = run.member(&"sharona")
 	trev.life_lost = 20
@@ -614,6 +626,9 @@ func _check_stores(run: SaveData) -> void:
 	var held: int = run.inventory.holds(POTION)
 	stores.choose(_row_named(stores, "Life Potion").get_meta(&"item") as Item, null)
 	await _frames(1)
+	var everyone: Array[Character] = stores.bearers()
+	_expect(everyone.size() == run.roster.size() and everyone[0] == run.leader(),
+			"for a potion the reel turns through everyone, the party first")
 	stores.show_bearer(trev)
 	await _frames(1)
 	var sip: Button = _deed_named(stores, "Use on Sharona")
@@ -1994,6 +2009,10 @@ func _frames(count: int) -> void:
 	for index: int in range(count):
 		await get_tree().physics_frame
 	pass
+
+# The world the menus stand over.
+func _world() -> Overworld:
+	return get_tree().current_scene as Overworld
 
 # Records one check: prints PASS or FAIL and counts the failures.
 func _expect(ok: bool, what: String) -> void:

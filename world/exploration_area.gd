@@ -50,6 +50,15 @@ func _take_run() -> void:
 	if GameState.save_data == null:
 		GameState.start_run(GameState.new_run())
 	save_data = GameState.save_data
+	if not save_data.party_changed.is_connected(_on_kit_changed):
+		save_data.party_changed.connect(_on_kit_changed)
+	pass
+
+# The party or what it wears changed: the leader takes up their weapon and charges anew, and
+# the HUD reads everyone again.
+func _on_kit_changed() -> void:
+	player.equip()
+	hud.refresh_party()
 	pass
 
 # Dresses the player as the party's leader and forms everyone else behind them, with what their

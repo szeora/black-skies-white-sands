@@ -158,6 +158,49 @@ func rooms(all: Array[TowerFloor]) -> Array[TowerFloor]:
 
 # -------------------------------------------------------------------------------------------------
 
+# Puts a weapon from the bag into the leader's hand, the one they held going back to the bag.
+# Only the leader has equipment (Roberto, November 2026).
+func wield(item: Item) -> bool:
+	var chief: Character = leader()
+	if chief == null or item == null or item.slot() != Article.Slot.WEAPON \
+			or inventory.remove(item) == null:
+		return false
+	if chief.weapon != null:
+		inventory.stow(chief.weapon)
+	chief.weapon = item
+	_changed_kit()
+	return true
+
+# Puts the leader's weapon away into the bag, leaving their hands empty.
+func sheathe() -> bool:
+	var chief: Character = leader()
+	if chief == null or chief.weapon == null:
+		return false
+	inventory.stow(chief.weapon)
+	chief.weapon = null
+	_changed_kit()
+	return true
+
+# Takes the equipment off everyone but the leader and into the bag: only the leader has any.
+# A journey from before that rule is taken up this way, nothing lost.
+func strip_companions() -> void:
+	var chief: Character = leader()
+	var moved: bool = false
+	for one: Character in roster:
+		if one == chief:
+			continue
+		for ring: Item in one.rings.duplicate():
+			one.strip(ring)
+			inventory.stow(ring)
+			moved = true
+		if one.weapon != null:
+			inventory.stow(one.weapon)
+			one.weapon = null
+			moved = true
+	if moved:
+		_changed_kit()
+	pass
+
 # Sends home whoever marches past the party's size, the last to have joined first: a journey
 # saved when four marched is taken up with three.
 func trim_party() -> void:
@@ -215,7 +258,7 @@ func stow(key: StringName, found: Dictionary[Article, int]) -> bool:
 # refuses when they have no slot free.
 func wear_ring(one: Character, item: Item) -> bool:
 	if item == null or item.slot() != Article.Slot.RING or one.ring_room() <= 0 \
-			or one.rings.has(item):
+			or one.rings.has(item) or one != leader():
 		return false
 	var bearer: Character = bearer_of(item)
 	if bearer != null:
@@ -231,7 +274,7 @@ func wear_ring(one: Character, item: Item) -> bool:
 # which goes back to the bag. Refuses a ring they wear already, and a slot there is not.
 func wear_ring_at(one: Character, item: Item, slot: int) -> bool:
 	if item == null or item.slot() != Article.Slot.RING or one.rings.has(item) or slot < 0 \
-			or slot >= Character.RING_SLOTS:
+			or slot >= Character.RING_SLOTS or one != leader():
 		return false
 	if slot >= one.rings.size():
 		return wear_ring(one, item)

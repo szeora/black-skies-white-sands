@@ -17,6 +17,7 @@ extends Resource
 # =================================================================================================
 
 @export var clip: StringName = &""
+@export var bare_clip: StringName = &""
 @export var time: float = 0.75
 @export var active_from: float = 0.25
 @export var active_until: float = 0.5

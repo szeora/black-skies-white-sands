@@ -102,7 +102,7 @@ not in SOURCE.md.
               web: TraitWeb · Principium · WebNode · WebTrait
               Rule → Passive, Condition
       |
-  items       Article → Consumable, General, Mystic, KeyItem, Ring · Item · Inventory
+  items       Article → Consumable, General, Mystic, KeyItem, Ring, Weapon · Item · Inventory
       |
   actions     Action → Ability, Use ──▶ Order ──▶ Outcome
 ```
@@ -192,7 +192,7 @@ made in the same millisecond list in no fixed order), with a picture of the mome
 `capture()`; the pause menu takes it as it opens, so it shows the world without the menu). The
 kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all kept), **QUICK** (the quick save
 key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests and New Game, the last
-`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 11`.
+`AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`). `VERSION = 13`.
 
 `save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
 `load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its
@@ -1325,10 +1325,17 @@ Character. They stay until a healer takes them away (`SaveData.heal()`, §15).
 | `General` | General | Grenades and simple goods: their `effect` is an Ability (the grenade: 8 to every enemy, a stack of Fire) |
 | `Mystic` | Mystic | Things that bear on the story, with an optional `effect` |
 | `KeyItem` | Key | A quest's own, never used in a fight |
-| `Ring` | Ring | The one thing worn: a `passive` multiplied by the ring's tier; `raise_cost(tier)` is what a smith asks |
+| `Ring` | Ring | Worn, five at most: a `passive` multiplied by the ring's tier; `raise_cost(tier)` is what a smith asks |
+| `Weapon` | Weapon | Wielded in the right hand: its `model`, the `size` and `turn` that set it in the fist, the `might` its swings land with and how much further they `reach`. One today, a placeholder sword on a CC0 model (`assets/models/weapons/SOURCE.md`) |
 
 **An `Item` is an article at a `tier`, with a `count`**; rings never stack, everything else stacks
 by article and tier. The `Inventory` is the party's: `currency` (Sora) and `items`.
+
+**Equipment is the leader's alone** (Roberto, November 2026: "companions shouldn't have
+equipment", which keeps the Inventory simple). What an article is put on with is its
+`Article.slot()` (`Slot.NONE`, `RING`, `WEAPON`); a Character keeps `rings` and one `weapon`
+(`Character.armed()` gives the `Weapon` wielded, or none), and `SaveData` refuses to put either
+on anyone but the leader (§14).
 
 ### Nightmares
 
@@ -1371,7 +1378,8 @@ alone, the omens that brought strangers to the tower having been taken out. A re
 room and waits at the tower otherwise. `NewGamePanel` asks for a name, a body, how the Dreamer's
 eight points are spread over their attributes, and a difficulty; `Character.dreamer()` makes the
 player — race Dreamer (immortal, starting at the Dream), the Dreamer's Identity, cognomen
-**"Vanquisher of the Night"**. **The leader is locked into the party**.
+**"Vanquisher of the Night"**. **The leader is locked into the party**, and starts with the
+placeholder sword in hand (`GameState.START_WEAPON`).
 
 ---
 
@@ -1438,9 +1446,14 @@ and banks the Sora and loot; a loss sets `abroad` false, which sends the party h
 
 **What the NPCs do to a run**: `recruit(one)` (a copy joins, into the party while there is room),
 `heal(one)` (every scar gone), `wear_ring()` (into the next free of five slots, refused when none is) /
-`take_ring(one, ring)` / `bearer_of()` / `rings()`,
+`take_ring(one, ring)` / `bearer_of()` / `rings()`, `wield(item)` / `sheathe()` (the leader's weapon,
+the one held going back to the bag),
 `raise_ring_cost()` / `raise_ring()` (a smith raises a ring a tier, up to `RING_TIER_CAP`), and
-`buy(article)` (a merchant).
+`buy(article)` (a merchant). **Only the leader is given a ring or a weapon**: `wear_ring()`,
+`wear_ring_at()` and `wield()` refuse anyone else, and `strip_companions()`, which
+`GameState.start_run()` calls on every journey taken up, moves what the others wore into the bag,
+so a journey from before the rule loses nothing. Each of these emits `party_changed`, which the
+world answers by having the leader take up their kit anew (`PlayerBody.equip()`).
 
 **Where the party stands.** The world sets `abroad` when it loads and writes `spot` every physics
 frame while the leader walks, so a save made anywhere in the sands comes back to the same place.
@@ -1448,9 +1461,10 @@ Entering the tower, resting and a defeat clear `abroad`, which brings the party 
 
 ### The save file
 
-`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 12` (10 to 11 names resources by their
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 13` (10 to 11 names resources by their
 keys rather than their paths, and adds the story's flags and quests; 11 to 12 carries a Character
-from a class and archetypes to an Identity and the web), storing only what cannot be derived — the
+from a class and archetypes to an Identity and the web; 12 to 13 adds a Character's `weapon`,
+which a save of 12 simply lacks), storing only what cannot be derived — the
 `place` is the one exception, kept so a list can name where a save was made without loading the
 world:
 
@@ -1490,14 +1504,15 @@ file renames its key; an item says how it is kept
 (`Item.packed()`, `Item.unpacked()`); the web's nodes by their keys (§13).
 
 **A save of another version is refused, never half-read.** `readable()` takes a version from
-`OLDEST` (10) to `VERSION` (12): the steps that once carried saves up from version 2 (the renames,
+`OLDEST` (10) to `VERSION` (13): the steps that once carried saves up from version 2 (the renames,
 the regroup's moved paths, the gear the rework dropped, the three slots of before the journeys)
 were taken out in October 2026, when no save older than 10 was left to carry. `_migrate()` raises
 a copy a version at a time: 10 to 11 turns every path into its key
 (`CharacterProgress.carried_forward()`, `carried_items()`), and 11 to 12 carries a Character to an
 Identity (`carried_to_identities()`: the class, the archetypes and their points gone, the level one
 lower since levels begin at 0, nothing taken on the web, the Life and Essence still down kept as
-what those pools lost); the sheet probe loads a version-10 save through both.
+what those pools lost), and 12 to 13 only raises the number (nobody held a weapon); the sheet
+probe loads a version-10 save through them all.
 
 **Enums are stored as their numbers** (`difficulty`, `gender`, a scar's `attribute`), so their
 members only ever go on the end: moving or removing one would turn every old save's number into a
@@ -1753,6 +1768,15 @@ World (Node3D)
   is committed** (`holds_legs()`: no jump, dash or slide, and the legs at the move's `pace`); in
   recovery a waiting attack chains the combo's next swing in place, and a jump, a dash or a
   slide the legs then take ends the swing (`MotionState.bursts()`). The attack costs no stamina.
+  **The swings are a sword's while one is wielded, and punches otherwise** (Roberto, November
+  2026: "the player should use a sword"): `Walker.arm()` takes the `Weapon` the Character
+  wields (`PlayerBody.equip()`, asked again whenever the kit changes) and puts its model in
+  the right hand (`Avatar.hold()`, a `BoneAttachment3D` on the hand's bone, set again when the
+  body wears a new model). Armed, a swing plays the move's `clip`, lands its damage times the
+  weapon's `might` and reaches `reach` deeper; bare-handed it plays the move's `bare_clip`,
+  lands `BARE_MIGHT` (half) of it in a box `BARE_REACH` (three quarters) as deep
+  (`ActionAttack._damage()`, `_box()`). Companions and foes carry no weapon and are not
+  scaled by one.
   A new way of moving brings its swing with no edit to the Attack action, which is where this
   departs from the reference's if-chain on the previous state.
 - **Speed is shown** (Roberto, November 2026; the first try, dark streaks scattered ahead of
@@ -2700,7 +2724,7 @@ into the list.
 | --- | --- |
 | **Party** (docked) | **The keys walk the portraits on the left**, the world running on, and the right panel shows all the while the **profile** of whoever's portrait holds the focus, the way Deadlock shows a hero (Roberto's reference, October 2026). **The profile is a widget of its own** (`CharacterProfile`, `interface/widgets/character_profile.gd/.tscn`: `show_character()`), which the new-game page stands its Dreamer in too; a page takes what it needs of it (`standing` for the level, `history` for traits and scars, `aside` and `foot` for lines of its own, `sign_delay` to hold the sky while a name is typed). In it: their own model, large and close, **standing out of the pane's frame** in their lingering pose (`Figure`, a `DialogueBust` that is the profile's own child, not the pane's, anchored to the screen's right side, `distance` 2.7; `Character.linger()`), in front of a flat copy of its own shape (`Silhouette`) and of **the night's chart, between the twin moons, crowned by a constellation of their own** (`%Chart`, `SkyChart.show_sign()` with their `id` and their star's colour; the drawn layer, above); their name in its own face (`Signature`, **every name one size**, 64 points, the longest on the roster, Pandemonica, at two thirds of its room, and smaller only when a typed name will not fit) with **their cognomen right under it, smaller and one size for every cognomen**, at its own width (`%Epithet`, the theme's `Cognomen`, 28 points; Roberto, October 2026: the names were too large, and a cognomen set as wide as its name came out a different size with every name; the line keeps its height for those who have none, so the name never moves), the two **standing on the page's horizon** (`%Horizon`), their race and principium as slanted tags under it, and **the key that opens their deck named at the foot of the panel** (the profile's `foot`, which the page fills); and their base facts as figures (`_write_facts()`): **the level as the page's one large numeral** with a tag for levels waiting to be taken, **each attribute over the pool it feeds, the pool at its whole** (`%Scores`, `_score_column()`; what is left of a pool is the overlay's and the battle's to say), then traits and scars — what they can do is in the deck. **In the margin beside the roster each race's name stands turned beside its row** (`SideLabel`), along a spine whose star rides to the row of whoever is shown (`_lay_margin()`, `_ride_spine()`). **Pressing a portrait, or the card key** (`feature`: F, Square), steps into the panel, pausing the game, the profile and its model stepping away for the page's own pane (`%Panel`, the same pane in the same place): it turns to their **deck** — **every Passive, Action and Trait written out** under its heading (`_build_abilities()`, as a card writes it), then the cards, then their story, outfit and rings, and level-up — which then takes the keys (`open_panel()` → `look_into_sheet()`, `FOCUS_NONE` otherwise, `_reach_sheet()`); back, or the card key again, steps out to the profile and the portraits (`close_panel()` → `leave_sheet()`). A flip card turns only while it can take the focus, and a turn cut short always finishes; its back is set at the largest size that fits (`_fit_words()`). **The sheet opens on the Character's cards**, after the old class cards: a race card and an Identity card (`FlipCard`, `interface/pause/tabs/flip_card.gd`), each showing its front — the thing's own picture (`card_art` on `Race`; a placeholder in its colour, marked as one, until there is art) under its name — and turning over, while the focus or the pointer is on it, to its back: where the race starts on the web and what that gives, or the Identity's affinities, Passive and four Actions with their Power. The roster as portraits — the Dreamer above, then **the races two to a row**, each race named over its two, in SOURCE.md's order (`GameState.RACES`), **whether they march or not**; the marchers in colour and those left at the tower in greys (`assets/shaders/grayscale.gdshader`, lifted toward a mid grey so a dark face never sinks to black) — with the party's level beneath it. Beside it, the chosen Character: portrait, name, cognomen, calling, level, colour-coded attributes, fundamentals (Life, Guard, Power, Essence), passives, Actions with their costs, Traits, scars, their outfit and rings, and **their levels**: a level the party has reached is taken here (Take Level, two Trait points with it), and **the Web of Principia** button opens the web page on them (`page_wanted`, which the pause menu answers by opening that page and coming back to the dock after it) |
 | **Principia** (`web`, whole) | **The web of principia, where Trait points are spent** (`WebTab`, `interface/pause/tabs/web.gd`; SOURCE.md, The web of principia), a whole page that pauses the game. On the left whose web it is — their name with the keys that turn to the next Character on the roster, their race and where they start, their level — the points left to spend as the page's one large figure, and the node in focus written out as a card would (`RulesText`): its kind and whose wedge, its name, what it gives, and whether it can be taken now and why not. On the right the web itself (`WebChart`, `interface/widgets/web_chart.gd`), drawn in the drawn layer's line and flat tone with the theme's inks (`WebChart/faint`, `line`, `open`, `held`, declared in `SkinMaker._drawings()`): in the night chart's hand: every link a hairline, every minor a dot, a notable a four-pointed star, a gift a larger one, a keystone and a bridge a star in a small ring, an entry a ring, the Dream as the twin moons' crescents; what is held in the full ink, what may be taken next in the open ink, the rest faint; the principia's names and their Olrún round the rim. The chart takes the keys: the arrows walk along a link that way, or to the nearest node when none goes there (`node_toward()`), and accept (or a click) asks to take the node in focus. It opens from the overlay's list on the Dreamer, or from the Party page on whoever it shows (`show_member()`) |
-| **Inventory** (`stores`, docked) | GAME.md's pockets across the top of the left side — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or clicked, the world running on. Each row is a button: the item, its category, who wears it, and what it does under that, the rows chained up and down, the list following the focus; the bag's count stands under it as a small word. **The right panel shows all the while the item whose row holds the focus** (`preview()`), **the way the Party page shows a Character** (the drawn layer, October 2026): at its head a stage (`%Stage`) where **its name is the panel's one large word**, in the name's own face, set as large as the room beside its picture allows (`%Called`, a `FitLine` standing on its foot) and resting on a horizon that runs off the panel's edge (`%Horizon`), **its kind, whether it serves in a fight and who wears it as tags under the line** (`%Tags`), **its picture resting on the line on a slab of its own** (`%Picture`, `Bust`; `Article.picture`, until it has one a labelled stand-in with its initial), and over it all **its facts as figures under small words** (`%Facts`: a ring's tier, how many are held, what one is worth over a stroke of the Sora's gold; `Widgets.figure_column()`); then, in a space that scrolls when they run past it (`About`), what it does (its `blurb`) and **its lore** (`Article.lore`, a longer piece of its story the list leaves out; placeholder text today); and along the foot, under a hairline, fixed, what can be done with it beside the reel of whoever it is for (`Deeds`); **pressing a row steps into the panel on it** (`choose()`), pausing the game. No model stands there (Roberto, October 2026: the space went to the item). **Over a ring's button stand the five ring slots of whoever is shown**, each ring as its picture, to look at only; **Put on turns them into the choice** (`_set_placing()`): they alone take the keys and the pointer, with the button, now Cancel, the rows, pockets and reel let be, and the slot chosen takes the ring — into the next free slot when it is empty, or in the place of the ring worn there, which goes back to the bag (`SaveData.wear_ring_at()`, `Character.swap_ring()`); back gives the choosing up — a ring **Put on** them or **Taken off**, a potion **Use**d on them, the Tonic of Rebirth **Drunk**, which opens the respec in the panel: pick a class, then one of its archetypes, and the Character is reborn at level one, the panel closing as the tonic is spent. A ring is put on into the next of five free slots, refused when all five are taken. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
+| **Inventory** (`stores`, docked) | GAME.md's pockets across the top of the left side — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or clicked, the world running on. Each row is a button: the item, its category, who wears it, and what it does under that, the rows chained up and down, the list following the focus; the bag's count stands under it as a small word. **The right panel shows all the while the item whose row holds the focus** (`preview()`), **the way the Party page shows a Character** (the drawn layer, October 2026): at its head a stage (`%Stage`) where **its name is the panel's one large word**, in the name's own face, set as large as the room beside its picture allows (`%Called`, a `FitLine` standing on its foot) and resting on a horizon that runs off the panel's edge (`%Horizon`), **its kind, whether it serves in a fight and who wears it as tags under the line** (`%Tags`), **its picture resting on the line on a slab of its own** (`%Picture`, `Bust`; `Article.picture`, until it has one a labelled stand-in with its initial), and over it all **its facts as figures under small words** (`%Facts`: a ring's tier, how many are held, what one is worth over a stroke of the Sora's gold; `Widgets.figure_column()`); then, in a space that scrolls when they run past it (`About`), what it does (its `blurb`) and **its lore** (`Article.lore`, a longer piece of its story the list leaves out; placeholder text today); and along the foot, under a hairline, fixed, what can be done with it beside the reel of whoever it is for (`Deeds`); **pressing a row steps into the panel on it** (`choose()`), pausing the game. No model stands there (Roberto, October 2026: the space went to the item). **Over a ring's button stand the five ring slots of whoever is shown**, each ring as its picture, to look at only; **Put on turns them into the choice** (`_set_placing()`): they alone take the keys and the pointer, with the button, now Cancel, the rows, pockets and reel let be, and the slot chosen takes the ring — into the next free slot when it is empty, or in the place of the ring worn there, which goes back to the bag (`SaveData.wear_ring_at()`, `Character.swap_ring()`); back gives the choosing up — a ring **Put on** them or **Taken off**, a potion **Use**d on them, the Tonic of Rebirth **Drunk**, which opens the respec in the panel: pick a class, then one of its archetypes, and the Character is reborn at level one, the panel closing as the tonic is spent. A ring is put on into the next of five free slots, refused when all five are taken. **A weapon is the leader's and stands in the list as theirs while wielded**: its one deed is **Wield** or **Put Away** (`SaveData.wield()`, `sheathe()`), and for anything worn or wielded the reel holds the leader alone (`bearers()`), since nobody else has equipment; a potion is still used on anyone. **Who is shown is picked on a reel**, the way Breath of the Wild turns its tabs (`Who`/`Reel`, `turn_bearer()`): them large in the middle with their name, the one either side smaller beside the key that brings them in (`focus_left` / `focus_right`, Z and C, their bound labels) and pressed to bring them in, sliding along as it turns; it runs through the party as it marches and then everyone at the tower by race (`bearers()`, `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page (`Widgets.greyscale()`) |
 | **Journal** (docked) | The quest log on the left — empty until quests exist (GAME.md's NPCs hand them out; roadmap §2): it says so in a line (`Name`) and a quieter one under it (`Flavour`), and at its foot sets **the journey's standing as figures under small words** (`%Standing`: its difficulty, the packs beaten, the relics found) |
 | **Map** (`atlas`, whole) | **The sheet fills the screen**, the Tower and the party marked on it **by shape alone, with no names** (`MapMark.Mark`; Roberto, October 2026): the Tower a four-pointed star in its blue, the party an arrow pointing the way the leader faces, turned as the sheet is (`WorldMap.mark_outline()`; the facing is kept beside the position as `SaveData.world_heading`, saved, and the leader faces it again when a save is loaded), and the player's own **pins**, kept on the run and saved. Its keys are named along the foot, never buttons (Roberto, October 2026, after Elden Ring): the wheel, or the page keys (`tab_left` / `tab_right`: Page Up and Page Down, L2 and R2) zoom, the foot naming the Scroll Wheel on a keyboard and mouse and L2 R2 on a controller; a drag moves the sheet; `map_whole` (R, Triangle) shows it all again; `map_clear` (X, L3) lifts every pin; the map key
 closes it. **Pins are set in marker mode** (`feature`: F, Square; `MapTab.set_marking()`): the pointer becomes a ring (`interface/marks/ring.svg`), the right stick moves it on a controller, and Confirm (E, Cross) or a click that does not drag sets a pin where it stands or lifts the one under it (`WorldMap.mark_at()`); back leaves marker mode before it leaves the page |
@@ -3800,11 +3824,11 @@ characters/  entity.gd/.tscn  entity_state.gd  entity_view.gd  avatar.gd/.tscn  
                           rings') (.tres)
                           identity/  <id>.tres (every Identity Passive)
                           kinds/     <kind>_passive.gd (Passives with a rule of their own)
-items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring.gd  item.gd
-             inventory.gd
+items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring.gd  weapon.gd
+             item.gd  inventory.gd
              library/     life/power/essence _potion, strength_elixir, rebirth_tonic, grenade,
                           moon_shard, sealed_letter, ring_of_might, ring_of_vigor,
-                          hourglass_ring (.tres)
+                          hourglass_ring, iron_sword (.tres)
 world/       exploration_area.gd  overworld.gd/.tscn  battle_site.gd  night.tscn  game_environment.gd
              camera_framing.gd  framing.tres (every exploration camera's framing)
              world_camera.gd  walker.gd/.tscn

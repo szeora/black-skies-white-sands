@@ -5,6 +5,7 @@ extends Node
 # =================================================================================================
 
 const START: String = "res://core/library/start.tres"
+const START_WEAPON: String = "res://items/library/iron_sword.tres"
 const RACES: Array[String] = ["human", "faerie", "daemon", "leshy", "dragon", "colossus",
 		"revenant", "wyrm", "triton", "celestial"]
 const DREAMER: String = "res://characters/races/dreamer.tres"
@@ -24,11 +25,12 @@ var _last_autosave: int = -1
 # METHODS
 # =================================================================================================
 
-# Takes a run as the live one, its party no larger than a party is, and clears any battle in
-# flight.
+# Takes a run as the live one, its party no larger than a party is and its equipment the
+# leader's alone, and clears any battle in flight.
 func start_run(run: SaveData) -> void:
 	save_data = run
 	save_data.trim_party()
+	save_data.strip_companions()
 	battle_request = null
 	result = null
 	pass
@@ -74,6 +76,8 @@ func new_run() -> SaveData:
 		joined.in_party = roll.size() < SaveData.PARTY_SIZE
 		roll.append(joined)
 	made.roster = roll
+	if not roll.is_empty():
+		roll[0].weapon = Item.of(load(START_WEAPON) as Article)
 	return made
 
 # -------------------------------------------------------------------------------------------------

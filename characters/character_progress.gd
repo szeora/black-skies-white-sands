@@ -26,6 +26,9 @@ static func pack(one: Character) -> Dictionary:
 	var worn: Array = []
 	for ring: Item in one.rings:
 		worn.append(ring.packed())
+	var held: Variant = null
+	if one.weapon != null:
+		held = one.weapon.packed()
 	var packed: Dictionary = {
 		"id": String(one.id),
 		"party": one.in_party,
@@ -34,6 +37,7 @@ static func pack(one: Character) -> Dictionary:
 		"scars": marks,
 		"taken": nodes,
 		"rings": worn,
+		"weapon": held,
 	}
 	if one.immortal():
 		var start: Attributes = one.base if one.base != null else Attributes.new()
@@ -81,6 +85,7 @@ static func unpack(raw: Dictionary) -> Character:
 		if item != null and worn.size() < Character.RING_SLOTS:
 			worn.append(item)
 	made.rings = worn
+	made.weapon = Item.unpacked(raw.get("weapon", null))
 	var marks: Array[Scar] = []
 	for entry: Variant in raw.get("scars", []):
 		var mark: Dictionary = entry as Dictionary

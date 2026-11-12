@@ -121,8 +121,11 @@ func _check_save() -> void:
 	sharona.essence_lost = 2
 	sharona.take_scar(Scar.taken("Dexterity scar", Attributes.Kind.DEXTERITY))
 	run.inventory.add(RING)
-	run.wear_ring(sharona, run.inventory.fitting(Article.Slot.RING)[0])
-	sharona.rings[0].tier = 3
+	var chief: Character = run.leader()
+	var band_before: int = chief.rings.size()
+	run.wear_ring(chief, run.inventory.fitting(Article.Slot.RING)[0])
+	chief.rings.back().tier = 3
+	chief.weapon = Item.of(load(GameState.START_WEAPON) as Article)
 	var mitros: Character = run.member(&"mitros")
 	mitros.level_up()
 	mitros.take_node(&"convergence/inner_1")
@@ -146,9 +149,10 @@ func _check_save() -> void:
 			and back.leader().gender == Character.Gender.MALE,
 			"the Dreamer is stored in full, their spread too")
 	_expect(back.member(&"sharona").level == 1 and back.member(&"sharona").taken.size() == 1
-			and back.member(&"sharona").rings.size() == 1
-			and back.member(&"sharona").rings[0].tier == 3,
-			"a level, a node of the web and a ring's tier come back")
+			and back.leader().rings.size() == band_before + 1
+			and back.leader().rings.back().tier == 3 and back.leader().weapon != null
+			and back.leader().weapon.article is Weapon,
+			"a level, a node of the web, a ring's tier and the leader's weapon come back")
 	_expect(back.member(&"mitros").taken.is_empty() and back.member(&"mitros").trait_points() == 2,
 			"a Tonic of Rebirth's points come back unspent")
 	_expect(back.leader().star_tint() == chief_star and back.leader().star_shines(),

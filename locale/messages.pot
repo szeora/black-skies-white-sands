@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/pause/tabs/inventory.gd:323
+#: interface/pause/tabs/inventory.gd:329
 msgid "    worn by %s"
 msgstr ""
 
@@ -49,7 +49,7 @@ msgstr ""
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:171
+#: interface/pause/tabs/inventory.gd:174
 msgid "%d in the bag"
 msgstr ""
 
@@ -109,7 +109,7 @@ msgstr ""
 msgid "%s changes shape"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:567
+#: interface/pause/tabs/inventory.gd:582
 msgid "%s drinks the Tonic of Rebirth: every Trait point comes back, to be spent on the web again. Where they start stays as it is."
 msgstr ""
 
@@ -161,7 +161,7 @@ msgstr ""
 msgid "%s spent"
 msgstr ""
 
-#: core/save_data.gd:386
+#: core/save_data.gd:429
 msgid "%s takes a scar: -1 %s"
 msgstr ""
 
@@ -577,7 +577,7 @@ msgstr ""
 msgid "An eerie being born of the souls of the damned."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:522
+#: interface/pause/tabs/inventory.gd:537
 msgid "An empty ring slot"
 msgstr ""
 
@@ -725,7 +725,7 @@ msgstr ""
 msgid "BROKEN"
 msgstr ""
 
-#: core/settings.gd:84 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:578 interface/saves/save_browser.gd:327
+#: core/settings.gd:84 interface/panels/new_game.gd:148 interface/panels/page_frame.gd:76 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:593 interface/saves/save_browser.gd:327
 msgid "Back"
 msgstr ""
 
@@ -997,7 +997,7 @@ msgstr ""
 msgid "Camera Sensitivity"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:485 interface/widgets/confirm_box.tscn:75
+#: interface/pause/tabs/inventory.gd:500 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
 msgstr ""
 
@@ -1065,7 +1065,7 @@ msgstr ""
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:372
+#: interface/pause/tabs/inventory.gd:378
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -1457,11 +1457,11 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:457
+#: interface/pause/tabs/inventory.gd:472
 msgid "Drink"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:572
+#: interface/pause/tabs/inventory.gd:587
 msgid "Drink the Tonic"
 msgstr ""
 
@@ -2021,7 +2021,7 @@ msgstr ""
 msgid "Heavy Hand"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:393
+#: interface/pause/tabs/inventory.gd:399
 msgid "Held"
 msgstr ""
 
@@ -2179,6 +2179,10 @@ msgstr ""
 
 #: interface/settings/access.tscn:115
 msgid "Invert Camera Up and Down"
+msgstr ""
+
+#: items/library/iron_sword.tres:8
+msgid "Iron Sword"
 msgstr ""
 
 #: interface/saves/save_browser.gd:384
@@ -2693,7 +2697,7 @@ msgstr ""
 msgid "Nothing here yet"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:297
+#: interface/pause/tabs/inventory.gd:303
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -2709,7 +2713,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:454
+#: interface/pause/tabs/inventory.gd:469
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -3013,6 +3017,10 @@ msgstr ""
 msgid "Placeholder lore. A plain iron band, heavier than it looks. Its last owner swore it made every blow land harder; its owner before that swore the same, right up until the end."
 msgstr ""
 
+#: items/library/iron_sword.tres:10
+msgid "Placeholder lore. A plain one-handed sword, the kind a tower's armoury keeps by the dozen."
+msgstr ""
+
 #: items/library/elk_signet.tres:10
 msgid "Placeholder lore. A seal ring of the old forest houses, its elk worn almost smooth. Idris keeps it as a promise to people who may no longer remember him, and it seems to keep him standing in return."
 msgstr ""
@@ -3091,6 +3099,10 @@ msgstr ""
 
 #: items/library/hourglass_ring.tres:9
 msgid "Placeholder ring: keeps 1 unspent Power into the next turn for each tier."
+msgstr ""
+
+#: items/library/iron_sword.tres:9
+msgid "Placeholder sword: the Base Attack is a sword's while it is wielded."
 msgstr ""
 
 #: characters/nightmares/golem.tres:25
@@ -3185,7 +3197,11 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:493
+#: interface/pause/tabs/inventory.gd:461
+msgid "Put Away"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:508
 msgid "Put On %s"
 msgstr ""
 
@@ -3925,7 +3941,7 @@ msgstr ""
 msgid "Take Level %d"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:488
+#: interface/pause/tabs/inventory.gd:503
 msgid "Take Off %s"
 msgstr ""
 
@@ -4041,7 +4057,7 @@ msgstr ""
 msgid "The Roster"
 msgstr ""
 
-#: core/game_state.gd:12 interface/panels/tower.tscn:9
+#: core/game_state.gd:13 interface/panels/tower.tscn:9
 msgid "The Tower"
 msgstr ""
 
@@ -4237,7 +4253,7 @@ msgstr ""
 msgid "Thunderhead"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:391
+#: interface/pause/tabs/inventory.gd:397
 msgid "Tier"
 msgstr ""
 
@@ -4413,7 +4429,7 @@ msgstr ""
 msgid "Upscaling"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:413
+#: interface/pause/tabs/inventory.gd:419
 msgid "Usable in a Fight"
 msgstr ""
 
@@ -4421,7 +4437,7 @@ msgstr ""
 msgid "Use an Item"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:461
+#: interface/pause/tabs/inventory.gd:476
 msgid "Use on %s"
 msgstr ""
 
@@ -4625,6 +4641,10 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:461
+msgid "Wield"
+msgstr ""
+
 #: characters/nightmares/wisp.tres:22
 msgid "Wisp"
 msgstr ""
@@ -4645,11 +4665,11 @@ msgstr ""
 msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:416 interface/pause/tabs/inventory.gd:476
+#: interface/pause/tabs/inventory.gd:422 interface/pause/tabs/inventory.gd:491
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:395
+#: interface/pause/tabs/inventory.gd:401
 msgid "Worth"
 msgstr ""
 
