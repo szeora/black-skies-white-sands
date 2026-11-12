@@ -2,19 +2,22 @@ class_name WorldHud
 extends CanvasLayer
 
 # What stands over the world while the party walks it, and nothing that can wait for the pause
-# overlay (the Sora and the party are there, Roberto, October 2026): the prompt (the interact key
-# on its pill beside what it does, over a hairline that draws itself whenever the offer changes), a
-# line of news across the top over a rule as wide as it (Headline), and the notices of what was
-# just taken, one an article, down the left under a small word and a rule of their own, and the
-# party down the top left, the leader's row first and larger (PartyRow), on a soft shade laid in
-# that corner as the pause overlay's sides are shaded, so the rows read on sand and sky with no
-# outline of their own (Roberto, November 2026, who found the vitals beside the leader's body
-# ugly). At the bottom left stand the four spells the leader has ready (SpellBar), the notices over
-# them; over each foe that fights its bar (FoeBars), and at the foot of the screen's middle a
-# boss's, its name over it (BossBar; Roberto, November 2026). The party, the spells and the Sora
-# are up only while they are needed: in a fight, or for a while after one of them changes. Nothing
-# of it stands in a box: its words are outlined, and its lines are white over the dark and black
-# over the light (`Hairline.over_world`), so they read on the white sand.
+# overlay: the prompt (the interact key on its pill beside what it does, over a hairline that
+# draws itself whenever the offer changes), a line of news across the top over a rule as wide
+# as it (Headline), the notices of what was just taken, one an article, down the left under a
+# small word and a rule of their own, and the party down the top left, the leader's row first
+# and larger (PartyRow). At the bottom left stand the four spells the leader has ready
+# (SpellBar), the notices over them, and at the bottom right the Sora; over each foe that
+# fights its bar (FoeBars), and at the foot of the screen's middle a boss's, its name over it
+# (BossBar; Roberto, November 2026). The party, the spells and the Sora are up only while
+# they are needed: in a fight, or for a while after one of them changes.
+#
+# Nothing of it stands in a box or on a shade laid over the world (Roberto, November 2026,
+# who found the corners' gradients weird): every mark carries its own contrast, as the
+# accessibility guidelines for games ask of text over a moving picture. Every word is light
+# with a dark outline (the skin's World styles), every bar and slot sits on a dark well a
+# little larger than what fills it, and every line is white over the dark and black over the
+# light (`Hairline.over_world`).
 
 # =================================================================================================
 # ELEMENTS
@@ -38,9 +41,7 @@ const FADE: float = 0.5
 @onready var taken_rule: Hairline = %Rule
 @onready var notices: VBoxContainer = %Notices
 @onready var party: VBoxContainer = %Party
-@onready var party_shade: TextureRect = %PartyShade
 @onready var sora: SoraCounter = %Sora
-@onready var sora_shade: TextureRect = %SoraShade
 @onready var lock_mark: LockMark = %LockMark
 @onready var spells: SpellBar = %Spells
 @onready var foe_bars: FoeBars = %FoeBars
@@ -181,9 +182,7 @@ func step_aside(open: bool) -> void:
 	cue.visible = not open and not _cue_text.is_empty()
 	_news.visible = not open
 	party.visible = not open
-	party_shade.visible = not open
 	sora.visible = not open
-	sora_shade.visible = not open
 	spells.visible = not open
 	foe_bars.visible = not open
 	boss_bar.modulate.a = 0.0 if open else 1.0
@@ -207,7 +206,7 @@ func _process(delta: float) -> void:
 	var needed: bool = Settings.hud_always or _fighting or _awake > 0.0 or sora.counting() \
 			or spells.resting()
 	_shown = move_toward(_shown, 1.0 if needed else 0.0, delta / FADE)
-	for part: CanvasItem in [party, party_shade, spells, sora, sora_shade]:
+	for part: CanvasItem in [party, spells, sora]:
 		part.modulate.a = _shown
 	pass
 

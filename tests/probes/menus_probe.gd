@@ -329,6 +329,7 @@ func _check_pages() -> void:
 	await _check_quit_and_map()
 	await _check_beacons(world, run)
 	await _check_panels()
+	_check_flat_scenes()
 	PauseMenu.open_page(&"party")
 	await _frames(1)
 	PauseMenu.close()
@@ -1556,6 +1557,35 @@ func _find_vista(node: Node) -> GameEnvironment:
 		if found != null:
 			return found
 	return null
+
+# That no scene of the interface draws a gradient or a rectangle of a colour of its own
+# (Roberto, November 2026, who refused both): a surface is a panel of the skin, and a
+# rectangle that paints with a shader is the only one a scene may hold.
+func _check_flat_scenes() -> void:
+	var found: PackedStringArray = []
+	var scenes: PackedStringArray = _scenes_under("res://interface")
+	for path: String in scenes:
+		var text: String = FileAccess.get_file_as_string(path)
+		if text.contains("type=\"Gradient\"") or text.contains("GradientTexture"):
+			found.append("%s: a gradient" % path.get_file())
+		for block: String in text.split("\n[node "):
+			if block.contains("type=\"ColorRect\"") and block.contains("\ncolor = ") \
+					and not block.contains("\nmaterial = "):
+				found.append("%s: %s" % [path.get_file(), block.get_slice("\"", 1)])
+	_expect(scenes.size() > 20 and found.is_empty(),
+			"no scene of the interface draws a gradient or a rectangle of a colour of its "
+			+ "own: %s in %d scenes" % [found, scenes.size()])
+	pass
+
+# Every scene file under a folder, the folders under it searched too.
+func _scenes_under(folder: String) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for file: String in DirAccess.get_files_at(folder):
+		if file.ends_with(".tscn"):
+			found.append(folder.path_join(file))
+	for inner: String in DirAccess.get_directories_at(folder):
+		found.append_array(_scenes_under(folder.path_join(inner)))
+	return found
 
 # That every page stands on panels laid to the one plan (Layout): the left panel always in its
 # place, every pane shown inside the screen's margins and over the foot where the keys are

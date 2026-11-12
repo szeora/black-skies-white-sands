@@ -71,8 +71,9 @@ const TREE_LINE: float = 0.3
 const TREE_OPEN: float = 0.75
 const SECTION_OVER: int = 24
 const PICKED_LINE: int = 3
-const WORLD_OUTLINE: float = 0.7
+const WORLD_OUTLINE: float = 0.9
 const WORD_GLOW: float = 0.7
+const DIM_ALPHA: float = 0.35
 const CHARGE_RISING: float = 0.45
 const SPELL_WELL: float = 0.7
 const SPELL_COVER: float = 0.8
@@ -261,6 +262,12 @@ static func _bands(made: Theme, kit: Kit) -> void:
 	_label_kind(made, &"WorldNumeral", kit.figures, NUMERAL_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldNumeral", 8)
 	made.set_color(&"font_outline_color", &"WorldNumeral", Color(Palette.SKY, WORLD_OUTLINE))
+	_label_kind(made, &"WorldCount", kit.figures, HEADING_SIZE, Palette.MOON)
+	made.set_constant(&"outline_size", &"WorldCount", 6)
+	made.set_color(&"font_outline_color", &"WorldCount", Color(Palette.SKY, WORLD_OUTLINE))
+	_label_kind(made, &"WorldTally", kit.figures, LABEL_SIZE, Palette.MOON)
+	made.set_constant(&"outline_size", &"WorldTally", 5)
+	made.set_color(&"font_outline_color", &"WorldTally", Color(Palette.SKY, WORLD_OUTLINE))
 	_label_kind(made, &"WorldKicker", kit.kicker, LABEL_SIZE, Palette.MOON)
 	made.set_constant(&"outline_size", &"WorldKicker", 6)
 	made.set_color(&"font_outline_color", &"WorldKicker", Color(Palette.SKY, WORLD_OUTLINE))
@@ -422,6 +429,7 @@ static func _panels(made: Theme, kit: Kit) -> void:
 	_slab(bust, kit.ledge)
 	_panel_kind(made, &"Bust", bust)
 	_panel_kind(made, &"Veil", _box(Color(Palette.NIGHT, VEIL_ALPHA), 0.0, 0.0))
+	_panel_kind(made, &"Dim", _box(Color(Palette.INK, DIM_ALPHA), 0.0, 0.0))
 	_panel_kind(made, &"Clear", _box(Color.TRANSPARENT, 0.0, 2.0))
 	made.set_stylebox(&"panel", &"TooltipPanel", _plate(kit, "plate", 12.0, 8.0, false))
 	made.set_font(&"font", &"TooltipLabel", kit.read)

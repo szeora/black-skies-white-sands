@@ -7,7 +7,8 @@ extends Control
 # that width, the cuts between them `GAP` wide, the first beginning at its left edge and the
 # last ending at its right. A whole charge is filled; the one refilling fills from the left in
 # a fainter tone, so what can be spent now is told from what is on its way; the rest are the
-# well. Its inks are the theme's (`SkinMaker._drawings()`), never its own.
+# well, which is a little larger than what fills it, so that the bar reads over the world
+# with nothing laid behind it. Its inks are the theme's (`SkinMaker._drawings()`), never its own.
 
 # =================================================================================================
 # ELEMENTS
@@ -15,6 +16,7 @@ extends Control
 
 const KIND: StringName = &"ChargeBar"
 const GAP: float = 3.0
+const RIM: float = 2.0
 const LEAST_GAP: float = 1.0
 const CROWDED: float = 6.0
 
@@ -67,8 +69,8 @@ func _notification(what: int) -> void:
 		queue_redraw()
 	pass
 
-# Draws every segment: its well, and over it the fill of a whole charge or the share of the
-# one refilling.
+# Draws every segment: its well, and inside it the fill of a whole charge or the share of
+# the one refilling.
 func _draw() -> void:
 	var well: Color = get_theme_color(&"well", KIND)
 	var fill: Color = get_theme_color(&"fill", KIND)
@@ -77,12 +79,14 @@ func _draw() -> void:
 	for index: int in total:
 		var place: Rect2 = segment(index)
 		draw_rect(place, well)
+		var room: Rect2 = place.grow(-RIM) if place.size.x > RIM * 3.0 and place.size.y \
+				> RIM * 2.0 else place
 		if index < whole:
-			draw_rect(place, fill)
+			draw_rect(room, fill)
 		elif index == whole:
 			var share: float = level - float(whole)
 			if share > 0.0:
-				draw_rect(Rect2(place.position, Vector2(place.size.x * share, place.size.y)),
+				draw_rect(Rect2(room.position, Vector2(room.size.x * share, room.size.y)),
 						rising)
 	pass
 

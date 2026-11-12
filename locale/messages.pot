@@ -2357,7 +2357,7 @@ msgstr ""
 msgid "Take Off %s"
 msgstr ""
 
-#: interface/world/hud.tscn:209
+#: interface/world/hud.tscn:169
 msgid "Taken"
 msgstr ""
 
@@ -2825,7 +2825,7 @@ msgstr ""
 msgid "closes"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:174
+#: interface/dialogue/conversation.gd:175
 msgid "continues"
 msgstr ""
 
@@ -2841,7 +2841,7 @@ msgstr ""
 msgid "hides the list"
 msgstr ""
 
-#: interface/dialogue/conversation.gd:175
+#: interface/dialogue/conversation.gd:176
 msgid "leaves"
 msgstr ""
 

@@ -7,9 +7,9 @@ extends HBoxContainer
 # under its bar carries their Energy (the walker's stamina) as a bar cut into its charges,
 # together exactly as wide as the Life bar over it, the one refilling filling (ChargeBar;
 # Roberto, November 2026). A
-# companion's shows nothing but who they are and their Life. The rows stand on a soft shade
-# laid in the corner, as the pause overlay's sides do, and carry no outline or box of their
-# own.
+# companion's shows nothing but who they are and their Life. A row stands on nothing: its
+# name is outlined and its bars sit on dark wells of their own, so it reads over sand and sky
+# alike (the shade once laid in its corner is gone: Roberto, November 2026).
 
 # =================================================================================================
 # ELEMENTS
@@ -17,10 +17,10 @@ extends HBoxContainer
 
 const ENERGY: String = "Energy"
 const FACE: float = 44.0
-const BAR: Vector2 = Vector2(144.0, 8.0)
+const BAR: Vector2 = Vector2(144.0, 10.0)
 const LEADER_FACE: float = 72.0
-const LEADER_BAR: Vector2 = Vector2(224.0, 12.0)
-const ENERGY_HIGH: float = 8.0
+const LEADER_BAR: Vector2 = Vector2(224.0, 14.0)
+const ENERGY_HIGH: float = 10.0
 const GAP: int = 10
 const LINE_GAP: int = 4
 
@@ -60,7 +60,7 @@ static func of(one: Character, charges: Stamina = null) -> PartyRow:
 	lines.add_theme_constant_override(&"separation", LINE_GAP)
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var called: Label = Widgets.text_in(made.tr(one.display_name),
-			&"Strong" if leading else &"Label")
+			&"WorldLine" if leading else &"WorldNote")
 	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	lines.add_child(called)
 	made.life = LifeBar.new()

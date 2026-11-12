@@ -1033,13 +1033,16 @@ func _check_moves(world: Overworld) -> void:
 	var run: SaveData = GameState.save_data
 	var rows: Array[Node] = world.hud.party.get_children()
 	var first: PartyRow = rows[0] as PartyRow if not rows.is_empty() else null
+	var shades: int = 0
+	for node: Node in world.hud.find_children("*", "TextureRect", true, false):
+		shades += 1 if (node as TextureRect).texture is GradientTexture2D else 0
 	_expect(rows.size() == run.party().size() and first != null
 			and first.member == run.leader() and first.stamina == hero.stamina
-			and first.is_visible_in_tree() and world.hud.party_shade.is_visible_in_tree()
+			and first.is_visible_in_tree() and shades == 0
 			and first.get_global_rect().position.x < 80.0
 			and first.get_global_rect().position.y < 80.0,
-			"the party stands down the top left on its shade, the leader's row first: %d rows"
-			% rows.size())
+			"the party stands down the top left, the leader's row first, on no shade laid "
+			+ "over the world: %d rows" % rows.size())
 	_expect(hero.stamina.charges == run.leader().vitals().energy
 			and trail[0].stamina.charges == trail[0].record.vitals().energy,
 			"everyone has as many charges of Energy as their Guard was: the leader %d"
