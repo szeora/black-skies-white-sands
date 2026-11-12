@@ -94,6 +94,7 @@ func watch_run(run: SaveData) -> void:
 # cooldowns; nothing for a leader with no book.
 func watch_spells(book: SpellBook) -> void:
 	spells.watch(book)
+	spells.visible = spells.visible and not PauseMenu.active
 	pass
 
 # Marks what the leader is locked on, a point in the world, or takes the mark away with none.

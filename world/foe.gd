@@ -9,8 +9,8 @@ extends CharacterBody3D
 # (Strike), backs off when it is hurt (Retreat) and reels when it is struck (Stagger). What it
 # chooses with is its temper (FoeTemper): the blows it has and how it likes to fight. Struck,
 # it flashes, loses Life and reels, its wind-up cut short unless the blow is weaker than its
-# poise or its own blow is a heavy one; at no Life it falls where it stands and is gone a
-# moment later.
+# poise or its own blow is a heavy one; at no Life it falls where it stands, lies a
+# moment and goes in mist (`Avatar.vanish()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -25,6 +25,7 @@ const GROUP: StringName = &"foes"
 const KNOCK: float = 6.0
 const FALL_TIME: float = 0.75
 const STAY: float = 2.0
+const LIE: float = 0.25
 const SETTLE_TIME: float = 0.5
 const SIGHT: float = 16.0
 const APART: float = 1.5
@@ -227,7 +228,7 @@ func show_strike(warning: Color) -> void:
 # A blow landed: the foe loses its damage in Life, flashes and sounds it; it reels back from it,
 # unless it was winding up a heavy blow of its own or the blow is weaker than its poise (a blow
 # that breaks cuts any wind-up short); and at no Life it falls where it stands, out of its band, to
-# lie a moment and be gone.
+# lie a moment and go in mist.
 func take_hit(hit: HitBox) -> void:
 	if down:
 		return
@@ -252,7 +253,9 @@ func take_hit(hit: HitBox) -> void:
 	collision_layer = 0
 	collision_mask = 0
 	var leaving: Tween = create_tween()
-	leaving.tween_interval(STAY)
+	leaving.tween_interval(FALL_TIME + LIE)
+	leaving.tween_callback(body.vanish.bind(STAY - FALL_TIME - LIE))
+	leaving.tween_interval(STAY - FALL_TIME - LIE)
 	leaving.tween_callback(queue_free)
 	fell.emit(self)
 	pass

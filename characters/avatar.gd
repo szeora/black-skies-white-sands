@@ -33,6 +33,8 @@ const FLASH_GLOW: float = 2.0
 const SADDLE_ASIDE: float = 1.4
 const RIM: ShaderMaterial = preload("res://characters/rim.tres")
 const WET: ShaderMaterial = preload("res://characters/wet.tres")
+const MIST: PackedScene = preload("res://world/effects/mist_puff.tscn")
+const MIST_HEIGHT: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -605,6 +607,19 @@ func set_wet(line: float, amount: float) -> void:
 	if _wet != null:
 		_wet.set_shader_parameter(&"wet_top", global_position.y + line)
 		_wet.set_shader_parameter(&"wet_amount", amount)
+	pass
+
+# Goes to mist (Roberto, November 2026: a fallen foe, and whoever leaves for the Tower): the
+# body fades away over a time while a puff of painted smoke rises from where it stands, in
+# its colour (MistPuff, a placeholder). The puff is the world's, so it outlasts the body.
+func vanish(time: float) -> void:
+	var puff: MistPuff = MIST.instantiate() as MistPuff
+	var room: Node = get_tree().current_scene if get_tree().current_scene != null \
+			else get_tree().root
+	room.add_child(puff)
+	puff.rise(global_position + Vector3.UP * MIST_HEIGHT * scale.y, scale.y, tint, time)
+	var going: Tween = create_tween()
+	going.tween_method(set_alpha, _faded, 0.0, time)
 	pass
 
 # How faded the body currently is, 1.0 being solid.

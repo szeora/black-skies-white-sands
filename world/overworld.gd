@@ -467,7 +467,8 @@ func _on_step_opened(open: int) -> void:
 
 # Every foe of a pack fell to the party's blows: the fight is won. The pack's own Sora and
 # what its foes carried come into the run and the pack is recorded as cleared
-# (`SaveData.reward()`), a notice for each thing taken; whoever lay fallen gets up.
+# (`SaveData.reward()`), a notice for each thing taken; whoever lay fallen gets up. The pack
+# itself stays until its last foe has gone in mist.
 func _on_pack_fallen(group: EnemyGroup) -> void:
 	_groups.erase(group)
 	var loot: Array[Item] = []
@@ -479,7 +480,9 @@ func _on_pack_fallen(group: EnemyGroup) -> void:
 		hud.notice_item(spoil.article, spoil.count)
 	if group.encounter.opens_step:
 		save_data.open_step(StringName("band/%s" % group.key))
-	group.queue_free()
+	var leaving: Tween = group.create_tween()
+	leaving.tween_interval(Foe.STAY)
+	leaving.tween_callback(group.queue_free)
 	_after_fight()
 	pass
 

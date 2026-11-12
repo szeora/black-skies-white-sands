@@ -34,6 +34,7 @@ func _ready() -> void:
 	await _check_bodies()
 	await _check_choices()
 	await _check_senses()
+	await _check_mist()
 	print("FOES done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 	pass
@@ -164,6 +165,38 @@ func _check_senses() -> void:
 	pass
 
 # -------------------------------------------------------------------------------------------------
+
+# A foe that falls topples, lies a moment and goes in mist: its body fades away while a puff
+# rises where it lay, and then it is gone, the puff a moment after.
+func _check_mist() -> void:
+	var band: EnemyGroup = _band(Vector3(0.0, 0.0, 20.0), 1)
+	band.hold(true)
+	await _frames(20)
+	var foe: Foe = band.foes[0]
+	var body: Avatar = foe.body
+	var hit: HitBox = HitBox.new()
+	hit.damage = 9999
+	hit.wielder = _hero
+	foe.take_hit(hit)
+	hit.free()
+	await _frames(roundi((Foe.FALL_TIME + Foe.LIE) * 60.0) - 4)
+	var lying: bool = foe.down and body.faded() == 1.0 \
+			and get_tree().get_nodes_in_group(MistPuff.GROUP).is_empty()
+	await _frames(roundi((Foe.STAY - Foe.FALL_TIME - Foe.LIE) * 30.0) + 4)
+	var puffs: Array[Node] = get_tree().get_nodes_in_group(MistPuff.GROUP)
+	var puff: MistPuff = puffs[0] as MistPuff if puffs.size() == 1 else null
+	var fading: float = body.faded() if is_instance_valid(body) else -1.0
+	var near: bool = puff != null and Walker.flat(puff.global_position
+			- foe.global_position).length() < 0.5 and puff.share() > 0.2 and puff.share() < 0.8
+	_expect(lying and fading > 0.1 and fading < 0.9 and near,
+			"a foe that falls lies a moment, then goes in mist: its body %.2f faded, a puff "
+			% fading + "rising where it lay")
+	await _frames(roundi((Foe.STAY - Foe.FALL_TIME - Foe.LIE) * 30.0) + 12)
+	_expect(not is_instance_valid(foe) and get_tree().get_nodes_in_group(MistPuff.GROUP)
+			.is_empty(), "and then it is gone, and the mist with it")
+	band.queue_free()
+	await _frames(4)
+	pass
 
 # Stands a band of so many of one Nightmare at a place, fought with blows, watching the leader.
 func _band(at: Vector3, many: int) -> EnemyGroup:

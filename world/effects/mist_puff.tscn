@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/effects/mist_puff.gd" id="1_puff"]
+[ext_resource type="Shader" path="res://world/effects/mist_puff.gdshader" id="2_paint"]
+
+[sub_resource type="ShaderMaterial" id="Paint_wisp"]
+render_priority = 1
+shader = ExtResource("2_paint")
+
+[sub_resource type="QuadMesh" id="Mesh_wisp"]
+material = SubResource("Paint_wisp")
+
+[node name="MistPuff" type="Node3D"]
+script = ExtResource("1_puff")
+
+[node name="Wisp1" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_wisp")
+
+[node name="Wisp2" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_wisp")
+
+[node name="Wisp3" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("Mesh_wisp")

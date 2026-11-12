@@ -1577,7 +1577,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:612
+#: world/overworld.gd:615
 msgid "Nothing happens."
 msgstr ""
 
@@ -2489,7 +2489,7 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: world/overworld.gd:498
+#: world/overworld.gd:501
 msgid "The party falls."
 msgstr ""
 
