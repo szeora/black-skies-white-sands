@@ -11,4 +11,4 @@ lore = "Placeholder lore. A plain one-handed sword, the kind a tower's armoury k
 value = 32
 model = ExtResource("2")
 size = 0.6
-turn = Vector3(90, 0, 0)
+turn = Vector3(0, 0, -90)
