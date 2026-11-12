@@ -44,8 +44,11 @@ func enter() -> void:
 	pass
 
 # Rises toward its lift and goes where it is steered, a little faster than a walk, paying for
-# every moment of it; until jump is let go or the Energy runs out.
+# every moment of it; until jump is let go, the Energy runs out, or it comes down on the
+# ground.
 func physics(delta: float) -> State:
+	if not walker.airborne:
+		return standing()
 	if not input.held_jump or not walker.stamina.spend(drain * delta):
 		return slow_fall if _open(slow_fall) and input.held_jump else fall
 	var goal: Vector3 = walker.paced(input.want) * pace

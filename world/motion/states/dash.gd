@@ -83,7 +83,7 @@ func enter() -> void:
 	walker.show_clip(clip)
 	walker.play_move_sound(&"dash")
 	if strikes != null:
-		walker.hit_box.open(strikes.damage, strikes.box, walker, true)
+		walker.hit_box.open(strikes.damage, strikes.box, walker, true, false, self)
 	pass
 
 # Whatever ends the dash, the walker runs on a moment, and may drop into a slide for a moment;
@@ -92,7 +92,7 @@ func exit() -> void:
 	walker.run_for(run_after)
 	walker.slide_window = slide_after
 	if strikes != null:
-		walker.hit_box.close()
+		walker.hit_box.close(self)
 	pass
 
 # Carries the walker along its way at the dash's speed for as long as the burst lasts, then

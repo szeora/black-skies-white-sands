@@ -27,6 +27,12 @@ func can_begin() -> bool:
 			and Walker.flat(walker.velocity).length() >= least \
 			and walker.stamina.affords(drain * 0.25)
 
+# Whether the walker, coming down out of the air, would run on over the water it has come
+# down to: at its surface and no longer rising, still at a run, with Energy to pay for it.
+func can_land() -> bool:
+	return walker.velocity.y <= 0.0 and walker.water.x >= walker.global_position.y \
+			and can_begin()
+
 # Running over water, a walker can still jump off it.
 func react() -> State:
 	return jump if jump != null and input.buffer.consume(MotionInput.JUMP) else null
@@ -61,7 +67,7 @@ func physics(delta: float) -> State:
 	var asked: State = answer()
 	if asked != null:
 		return asked
-	if walker.water.y <= from_depth:
+	if walker.water.y <= from_depth or walker.riding():
 		return standing() if walker.is_on_floor() else fall
 	if input.want.length() < 0.01 or not walker.stamina.spend(drain * delta):
 		return fall

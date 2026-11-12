@@ -107,8 +107,8 @@ func take(event: InputEvent, on: Control) -> bool:
 # OPERATIONS
 # =================================================================================================
 
-# One press or release of a mouse button: the wheel zooms, a press starts a possible drag,
-# and a left release that never dragged is a click.
+# One press or release of a mouse button: the wheel zooms (its release is nothing), a press
+# starts a possible drag, and a left release that never dragged is a click.
 func _on_button(click: InputEventMouseButton, on: Control) -> void:
 	if click.pressed:
 		match click.button_index:
@@ -119,6 +119,9 @@ func _on_button(click: InputEventMouseButton, on: Control) -> void:
 			_:
 				_pressed_at = click.position
 				_dragged = false
+		return
+	if click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN,
+			MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
 		return
 	var plain: bool = click.button_index == MOUSE_BUTTON_LEFT and not _dragged \
 			and _pressed_at != Vector2.INF

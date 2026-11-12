@@ -353,7 +353,7 @@ func _lay_bridge(index: int) -> void:
 	if left == null or right == null or bridges[index] == null:
 		return
 	var angle: float = deg_to_rad(WEDGE_DEGREES * (float(index) + 0.5))
-	var made: SkillNode = _add(StringName("bridge/%s" % bridges[index].key),
+	var made: SkillNode = _add(StringName("bridge/%s" % left.key),
 			SkillNode.Kind.BRIDGE, left, SkillTree.polar(angle, BRIDGE_RADIUS))
 	made.skill = bridges[index]
 	_link(made.key, StringName("%s/mid_r15" % left.key))

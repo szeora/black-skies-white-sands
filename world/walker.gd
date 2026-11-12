@@ -241,6 +241,7 @@ func move(want: Vector3, grip: float, delta: float) -> void:
 	grade = grade_along(Walker.flat(velocity) if Walker.flat(velocity).length() > STIR
 			else input.want)
 	if not swimming and not down and water.y > SWIM_FROM and _swim != null \
+			and water.x - global_position.y > SWIM_FROM \
 			and not (legs() != null and legs().over_water()):
 		machine.change_state(_swim, true)
 	actions.physics(delta)
@@ -287,7 +288,8 @@ func slide() -> bool:
 
 # How long the slide under way has lasted.
 func slide_age() -> float:
-	return _slide.age if sliding and _slide != null else 0.0
+	var slid: MotionSlide = legs() as MotionSlide
+	return slid.age if sliding and slid != null else 0.0
 
 # Makes the walker run on for a time, as it does out of a dash or a slide.
 func run_for(time: float) -> void:
@@ -439,8 +441,9 @@ func on_stairs() -> bool:
 
 # Ends a slide, getting up again.
 func stop_sliding() -> void:
-	if sliding and _slide != null:
-		machine.change_state(_slide.standing(), true)
+	var slid: MotionSlide = legs() as MotionSlide
+	if sliding and slid != null:
+		machine.change_state(slid.standing(), true)
 	pass
 
 # A wanted pace as the ground and what the walker is doing let it be walked: the deeper the
@@ -698,7 +701,9 @@ func _hush_slide() -> void:
 	if not sliding or airborne:
 		_hiss.stop()
 		return
-	_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(_slide.speed / _slide.most, 0.0, 1.0))
+	var slid: MotionSlide = legs() as MotionSlide
+	if slid != null:
+		_hiss.volume_db = lerpf(HISS_QUIET, 0.0, clampf(slid.speed / slid.most, 0.0, 1.0))
 	pass
 
 # A 3D voice on the walker for its steps and moves, made the first time one is needed.

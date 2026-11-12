@@ -46,7 +46,8 @@ static func pack(one: Character) -> Dictionary:
 
 # A Character rebuilt from a save's progress: from their template, or, for the Dreamer, from the
 # Dreamer's template and what New Game chose; null when their template is gone. Nodes of the tree
-# it no longer has are dropped, and so their points come back.
+# it no longer has are dropped, and the level follows what is left (nothing is given back for
+# them: a journey from before the tree was rebuilt never paid Sora for its nodes).
 static func unpack(raw: Dictionary) -> Character:
 	var id: StringName = StringName(str(raw.get("id", "")))
 	var made: Character = null

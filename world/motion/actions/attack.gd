@@ -64,7 +64,7 @@ func take_up(fresh: bool) -> bool:
 	if legs == null or not legs.armed or steps.is_empty():
 		return false
 	var keeps: bool = walker.sword.keeps_chain and legs is MotionDash \
-			and walker.combo_step > 0
+			and not walker.airborne and walker.combo_step > 0
 	_from_dash = false
 	_charged = false
 	if fresh and legs.opener != null and not keeps:
@@ -119,7 +119,7 @@ func enter() -> void:
 # Closes the hit box whatever cut the swing short, gives the legs their pace back and lets
 # the upper body go.
 func exit() -> void:
-	walker.hit_box.close()
+	walker.hit_box.close(self)
 	walker.pace_share = 1.0
 	walker.stop_action()
 	pass
@@ -147,26 +147,28 @@ func physics(delta: float) -> State:
 	_held = _held and input.held_attack
 	if not _opened and _clock >= move.active_from:
 		_opened = true
-		walker.hit_box.open(_blow(), _box(), walker, _last and walker.sword.breaks_on_last)
+		walker.hit_box.open(_blow(), _box(), walker, _last and walker.sword.breaks_on_last,
+				false, self)
 		_loose_spells()
 	elif _opened and not _closed and _clock >= move.active_until and not held_open:
 		_closed = true
 		_legs_then = legs
-		walker.hit_box.close()
+		walker.hit_box.close(self)
 		if walker.sword.echo_share > 0.0:
 			_echo_left = ECHO_TIME
 			walker.hit_box.open(maxi(roundi(float(_blow()) * walker.sword.echo_share), 1),
-					_box(), walker)
+					_box(), walker, false, false, self)
 	elif _echo_left > 0.0:
 		_echo_left -= delta
 		if _echo_left <= 0.0:
-			walker.hit_box.close()
+			walker.hit_box.close(self)
 	walker.pace_share = 1.0 if _closed else move.pace
 	if _closed:
 		if legs != _legs_then and legs.bursts():
 			return waiting
 		if walker.sword.charged != null and _held and not _charged and not walker.airborne:
 			move = walker.sword.charged
+			_from_dash = false
 			_last = true
 			walker.combo_step = 0
 			_start()
@@ -191,7 +193,7 @@ func _start() -> void:
 	_closed = false
 	_echo_left = 0.0
 	_held = input.held_attack
-	walker.hit_box.close()
+	walker.hit_box.close(self)
 	walker.keep_chain(chain_time)
 	var toward: Vector3 = walker.quarry_way()
 	if toward == Vector3.ZERO:

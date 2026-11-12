@@ -187,8 +187,9 @@ func ground_table() -> State:
 # ahead, no higher than it can reach, it climbs onto it, free; a jump kicks off a wall within
 # reach, free, or else jumps again in the air, once and for its charge; a dash bursts once, for
 # its charge; and, for one who knows how, crouch dives it at the ground for a charge
-# (MotionSlam), and a wall beside it as it goes is run along, once (MotionWallRun). A press it
-# cannot answer waits, and is a jump as it lands.
+# (MotionSlam), a wall beside it as it goes is run along, once (MotionWallRun), and coming
+# down at a run on water it runs on over it (MotionStride). A press it cannot answer waits,
+# and is a jump as it lands.
 func air_table() -> State:
 	if walker.riding():
 		return null
@@ -197,6 +198,8 @@ func air_table() -> State:
 		return slam
 	if _open(wall_run) and wall_run.can_begin():
 		return wall_run
+	if _open(stride) and stride.can_land():
+		return stride
 	if mantle != null and input.held_jump:
 		var top: Vector3 = walker.ledge_ahead()
 		if top.is_finite():

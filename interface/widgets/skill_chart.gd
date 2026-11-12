@@ -190,14 +190,18 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	for pair: Array in [[&"ui_up", Vector2.UP], [&"ui_down", Vector2.DOWN],
 			[&"ui_left", Vector2.LEFT], [&"ui_right", Vector2.RIGHT]]:
-		if event.is_action_pressed(pair[0], true):
+		if not event.is_action(pair[0]):
+			continue
+		var pushed: bool = Settings.fresh_press(event, pair[0]) \
+				if event is InputEventJoypadMotion else event.is_action_pressed(pair[0], true)
+		if pushed:
 			var next: StringName = node_toward(focus_key, pair[1])
 			if not next.is_empty():
 				AudioManager.play_sound(AudioManager.MOVE_SOUND)
 				focus_on(next)
 				bring_in(next)
-			accept_event()
-			return
+		accept_event()
+		return
 	if event.is_action_pressed(&"ui_accept"):
 		asked.emit(focus_key)
 		accept_event()

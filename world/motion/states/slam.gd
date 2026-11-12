@@ -48,7 +48,7 @@ func enter() -> void:
 
 # Closes the blow whatever ends the dive.
 func exit() -> void:
-	walker.hit_box.close()
+	walker.hit_box.close(self)
 	pass
 
 # Dives until it lands, bursts where it does, and stands there a moment.
@@ -63,5 +63,5 @@ func physics(delta: float) -> State:
 	_landed = 0.0
 	walker.play_move_sound(&"land")
 	if blow != null:
-		walker.hit_box.open(blow.damage, blow.box, walker, true, true)
+		walker.hit_box.open(blow.damage, blow.box, walker, true, true, self)
 	return null

@@ -1,17 +1,19 @@
 class_name MotionWallRun
 extends MotionState
 
-# A run along a wall (a skill of Change's): a walker in the air going fast enough beside a
-# wall, along it, runs on it for a moment (`time`), hardly falling (`sink`), once before it
-# lands; a jump kicks off the wall as from any (MotionWallKick), and when the moment is up, or
-# the wall ends, it falls. Every number is a placeholder for Roberto to rewrite.
+# A run along a wall (a skill of Change's): a walker in the air going fast enough beside a wall,
+# along it, once its leap has all but stopped rising (`rise_most`, so that a jump beside a wall is
+# still a jump), runs on it for a moment (`time`), hardly falling (`sink`), once before it lands; a
+# jump kicks off the wall as from any (MotionWallKick), and when the moment is up, or the wall
+# ends, it falls. Every number is a placeholder for Roberto to rewrite.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 @export var reach: float = 0.75
-@export var least: float = 5.0
+@export var least: float = 8.0
+@export var rise_most: float = 3.0
 @export var along: float = 0.75
 @export var speed: float = 9.0
 @export var sink: float = 1.0
@@ -26,11 +28,11 @@ var _way: Vector3 = Vector3.FORWARD
 # METHODS
 # =================================================================================================
 
-# Whether the walker, as it moves now, would run along a wall: in the air, not having done so
-# since it left the ground, fast enough, with a wall within reach that it goes along rather
-# than at.
+# Whether the walker, as it moves now, would run along a wall: in the air and no longer rising
+# fast, not having done so since it left the ground, fast enough, with a wall within reach that it
+# goes along rather than at.
 func can_begin() -> bool:
-	if not walker.airborne or walker.wall_ran:
+	if not walker.airborne or walker.wall_ran or walker.velocity.y > rise_most:
 		return false
 	var moving: Vector3 = Walker.flat(walker.velocity)
 	if moving.length() < least:
@@ -74,8 +76,11 @@ func enter() -> void:
 	walker.face(_way)
 	pass
 
-# Runs on along the wall, hardly falling, until its moment is up or the wall ends.
+# Runs on along the wall, hardly falling, until its moment is up, the wall ends, or it comes
+# down on the ground.
 func physics(delta: float) -> State:
+	if not walker.airborne:
+		return standing()
 	var asked: State = answer()
 	if asked != null:
 		return asked

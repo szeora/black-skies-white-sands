@@ -14,8 +14,8 @@ func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await _frames(2)
 	var run: SaveData = GameState.new_run()
-	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
-	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
+	run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	GameState.start_run(run)
 	_expect(GameState.save_data.party().size() == SaveData.PARTY_SIZE
 			and GameState.save_data.roster.size() == 21,

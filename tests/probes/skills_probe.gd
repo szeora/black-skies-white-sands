@@ -414,6 +414,20 @@ func _check_wall_run() -> void:
 	_expect(plain[0] == 0.0 and ran[0] > 10.0 and ran[1] < 1.5,
 			"going fast beside a wall in the air, one who knows how runs along it, hardly "
 			+ "falling: %d ticks on it, falling %.1f m/s at most" % [roundi(ran[0]), ran[1]])
+	var walked: Array[float] = await _leap_by_wall(false)
+	_expect(walked[0] == 0.0 and not _hero.wall_ran,
+			"and a jump beside a wall at a walk is still a jump: %d ticks on the wall"
+			% roundi(walked[0]))
+	var box: HitBox = _hero.hit_box
+	var swing: Node = _hero.actions.find(&"Attack")
+	box.open(1, Vector3.ONE, _hero, false, false, swing)
+	box.close(_hero.machine.find(&"Charge"))
+	var kept: bool = box.active
+	box.close(swing)
+	await _frames(2)
+	_expect(kept and not box.active,
+			"the one hit box a walker has is closed only by whoever opened it: a dash ending "
+			+ "leaves a swing's blow open")
 	pass
 
 # The two dashes a skill changes: on the ground one that strikes what it passes, in the air
@@ -708,12 +722,13 @@ func _slide_flat() -> Array[float]:
 
 # Runs along the wall's foot and springs out of a dash beside it: for how many ticks the
 # leader ran on the wall, and the fastest it fell while it did.
-func _leap_by_wall() -> Array[float]:
+func _leap_by_wall(running: bool = true) -> Array[float]:
 	await _place(BY_WALL)
 	_hero.stamina.fill()
 	_hold(Vector2(0.0, -1.0))
 	await _frames(10)
-	await _tap(MotionInput.DASH)
+	if running:
+		await _tap(MotionInput.DASH)
 	await _frames(8)
 	Input.action_press(MotionInput.JUMP)
 	var on_wall: float = 0.0

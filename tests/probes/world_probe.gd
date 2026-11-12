@@ -10,8 +10,8 @@ func _ready() -> void:
 	get_window().size = Vector2i(1920, 1080)
 	await get_tree().process_frame
 	var first_run: SaveData = GameState.new_run()
-	first_run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
-	first_run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	first_run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
+	first_run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	GameState.start_run(first_run)
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	await _frames(4)
@@ -167,11 +167,20 @@ func _ready() -> void:
 	Input.action_press(MotionInput.DASH)
 	var strode: int = 0
 	var deepest: float = 0.0
+	var leapt: int = 0
+	var after_leap: int = 0
 	for step: int in range(1800):
 		await _frames(1)
+		if strode == 90:
+			Input.action_press(MotionInput.JUMP)
+		elif strode == 92:
+			Input.action_release(MotionInput.JUMP)
 		if hero.legs() is MotionStride:
 			strode += 1
 			deepest = maxf(deepest, hero.water.y)
+			after_leap += 1 if leapt > 0 else 0
+		elif hero.airborne and not hero.swimming and strode > 90:
+			leapt += 1
 		if hero.swimming:
 			break
 	Input.action_release(MotionInput.DASH)
@@ -182,8 +191,26 @@ func _ready() -> void:
 			and hero.stamina.level < 0.5,
 			"one who knows how runs on over the sea past where others swim, and sinks into a "
 			+ "swim when the Energy for it is spent: %d ticks, %.1f m deep" % [strode, deepest])
+	_expect(leapt > 10 and after_leap > 30,
+			"a jump off the water is a jump, and coming down on it at a run goes on over it: "
+			+ "%d ticks in the air, %d more on the water" % [leapt, after_leap])
+	var over_sea: Vector3 = hero.global_position
 	hero.learn(known, hero.sword)
 	hero.stamina.fill()
+	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
+	await _frames(20)
+	hero.global_position = Vector3(over_sea.x, hero.water.x + 12.0, over_sea.z)
+	hero.velocity = Vector3.ZERO
+	hero.take_off()
+	await _frames(10)
+	var falling: bool = hero.airborne and not hero.swimming
+	var sank: int = 0
+	while not hero.swimming and sank < 300:
+		await _frames(1)
+		sank += 1
+	_expect(falling and hero.swimming and hero.global_position.y < hero.water.x,
+			"high over deep water a walker falls, and swims only once it is in it: %d ticks "
+			% sank + "to the water")
 	hero.global_position = world.terrain.ground_at(shore - right * 8.0)
 	await _frames(20)
 	world.deep_guard.calm()
@@ -1258,8 +1285,8 @@ func _check_ways(world: Overworld) -> void:
 	hero.shelter(9999.0)
 	hero.global_position = world.terrain.ground_at(Vector3(48.0, 0.0, -48.0))
 	hero.reset_physics_interpolation()
-	run.member(&"aeron").taken.assign([&"domination/gift", &"domination/f_left"])
-	run.member(&"gwendolyn").taken.assign([&"domination/gift"])
+	run.member(&"aeron").mount = load("res://characters/beasts/horse.tres") as Beast
+	run.member(&"gwendolyn").companion = load("res://characters/beasts/lion.tres") as Beast
 	world.call(&"_muster", true)
 	await _frames(40)
 	var trail: Array[Follower] = world.followers.walkers()

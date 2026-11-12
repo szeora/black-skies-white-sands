@@ -141,14 +141,16 @@ func sheathe() -> bool:
 	_changed_kit()
 	return true
 
-# Takes the equipment off everyone but the leader and into the bag: only the leader has any.
-# A journey from before that rule is taken up this way, nothing lost.
+# Takes the equipment off everyone but the leader and into the bag, and the nodes of the tree
+# they held with it: only the leader has either. A journey from before that rule is taken up
+# this way, no equipment lost.
 func strip_companions() -> void:
 	var chief: Character = leader()
 	var moved: bool = false
 	for one: Character in roster:
 		if one == chief:
 			continue
+		one.taken.clear()
 		for ring: Item in one.rings.duplicate():
 			one.strip(ring)
 			inventory.stow(ring)

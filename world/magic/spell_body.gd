@@ -245,17 +245,19 @@ func _begin(which: int) -> void:
 	phases[index].begin(self)
 	pass
 
-# A blow landed on a hurt box: the foe is remembered (and every blow after lands more, for a
-# plan that grows with the foes struck), the caster is given Life back and the foe's blows
-# are held back where the plan has them be, the phase under way is told, and the strike arcs
-# on to the foes near it when the plan has it arc.
+# A blow landed on a hurt box: the foe is remembered (and every blow after lands more, for a plan
+# that grows with the foes struck, the rest of the opening that struck it too), the caster is given
+# Life back and the foe's blows are held back where the plan has them be, the phase under way is
+# told, and the strike arcs on to the foes near it when the plan has it arc.
 func _on_struck(hurt: HurtBox) -> void:
 	var foe: Foe = hurt.get_parent() as Foe
+	var landed: int = hit_box.damage
 	if foe != null and not struck.has(foe):
 		struck.append(foe)
 		lesser *= 1.0 + plan.per_foe
+		hit_box.damage = maxi(roundi(float(hit_box.damage) * (1.0 + plan.per_foe)), 1)
 	if plan.siphon > 0.0:
-		mend_caster(maxi(roundi(float(hit_box.damage) * plan.siphon), 1))
+		mend_caster(maxi(roundi(float(landed) * plan.siphon), 1))
 	if foe != null and plan.silence > 0.0:
 		foe.tire(plan.silence)
 	if index >= 0 and index < phases.size():
@@ -267,7 +269,7 @@ func _on_struck(hurt: HurtBox) -> void:
 		if near == foe or reached >= plan.arcs:
 			continue
 		reached += 1
-		arc_box.damage = maxi(roundi(float(hit_box.damage) * plan.arc_share), 1)
+		arc_box.damage = maxi(roundi(float(landed) * plan.arc_share), 1)
 		arc_box.wielder = foe
 		_show_arc(middle_of(foe), middle_of(near))
 		near.hurt_box.take_hit(arc_box)

@@ -22,9 +22,10 @@ func react() -> State:
 		return null
 	if jump != null and input.buffer.consume(MotionInput.JUMP):
 		return jump
-	if input.buffer.has(MotionInput.DASH) and _pays_for(dash):
+	var burst: MotionDash = dash_now()
+	if input.buffer.has(MotionInput.DASH) and _pays_for(burst):
 		input.buffer.consume(MotionInput.DASH)
-		return dash
+		return burst
 	return null
 
 # A crouch is shown as one.

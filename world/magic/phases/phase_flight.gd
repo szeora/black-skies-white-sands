@@ -102,9 +102,12 @@ func tick(body: Node3D, delta: float) -> bool:
 	_flown += _pace * delta
 	return not free or _flown >= reach
 
-# It struck something: a flight that does not pass through lands there.
-func on_hit(_body: Node3D, _hurt: Area3D) -> void:
+# It struck something: a flight that does not pass through lands there, and one that does
+# lets go of what it was going for once that is struck, to fly on rather than turn back on it.
+func on_hit(_body: Node3D, hurt: Area3D) -> void:
 	_landed = true
+	if not returns and is_instance_valid(_goal) and hurt.get_parent() == _goal:
+		_goal = null
 	pass
 
 # Closes the hit box.

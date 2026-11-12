@@ -32,6 +32,7 @@ var spells: Array[Spell] = [null, null, null, null]
 var _left: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _whole: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _gave_back: Array[bool] = [false, false, false, false]
+var _casts: Array[int] = [0, 0, 0, 0]
 
 # =================================================================================================
 # METHODS
@@ -88,9 +89,11 @@ func loose(slot: int, caster: Walker) -> Array[SpellBody]:
 	_whole[slot] = plan.cooldown
 	_left[slot] = plan.cooldown
 	_gave_back[slot] = false
+	_casts[slot] += 1
 	if plan.refund > 0.0:
 		for body: SpellBody in made:
-			body.ended.connect(_on_body_ended.bind(slot, plan.refund), CONNECT_ONE_SHOT)
+			body.tree_exiting.connect(_on_body_gone.bind(body, slot, _casts[slot],
+					plan.refund), CONNECT_ONE_SHOT)
 	cast.emit(slot, plan)
 	return made
 
@@ -145,10 +148,12 @@ func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
 		made.append(body)
 	return made
 
-# A body of a spell that gives cooldown back has ended: if it struck anything, the slot it
-# was cast from has that share of what is left of its cooldown taken off, once a cast.
-func _on_body_ended(body: SpellBody, slot: int, share: float) -> void:
-	if body.struck.is_empty() or _gave_back[slot]:
+# A body of a spell that gives cooldown back is gone (asked as it leaves the tree, after its
+# last blow has looked): if it struck anything, the slot it was cast from has that share of
+# what is left of its cooldown taken off, once a cast, and only while that cast is still the
+# slot's latest.
+func _on_body_gone(body: SpellBody, slot: int, cast_of: int, share: float) -> void:
+	if cast_of != _casts[slot] or body.struck.is_empty() or _gave_back[slot]:
 		return
 	_gave_back[slot] = true
 	_left[slot] *= 1.0 - share
