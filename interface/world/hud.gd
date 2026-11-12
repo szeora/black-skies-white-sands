@@ -11,9 +11,10 @@ extends CanvasLayer
 # outline of their own (Roberto, November 2026, who found the vitals beside the leader's body
 # ugly). At the bottom left stand the four spells the leader has ready (SpellBar), the notices over
 # them; over each foe that fights its bar (FoeBars), and at the foot of the screen's middle a
-# boss's, its name over it (BossBar; Roberto, November 2026). Nothing of it stands in a box: its
-# words are outlined, and its lines are white over the dark and black over the light
-# (`Hairline.over_world`), so they read on the white sand.
+# boss's, its name over it (BossBar; Roberto, November 2026). The party, the spells and the Sora
+# are up only while they are needed: in a fight, or for a while after one of them changes. Nothing
+# of it stands in a box: its words are outlined, and its lines are white over the dark and black
+# over the light (`Hairline.over_world`), so they read on the white sand.
 
 # =================================================================================================
 # ELEMENTS
@@ -25,6 +26,8 @@ const NOTICE_HOLD: float = 3.0
 const NOTICE_FADE: float = 0.5
 const NOTICE_IN: float = 0.25
 const NOTICE_PICTURE: float = 40.0
+const LINGER: float = 4.0
+const FADE: float = 0.5
 
 # -------------------------------------------------------------------------------------------------
 
@@ -45,6 +48,9 @@ const NOTICE_PICTURE: float = 40.0
 
 var _news: Headline = null
 var _cue_text: String = ""
+var _fighting: bool = false
+var _awake: float = LINGER
+var _shown: float = 1.0
 
 # =================================================================================================
 # METHODS
@@ -72,8 +78,11 @@ func prompt(text: String) -> void:
 func show_party(members: Array[Character], charges: Array[Stamina]) -> void:
 	Widgets.clear(party)
 	for index: int in range(members.size()):
-		party.add_child(PartyRow.of(members[index],
-				charges[index] if index == 0 and index < charges.size() else null))
+		var row: PartyRow = PartyRow.of(members[index],
+				charges[index] if index == 0 and index < charges.size() else null)
+		row.stirred.connect(wake)
+		party.add_child(row)
+	wake()
 	pass
 
 # Reads the party's vitals again, after whatever may have changed them (a blow, an item, a
@@ -95,7 +104,26 @@ func watch_run(run: SaveData) -> void:
 func watch_spells(book: SpellBook) -> void:
 	spells.watch(book)
 	spells.visible = spells.visible and not PauseMenu.active
+	if book != null and not book.cast.is_connected(_on_spell_cast):
+		book.cast.connect(_on_spell_cast)
 	pass
+
+# Says whether a fight is on (AggroWatch): while one is, what the HUD keeps for when it is
+# needed stays up.
+func set_fighting(on: bool) -> void:
+	_fighting = on
+	wake()
+	pass
+
+# Brings up what the HUD keeps for when it is needed (the party, the spells, the Sora), to
+# linger a while and go again: something of it changed.
+func wake() -> void:
+	_awake = LINGER
+	pass
+
+# How much of what the HUD keeps for when it is needed shows now, from none to all of it.
+func shown() -> float:
+	return _shown
 
 # Marks what the leader is locked on, a point in the world, or takes the mark away with none.
 func mark_target(point: Node3D) -> void:
@@ -170,6 +198,19 @@ func step_aside(open: bool) -> void:
 # HOOKS
 # =================================================================================================
 
+# Shows the party, the spells and the Sora only while they are needed (Roberto, November
+# 2026, after Elden Ring): in a fight, for a while after something of them changed, while a
+# spell rests or the Sora is counted, or always for a player who asked for it
+# (`Settings.hud_always`); they fade in and out.
+func _process(delta: float) -> void:
+	_awake = maxf(_awake - delta, 0.0)
+	var needed: bool = Settings.hud_always or _fighting or _awake > 0.0 or sora.counting() \
+			or spells.resting()
+	_shown = move_toward(_shown, 1.0 if needed else 0.0, delta / FADE)
+	for part: CanvasItem in [party, party_shade, spells, sora, sora_shade]:
+		part.modulate.a = _shown
+	pass
+
 # Starts with no prompt showing, lays the news line across the top, and steps aside for the
 # pause menu while it is open.
 func _ready() -> void:
@@ -194,6 +235,11 @@ func _ready() -> void:
 # menu opens on.
 func _on_pause_shown(open: bool) -> void:
 	step_aside(open)
+	pass
+
+# A spell was cast: the HUD comes up to show it resting.
+func _on_spell_cast(_slot: int, _plan: SpellPlan) -> void:
+	wake()
 	pass
 
 # Takes a notice that has faded away down, and the small word over the notices with the last.

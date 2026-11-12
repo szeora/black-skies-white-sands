@@ -175,6 +175,13 @@ func play_music(key: StringName) -> void:
 	_swap = _blend(_swap, _music, _spare, stream, FADE_TIME, 0.0)
 	pass
 
+# The key of the music track playing now, or none.
+func music_playing() -> StringName:
+	if _music == null or not _music.playing:
+		return &""
+	var found: Variant = tracks.find_key(_music.stream)
+	return found as StringName if found != null else &""
+
 # Fades the current track down to silence and stops it.
 func fade_music(time: float = FADE_TIME) -> void:
 	if _music == null or not _music.playing:

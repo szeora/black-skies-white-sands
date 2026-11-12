@@ -44,6 +44,15 @@ func watch(spells: SpellBook) -> void:
 	queue_redraw()
 	pass
 
+# Whether any spell of the book is still resting.
+func resting() -> bool:
+	if book == null:
+		return false
+	for slot: int in range(SpellBook.SLOTS):
+		if book.cooldown_left(slot) > 0.0:
+			return true
+	return false
+
 # Where one slot stands in the bar.
 func slot_rect(slot: int) -> Rect2:
 	return Rect2(PLACES[slot] * (SIDE + GAP), Vector2(SIDE, SIDE))

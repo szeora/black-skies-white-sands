@@ -206,7 +206,7 @@ key = &"warband_far"
 encounter = ExtResource("10_warband")
 
 [node name="Boss1" parent="Actors" instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0, -110)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -150)
 key = &"great_golem"
 encounter = ExtResource("97_boss")
 boss = true

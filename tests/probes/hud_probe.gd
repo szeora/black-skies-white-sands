@@ -16,6 +16,7 @@ var _yard: Node3D = null
 var _hero: PlayerBody = null
 var _hud: WorldHud = null
 var _view: Camera3D = null
+var _leader: Character = null
 
 # =================================================================================================
 # HOOKS
@@ -23,7 +24,8 @@ var _view: Camera3D = null
 
 # Stands the world's HUD over a yard of its own and checks the fight's part of it: the bar
 # of Life and its white, the bars over the foes with the damage summed on them, the boss's
-# bar, and where the spells and the notices stand.
+# bar, where the spells and the notices stand, and the party, spells and Sora showing only
+# while a fight is on or one of them has just changed.
 func _ready() -> void:
 	await get_tree().process_frame
 	_yard = Node3D.new()
@@ -31,7 +33,8 @@ func _ready() -> void:
 	_block(Vector3(0.0, -0.5, 0.0), Vector3(400.0, 1.0, 400.0), PhysicsLayers.GROUND)
 	_hero = PLAYER.instantiate() as PlayerBody
 	_yard.add_child(_hero)
-	_hero.dress(GameState.new_run().party()[0])
+	_leader = GameState.new_run().party()[0]
+	_hero.dress(_leader)
 	_hero.global_position = Vector3(0.0, 0.1, 0.0)
 	_hero.safe_for(99999.0)
 	_view = Camera3D.new()
@@ -46,6 +49,7 @@ func _ready() -> void:
 	_check_places()
 	await _check_foe_bars()
 	await _check_boss_bar()
+	await _check_aggro()
 	print("HUD done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 	pass
@@ -182,6 +186,73 @@ func _check_boss_bar() -> void:
 	await _frames(roundi(BossBar.FALLEN_STAY * 60.0) + 12)
 	_expect(emptied and not bar.visible,
 			"and when it falls the bar empties, and a moment later is gone")
+	pass
+
+# The party, the spells and the Sora are up only while they are needed: they go when nothing
+# happens, come back when Life changes, stay while a band is after the party (which the watch
+# says once, and says is over only after a moment of calm), and stay for whoever asked for
+# them always.
+func _check_aggro() -> void:
+	var watch: AggroWatch = AggroWatch.new()
+	watch.grace = 1.0
+	_yard.add_child(watch)
+	var heard: PackedStringArray = []
+	watch.began.connect(func() -> void:
+			heard.append("began")
+			_hud.set_fighting(true))
+	watch.ended.connect(func() -> void:
+			heard.append("ended")
+			_hud.set_fighting(false))
+	var members: Array[Character] = [_leader]
+	var charges: Array[Stamina] = [_hero.stamina]
+	_hud.show_party(members, charges)
+	var idle: int = roundi((WorldHud.LINGER + WorldHud.FADE) * 60.0) + 12
+	var rise: int = roundi(WorldHud.FADE * 60.0) + 6
+	await _frames(rise)
+	var first: float = _hud.shown()
+	await _frames(idle)
+	_expect(first == 1.0 and _hud.shown() == 0.0 and _hud.party.modulate.a == 0.0
+			and _hud.spells.modulate.a == 0.0 and _hud.sora.modulate.a == 0.0
+			and heard.is_empty() and not watch.on,
+			"with nothing after the party and nothing changing, the party, the spells and "
+			+ "the Sora leave the screen after a while")
+	_leader.life_lost += 3
+	_hud.refresh_party()
+	await _frames(rise)
+	var woken: float = _hud.shown()
+	await _frames(idle)
+	_expect(woken == 1.0 and _hud.shown() == 0.0,
+			"Life changing brings them back, to linger and go again")
+	var band: EnemyGroup = _band(Vector3(0.0, 0.0, -6.0), 1, false)
+	var waited: int = 0
+	while not band.hunting() and waited < 600:
+		await _frames(1)
+		waited += 1
+	await _frames(idle)
+	_expect(heard == PackedStringArray(["began"]) and watch.on and _hud.shown() == 1.0,
+			"a band after the party is a fight begun, said once, and they stay up all "
+			+ "through it")
+	band.hold(true)
+	await _frames(30)
+	band.hold(false)
+	await _frames(90)
+	_expect(heard == PackedStringArray(["began"]) and watch.on,
+			"a band that lets go for a breath and comes on again does not end the fight")
+	band.hold(true)
+	await _frames(roundi(watch.grace * 60.0) + 12)
+	var over: bool = heard == PackedStringArray(["began", "ended"]) and not watch.on
+	await _frames(idle)
+	_expect(over and _hud.shown() == 0.0,
+			"once nothing has been after the party for a moment the fight is over, and "
+			+ "they go again")
+	Settings.hud_always = true
+	await _frames(rise)
+	var kept: float = _hud.shown()
+	Settings.hud_always = false
+	_expect(kept == 1.0, "and whoever asked for the HUD always has it always")
+	band.queue_free()
+	watch.queue_free()
+	await _frames(4)
 	pass
 
 # A blow of so much damage, the leader's.

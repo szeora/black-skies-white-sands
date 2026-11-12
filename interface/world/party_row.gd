@@ -26,6 +26,10 @@ const LINE_GAP: int = 4
 
 # -------------------------------------------------------------------------------------------------
 
+signal stirred()
+
+# -------------------------------------------------------------------------------------------------
+
 var member: Character = null
 var stamina: Stamina = null
 var life: LifeBar = null
@@ -77,9 +81,13 @@ static func of(one: Character, charges: Stamina = null) -> PartyRow:
 	made.refresh()
 	return made
 
-# Reads the Life the Character has left again, and for the leader their Energy off the walker.
+# Reads the Life the Character has left again, and for the leader their Energy off the
+# walker; says so (`stirred`) when the Life is not what it was.
 func refresh() -> void:
+	var before: int = life.left
 	life.show_life(member.life_left(), member.vitals().life)
+	if life.left != before:
+		stirred.emit()
 	if energy != null and is_instance_valid(stamina):
 		_on_stamina_changed(stamina.level)
 	pass
@@ -88,7 +96,10 @@ func refresh() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The walker's stamina changed: its whole charges are filled, and the one refilling fills.
+# The walker's stamina changed: its whole charges are filled, and the one refilling fills;
+# says so (`stirred`) while any of it is spent.
 func _on_stamina_changed(level: float) -> void:
 	energy.show_level(stamina.charges, level)
+	if level < float(stamina.charges):
+		stirred.emit()
 	pass

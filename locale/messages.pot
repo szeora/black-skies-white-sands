@@ -121,7 +121,7 @@ msgstr ""
 msgid "A Leshy who takes whatever glitters, from pockets and from foes alike."
 msgstr ""
 
-#: world/overworld.gd:464
+#: world/overworld.gd:483
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
@@ -341,7 +341,7 @@ msgstr ""
 msgid "Aeron is a knight of the Griffiths nobles, dispatched by the Light Lords of the Bastion to seek the star that fell down on the desert. He has a lot of promise, being a young man of honor and valor, though he struggles with a subtle self-doubt at the outset of his journey. He is the first ally that the Dreamer encounters, saving him from the grasp of the Silver Wyrm in the white sands of the east."
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "After a dash, keep running until you stop walking, without holding the button."
 msgstr ""
 
@@ -363,6 +363,10 @@ msgstr ""
 
 #: characters/skills/principia/convergence.tres:14
 msgid "All things flow together: stacks drawn together, bursts chained, the party striking as one."
+msgstr ""
+
+#: interface/settings/access.tscn:120
+msgid "Always Show the HUD"
 msgstr ""
 
 #: dialogue/library/banter_rest.tres:21
@@ -689,7 +693,7 @@ msgstr ""
 msgid "Correction Strength"
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "Corrects the whole screen, so colours a kind of colour blindness runs together stay apart."
 msgstr ""
 
@@ -985,11 +989,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:271
+#: world/overworld.gd:277
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:271
+#: world/overworld.gd:277
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1101,7 +1105,7 @@ msgstr ""
 msgid "How soft the edge of a shadow is."
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "How strongly the screen is corrected."
 msgstr ""
 
@@ -1425,7 +1429,7 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:238
+#: world/overworld.gd:244
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1457,7 +1461,7 @@ msgstr ""
 msgid "Melodia"
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "Menus arrive at once, and the sky behind them stands still."
 msgstr ""
 
@@ -1497,7 +1501,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:442
+#: core/settings.gd:443
 msgid "Mouse %d"
 msgstr ""
 
@@ -1577,7 +1581,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:615
+#: world/overworld.gd:637
 msgid "Nothing happens."
 msgstr ""
 
@@ -1897,11 +1901,11 @@ msgstr ""
 msgid "Psyche"
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "Pushing right turns the camera left."
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
@@ -2369,7 +2373,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:239
+#: world/overworld.gd:245
 msgid "Talk with %s"
 msgstr ""
 
@@ -2429,7 +2433,7 @@ msgstr ""
 msgid "The White Desert"
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "The camera shakes when the leader takes a blow."
 msgstr ""
 
@@ -2461,7 +2465,7 @@ msgstr ""
 msgid "The journey is saved."
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "The language the game speaks."
 msgstr ""
 
@@ -2489,8 +2493,12 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: world/overworld.gd:501
+#: world/overworld.gd:520
 msgid "The party falls."
+msgstr ""
+
+#: interface/settings/access.gd:15
+msgid "The party, the spells and the Sora stay on the screen, where they would show only in a fight or as they change."
 msgstr ""
 
 #: dialogue/library/greeting.tres:15
@@ -2549,7 +2557,7 @@ msgstr ""
 msgid "Tier"
 msgstr ""
 
-#: interface/settings/access.gd:14
+#: interface/settings/access.gd:15
 msgid "Time all but stops for a moment as a blow lands."
 msgstr ""
 
@@ -2909,7 +2917,7 @@ msgstr ""
 msgid "the whole tree"
 msgstr ""
 
-#: core/settings.gd:438
+#: core/settings.gd:439
 msgid "unbound"
 msgstr ""
 

@@ -45,6 +45,7 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 @onready var wildlife: Wildlife = %Wildlife
 
 var riding: PartyRiding = null
+var aggro: AggroWatch = null
 
 var sight_eye: Vector3 = Vector3.ZERO
 
@@ -132,6 +133,11 @@ func _ready() -> void:
 	_raise_beacons()
 	PauseMenu.shown.connect(_on_menu_shown)
 	save_data.step_opened.connect(_on_step_opened)
+	aggro = AggroWatch.new()
+	aggro.name = "Aggro"
+	add_child(aggro)
+	aggro.began.connect(_on_fight_began)
+	aggro.ended.connect(_on_fight_ended)
 	_mark_dropped_sora()
 	_play_place(true)
 	_reveal(true)
@@ -459,6 +465,19 @@ func _on_foe_fell(foe: Foe) -> void:
 	save_data.earn_bounty(foe.bounty())
 	pass
 
+# Something is after the party: the HUD comes up and stays, and the battle's music plays.
+func _on_fight_began() -> void:
+	hud.set_fighting(true)
+	_play_place(false)
+	pass
+
+# Nothing has been after the party for a moment: the HUD may go again, and the place's own
+# music comes back.
+func _on_fight_ended() -> void:
+	hud.set_fighting(false)
+	_play_place(false)
+	pass
+
 # A step opened for the Grimoire's spells: says so across the top, with how many are open.
 func _on_step_opened(open: int) -> void:
 	hud.announce(tr("A Step Opens: %d of %d") % [open, Spell.STEPS_MOST])
@@ -587,8 +606,11 @@ func _cross_threshold(inside: bool) -> void:
 	pass
 
 # Plays the music and the bed of where the party stands: the Tower's, or the world's and its
-# region's.
+# region's; the battle's while something is after the party out in the world.
 func _play_place(now: bool) -> void:
+	if aggro != null and aggro.on and not _indoors:
+		AudioManager.play_music(&"battle")
+		return
 	if _indoors:
 		AudioManager.play_music(&"hub")
 		AudioManager.play_ambience(&"tower")

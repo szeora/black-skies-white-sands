@@ -705,6 +705,9 @@ func _check_blows(world: Overworld) -> void:
 	_expect(left_of_pack < whole_pack and not swung,
 			"the companions fight of themselves: the pack lost Life with the leader's hand "
 			+ "still")
+	_expect(world.aggro.on and AudioManager.music_playing() == &"battle"
+			and world.hud.shown() == 1.0,
+			"a pack after the party is a fight: the battle's music plays and the HUD is up")
 	var first: Foe = pack.foes[0]
 	var figure: Node3D = first
 	var whole: int = first.life
@@ -745,6 +748,15 @@ func _check_blows(world: Overworld) -> void:
 	_expect(ticking and world.hud._news._words.text.is_empty(),
 			"each foe leaves its Sora as it falls, the counter ticking up, and no headline "
 			+ "says so: %s from %d" % [purse, had])
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		(node as EnemyGroup).hold(true)
+	await _frames(roundi(world.aggro.grace * 60.0) + 30)
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		(node as EnemyGroup).hold(false)
+	_expect(not world.aggro.on and AudioManager.music_playing() == &"world",
+			"and with the pack fallen and nothing else after the party, the fight is over: "
+			+ "the world's music comes back (%s, on %s, hunting %s)" % [
+			AudioManager.music_playing(), world.aggro.on, _hunters()])
 	var find: Pickup = world.actors.get_node("StepFind") as Pickup
 	var open: int = run.steps_open
 	hero.global_position = find.global_position
@@ -1473,6 +1485,14 @@ func _check_steady_turns(world: Overworld) -> void:
 	_expect(Array(flicks).max() <= 1, "walking, stopping and turning, nobody in the party "
 			+ "twitches back and forth: %s" % ", ".join(names))
 	pass
+
+# The names of the bands that are after the party now.
+func _hunters() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		if (node as EnemyGroup).hunting():
+			found.append(node.name)
+	return found
 
 # Holds the movement keys toward a way on the screen, nothing for none.
 func _hold(way: Vector2) -> void:
