@@ -17,12 +17,12 @@ var focus: Node3D = null
 var _device: RenderingDevice = null
 var _shader: RID = RID()
 var _pipeline: RID = RID()
-var _images: Array[RID] = [RID(), RID()]
-var _bindings: Array[RID] = [RID(), RID()]
+var _picture: RID = RID()
+var _scratch: RID = RID()
+var _binding: RID = RID()
 var _stamps: RID = RID()
 var _shown: Texture2DRD = null
 var _corner: Vector2i = Vector2i.ZERO
-var _latest: int = 0
 var _owed: float = 0.0
 var _started: bool = false
 
@@ -48,8 +48,11 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set(_map_name(), _shown)
 	pass
 
-# Steps the field sixty times a second, the square following the focus a whole cell at a time,
-# and shows the newest step.
+# Steps the field sixty times a second, the square following the focus a whole cell at a time.
+# What the materials read is one picture, handed over once and written into from then on: the
+# two pictures a step passes between used to be shown turn about, and swapping the picture
+# behind a global sampler has every material that reads it made again, which for the grass was
+# most of the frame (30 ms of 34 on the PC, by tests/look.sh bench).
 func _process(delta: float) -> void:
 	if _shown == null or focus == null:
 		return
@@ -61,12 +64,10 @@ func _process(delta: float) -> void:
 		var corner: Vector2i = Vector2i(((middle - Vector2.ONE * _span() * 0.5) / cell).round())
 		var shift: Vector2i = corner - _corner
 		_corner = corner
-		var from: int = _latest
-		_latest = 1 - _latest
-		RenderingServer.call_on_render_thread(_step.bind(from, shift, _gather_stamps(cell),
+		RenderingServer.call_on_render_thread(_step.bind(shift, _gather_stamps(cell),
 				_step_values()))
-	if _images[_latest].is_valid():
-		_shown.texture_rd_rid = _images[_latest]
+	if _picture.is_valid() and _shown.texture_rd_rid != _picture:
+		_shown.texture_rd_rid = _picture
 	RenderingServer.global_shader_parameter_set(_area_name(),
 			Vector4(float(_corner.x) * cell, float(_corner.y) * cell, _span(), _span()))
 	pass
@@ -123,7 +124,8 @@ func _gather_stamps(_cell: float) -> PackedFloat32Array:
 func _step_values() -> PackedFloat32Array:
 	return PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 
-# Compiles the step and makes the two pictures the field passes between, on the render thread.
+# Compiles the step and makes the field's two pictures, on the render thread: the one the
+# materials read, which every step writes, and a scratch copy of it for the step to read.
 func _start() -> void:
 	_device = RenderingServer.get_rendering_device()
 	_shader = _device.shader_create_from_spirv(_field_shader().get_spirv())
@@ -135,23 +137,26 @@ func _start() -> void:
 	format.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT \
 			| RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT \
 			| RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT \
-			| RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
-	for index: int in range(2):
-		_images[index] = _device.texture_create(format, RDTextureView.new(), [])
-		_device.texture_clear(_images[index], Color(0.0, 0.0, 0.0, 0.0), 0, 1, 0, 1)
+			| RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT \
+			| RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	_picture = _device.texture_create(format, RDTextureView.new(), [])
+	_scratch = _device.texture_create(format, RDTextureView.new(), [])
+	_device.texture_clear(_picture, Color(0.0, 0.0, 0.0, 0.0), 0, 1, 0, 1)
+	_device.texture_clear(_scratch, Color(0.0, 0.0, 0.0, 0.0), 0, 1, 0, 1)
 	var room: Vector2i = _stamp_room()
 	_stamps = _device.storage_buffer_create(room.x * room.y * 4)
-	for index: int in range(2):
-		_bindings[index] = _device.uniform_set_create([_image(0, _images[index]),
-				_image(1, _images[1 - index]), _buffer(2, _stamps)], _shader, 0)
+	_binding = _device.uniform_set_create([_image(0, _scratch), _image(1, _picture),
+			_buffer(2, _stamps)], _shader, 0)
 	_started = true
 	pass
 
-# One step of the field on the render thread, from one picture into the other.
-func _step(from: int, shift: Vector2i, stamps: PackedFloat32Array,
-		values: PackedFloat32Array) -> void:
+# One step of the field on the render thread: the picture is copied to the scratch, and the
+# step is worked out from the scratch back into the picture.
+func _step(shift: Vector2i, stamps: PackedFloat32Array, values: PackedFloat32Array) -> void:
 	if not _started:
 		return
+	var whole: Vector3 = Vector3(float(_cells()), float(_cells()), 1.0)
+	_device.texture_copy(_picture, _scratch, Vector3.ZERO, Vector3.ZERO, whole, 0, 0, 0, 0)
 	var room: Vector2i = _stamp_room()
 	var count: int = mini(floori(float(stamps.size()) / float(room.y)), room.x)
 	if count > 0:
@@ -169,7 +174,7 @@ func _step(from: int, shift: Vector2i, stamps: PackedFloat32Array,
 	var groups: int = ceili(float(_cells()) / float(GROUP_SIZE))
 	var list: int = _device.compute_list_begin()
 	_device.compute_list_bind_compute_pipeline(list, _pipeline)
-	_device.compute_list_bind_uniform_set(list, _bindings[from], 0)
+	_device.compute_list_bind_uniform_set(list, _binding, 0)
 	_device.compute_list_set_push_constant(list, push, push.size())
 	_device.compute_list_dispatch(list, groups, groups, 1)
 	_device.compute_list_end()
@@ -181,8 +186,8 @@ func _stop() -> void:
 	if not _started:
 		return
 	_started = false
-	for image: RID in _images:
-		_device.free_rid(image)
+	_device.free_rid(_picture)
+	_device.free_rid(_scratch)
 	_device.free_rid(_stamps)
 	_device.free_rid(_shader)
 	pass

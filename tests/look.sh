@@ -46,5 +46,5 @@ while kill -0 "$running" 2>/dev/null; do
   ticks=$((ticks + 1))
 done
 wait "$running" 2>/dev/null
-grep -E 'SCRIPT ERROR|ERROR: .*shader|SHADER ERROR|Shader compilation|SHOT ' "$SHOTS/look.log" \
+grep -E 'SCRIPT ERROR|ERROR: .*shader|SHADER ERROR|Shader compilation|SHOT |BENCH ' "$SHOTS/look.log" \
     | head -40

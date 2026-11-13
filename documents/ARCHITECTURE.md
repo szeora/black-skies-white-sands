@@ -2238,7 +2238,16 @@ and River implementations still support other scenes.
 
 **Surface effects.** `SandMarks`, `GrassBend` and `WaterRipples` derive from `ScrollingField`:
 compute textures follow the party in whole cells, receive CPU stamps and publish global shader
-parameters. Sand marks keep humanoid footprints, mounted hoofprints, sliding grooves and wet
+parameters. **A field never swaps the picture it shows** (the `[Effects]` branch, November
+2026): the materials are handed one picture once, and every step copies it to a scratch and
+works the step out from the scratch back into it. The two pictures a step passes between
+used to be shown turn about, and **swapping the texture behind a global shader sampler has
+every material that reads it made again**: for the grass, whose every tile reads `bend_map`,
+that was 30 ms of a 34 ms frame on the PC, at every tier, with the graphics card idle
+(`tests/look.sh bench`, timing the view with one node held still at a time, found it). With
+it the same views take 3 to 7 ms. `GrassBend` also asks only the bodies standing in or
+beside its square where their limbs are, once a frame: asking has a skeleton worked out
+there and then. Sand marks keep humanoid footprints, mounted hoofprints, sliding grooves and wet
 spots; puffs/grains take their tint from Gaea. Ripples read actual animated limbs, including
 creature limbs, and raise rings and foam. Headless probes check gathered stamps; a windowed
 renderer is required to inspect GPU field contents. Bodies wade, swim and dry through the
@@ -3658,6 +3667,22 @@ the code and the data is the source language, and no translation ships yet. The 
   into a glassy outline.
   `Avatar.set_alpha()` fades it with its body through an instance uniform, and the wet pass through
   its own copy's `fade`, so the authored materials are never written to.
+- **What a frame costs on the PC** (an RTX 5060 Laptop on its charger, Godot 4.8 beta 1,
+  Direct3D 12, a 1920 × 1080 window, vsync off, medians of 300 frames by `tests/look.sh
+  bench`, November 2026, after the field's fix in §15a):
+
+  | View | Low | Medium | High | Ultra |
+  | --- | --- | --- | --- | --- |
+  | By the Tower | 3.0 ms | 3.2 ms | 3.7 ms | 6.0 ms |
+  | Open sand | 3.0 ms | 3.1 ms | 4.1 ms | 6.0 ms |
+  | The forest | 3.0 ms | 4.0 ms | 5.4 ms | 7.2 ms |
+
+  The card's own share is 1.3 to 6.7 ms of each and the processor's drawing about 1 ms: 190
+  to 370 objects in as many draw calls, 1.3 to 2.1 million triangles. Ultra runs at about 140
+  frames a second in the forest, so there is room over it for a tier that asks more of this
+  card. Before the fix every one of these was 25 to 34 ms whatever the tier. Vulkan drew the
+  same views about 17% faster than Direct3D 12 while the processor was the limit; it has not
+  been compared again since. The numbers below are the Mac's, from before.
 - **What a frame costs.** At the default window on a Retina Mac (2560 × 1440, the 3D drawn at
   1920 × 1080 and upscaled), medians with every look on, the party on mannequins and vsync off:
   about 9.9 ms a frame on open dunes, 10.4 on the riverbank and at a formation, 10.9 by the
@@ -4192,6 +4217,13 @@ any change to a look and judge the pictures: a layout check that passes is not o
   frames apart in time), with the GPU's time over it as a "FRAME" line.
 - **`foliage`** and **`riding`** — approaches through the trees' old draw boundary with the
   mesh simplification measured, and the riding probe's transitions as real frames.
+- **`bench`** — times the frame: at every view of `SHOT_LIST` and every tier of
+  `SHOT_TIERS`, with vsync off and no cap, a "BENCH" line of the median frame, the slowest
+  tenth, what the renderer says the card and the processor's drawing took, and what was
+  drawn (objects, draw calls, triangles). `SHOT_WITHOUT` names nodes of the world to hold
+  still one at a time ("Sea,Scatter,GrassBend"): the difference from the line with
+  everything is that node's cost, which is how to find what a frame is spent on. A frame
+  much longer than the card's and the processor's shares is spent in the game's own scripts.
 - **`effects`** — effects through their lives, each as one sheet of pictures side by side at
   the ages asked (`SHOT_AGES`): `SHOT_EFFECTS` sets scenes off by themselves (a sustained one
   carried across the view, `SHOT_REACH` for its size, `SHOT_TINT` for the aspect), and

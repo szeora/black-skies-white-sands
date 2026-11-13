@@ -18,8 +18,14 @@ const STAMPS_MOST: int = 48
 const LIMB_REACH: float = 0.45
 const HIPS_REACH: float = 0.6
 const PUSH: float = 0.35
+const BODY_REACH: float = 2.0
 const REACHED: Array[StringName] = [&"LeftFoot", &"RightFoot", &"LeftLowerLeg", &"RightLowerLeg",
 		&"Hips"]
+
+# -------------------------------------------------------------------------------------------------
+
+var _gathered: PackedFloat32Array = PackedFloat32Array()
+var _gathered_on: int = -1
 
 # =================================================================================================
 # METHODS
@@ -67,12 +73,25 @@ func _step_values() -> PackedFloat32Array:
 	return PackedFloat32Array([exp(-STEP / SPRING), 0.0, 0.0, 0.0])
 
 # Every body's feet, knees and hips inside the square, each pushing the grass round it, as four
-# numbers each: where in cells of the square, how far round it pushes, and how hard.
+# numbers each: where in cells of the square, how far round it pushes, and how hard. Only a
+# body that stands in the square, or within a body's reach of it, is asked where its limbs
+# are: asking has its whole skeleton worked out there and then, and asking everyone in the
+# world sixty times a second was most of the frame (20 ms of 25 on the PC, by the bench). They
+# are gathered once a frame however many steps the frame owes, since nobody moves between them.
 func _gather_stamps(cell: float) -> PackedFloat32Array:
+	if _gathered_on == Engine.get_process_frames():
+		return _gathered
+	_gathered_on = Engine.get_process_frames()
 	var found: PackedFloat32Array = PackedFloat32Array()
+	var near: float = BODY_REACH / cell
 	for node: Node in get_tree().get_nodes_in_group(Avatar.GROUP):
 		var figure: Avatar = node as Avatar
 		if figure == null or not figure.is_visible_in_tree():
+			continue
+		var stands: Vector2 = Vector2(figure.global_position.x, figure.global_position.z) \
+				/ cell - Vector2(_corner)
+		if stands.x < -near or stands.y < -near or stands.x >= float(CELLS) + near \
+				or stands.y >= float(CELLS) + near:
 			continue
 		var points: PackedVector3Array = figure.limbs()
 		if points.is_empty():
@@ -86,4 +105,5 @@ func _gather_stamps(cell: float) -> PackedFloat32Array:
 			var hips: bool = REACHED[index] == &"Hips" or points.size() == 1
 			found.append_array([local.x, local.y, (HIPS_REACH if hips else LIMB_REACH) / cell,
 					PUSH])
+	_gathered = found
 	return found

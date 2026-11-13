@@ -257,9 +257,27 @@ the Tower's halls ring where the open sand does not; the battle's music comes in
 
 ## 10. Budgets
 
-To be measured on this card and written here: frame time by tier before the branch and after;
-the cost of a fight's worth of effects; the count of particles, lights and transparent layers
-at each setting of the Effects option.
+**Seen** (`tests/look.sh bench`, the RTX 5060 Laptop on its charger, Godot 4.8 beta 1 through
+Direct3D 12, a 1920 × 1080 window, vsync off, medians of 300 frames, 2026-11-13):
+
+| View | Low | Medium | High | Ultra |
+| --- | --- | --- | --- | --- |
+| By the Tower | 3.0 ms | 3.2 ms | 3.7 ms | 6.0 ms |
+| Open sand | 3.0 ms | 3.1 ms | 4.1 ms | 6.0 ms |
+| The forest | 3.0 ms | 4.0 ms | 5.4 ms | 7.2 ms |
+
+**The card was never the limit until this branch.** As the branch began the same views took
+25 to 34 ms at every tier, with the card idle for most of each frame: its own share was 1 to 5
+ms, and the processor spent 20 to 28 ms drawing some 260 objects. Timing the view with one
+node of the world held still at a time found it in one place: the field that bends the grass
+swapped the texture behind a global shader sampler every frame, and every material that reads
+that sampler was made again each time. A field now writes always into the one picture it
+shows (`ARCHITECTURE.md` §15a). So Ultra has headroom on this card, about 140 frames a second
+in the forest, and a tier above it is affordable; and the lesson for effects is the same one:
+**never swap a texture a global sampler points at; write into it.**
+
+Still to be measured: the cost of a fight's worth of effects, and the count of particles,
+lights and transparent layers an Effects option should scale.
 
 ## 11. What stands in the way, in one place
 

@@ -63,6 +63,15 @@ is a placeholder of mine for him to restyle.
   ribbon with a dark rim, the ring of a jump in the air is an effect, and a hard landing
   raises dust in the ground's colour. The arcs' rolls are guesses at the placeholder clips.
 
+- **The frame given back** (architecture §15a, §18): on the PC the world took 25 to 34 ms a
+  frame at every tier with the graphics card idle. `tests/look.sh bench`, a new look that
+  times the frame and can hold one node still at a time, found the grass's bending field
+  swapping the texture behind a global shader sampler every frame, which had every grass
+  material made again. A field now writes always into the one picture it shows: 3 to 7 ms a
+  frame, Low to Ultra, at 1920 × 1080. This is likely what the forest's old 45 to 50 ms on
+  the Mac was made of as well (§7a, "The frame under the Elden Ring camera"); it has not been
+  measured there.
+
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
 past 120, low latency, a surface shader with stand-in brushed maps); sound events, reverb and
@@ -959,7 +968,10 @@ uniforms (on the sand, copied to every rock mesh), the Tower's growth on `Growth
 `characters/rim.tres`, the trees and plants in `world/terrain/scatter/` — and the taste is his.
 **Still open**:
 
-- **The frame under the Elden Ring camera** — M–L, first: the camera that looks toward the horizon
+- **The frame under the Elden Ring camera** — M–L, first (**likely overtaken**, November
+  2026: on the PC nearly all of the frame was one field swapping a texture every frame, fixed
+  on the `[Effects]` branch, and the world now draws in 3 to 7 ms there; measure the Mac again
+  before doing any of what follows): the camera that looks toward the horizon
   sees several times the land the high one did. The forest runs about 45–50 ms a frame at
   1600 × 900, the open desert about 17 (a salt pan 30), against 16.7. Measured by hiding one layer
   at a time: the terrain's shading is the largest single cost (about 17 ms of the desert's frame;
