@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="ArrayMesh" path="res://world/effects/meshes/helix.res" id="4_helix"]
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_sprite.gdshader" id="5_sprite"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/shapes.png" id="6_shapes"]
+[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="7_light"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="8_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_swirl"]
+render_priority = 0
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/main_tiling = Vector2(1, 1.5)
+shader_parameter/main_speed = Vector2(0.35, 0.6)
+shader_parameter/warp_channel = Vector4(0, 0, 0, 1)
+shader_parameter/warp_tiling = Vector2(2, 1)
+shader_parameter/warp_speed = Vector2(0.1, 0.3)
+shader_parameter/warp = 0.3
+shader_parameter/polar = true
+shader_parameter/ends = Vector4(0, 0, 0.1, 0.25)
+shader_parameter/sharpen = 1.25
+shader_parameter/density = 4.0
+shader_parameter/heat = 0.6
+shader_parameter/edge = 0.2
+shader_parameter/ember = 0.2
+shader_parameter/cover = 0.75
+shader_parameter/glow = 0.5
+shader_parameter/nearer = 0.1
+
+[sub_resource type="ShaderMaterial" id="Paint_ribbon"]
+render_priority = 2
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/main_tiling = Vector2(2, 1)
+shader_parameter/main_speed = Vector2(1.5, 0)
+shader_parameter/ends = Vector4(0.1, 0.1, 0.2, 0.2)
+shader_parameter/sharpen = 0.75
+shader_parameter/density = 5.0
+shader_parameter/heat = 0.8
+shader_parameter/edge = 0.2
+shader_parameter/ember = 0.2
+shader_parameter/cover = 0.75
+shader_parameter/glow = 1.0
+shader_parameter/soft = 0.25
+
+[sub_resource type="QuadMesh" id="Mesh_swirl"]
+material = SubResource("Paint_swirl")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="Paint_mote"]
+render_priority = 2
+shader = ExtResource("5_sprite")
+shader_parameter/shapes = ExtResource("6_shapes")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/shape_channel = Vector4(1, 0, 0, 0)
+shader_parameter/along = true
+shader_parameter/spends = 0.75
+shader_parameter/density = 4.0
+shader_parameter/heat = 1.0
+shader_parameter/cover = 0.5
+shader_parameter/glow = 1.0
+shader_parameter/soft = 0.0
+
+[sub_resource type="QuadMesh" id="Mesh_mote"]
+material = SubResource("Paint_mote")
+size = Vector2(0.02, 0.1)
+
+[sub_resource type="ParticleProcessMaterial" id="Process_motes"]
+particle_flag_align_y = true
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.2
+emission_ring_radius = 1.0
+emission_ring_inner_radius = 0.8
+direction = Vector3(0, 1, 0)
+spread = 20.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.15
+radial_velocity_min = -1.25
+radial_velocity_max = -0.75
+gravity = Vector3(0, 0, 0)
+scale_min = 0.5
+scale_max = 1.25
+
+[node name="Vortex" type="Node3D"]
+script = ExtResource("8_effect")
+sustained = true
+fade = 0.25
+grounded = true
+
+[node name="Swirl" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.05, 0)
+mesh = SubResource("Mesh_swirl")
+script = ExtResource("3_layer")
+time = 0.25
+from_size = Vector3(0.5, 0.5, 0.5)
+to_size = Vector3(1, 1, 1)
+from_gone = 0.15
+spin = 0.25
+
+[node name="Ribbon1" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4_helix")
+surface_material_override/0 = SubResource("Paint_ribbon")
+script = ExtResource("3_layer")
+time = 0.25
+from_size = Vector3(1, 0.1, 1)
+to_size = Vector3(0.6, 0.3, 0.6)
+from_gone = 0.1
+spin = 0.75
+
+[node name="Ribbon2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+mesh = ExtResource("4_helix")
+surface_material_override/0 = SubResource("Paint_ribbon")
+script = ExtResource("3_layer")
+time = 0.25
+from_size = Vector3(1, 0.1, 1)
+to_size = Vector3(0.3, 0.4, 0.3)
+from_gone = 0.1
+spin = 1.0
+
+[node name="Motes" type="GPUParticles3D" parent="."]
+amount = 48
+lifetime = 0.75
+transform_align = 2
+process_material = SubResource("Process_motes")
+draw_pass_1 = SubResource("Mesh_mote")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+omni_range = 2.0
+script = ExtResource("7_light")
+time = 0.25
+from_energy = 0.0
+to_energy = 1.5

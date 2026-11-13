@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_sprite.gdshader" id="1_sprite"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/shapes.png" id="2_shapes"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="3_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="4_layer"]
+[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="5_light"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="6_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_flash"]
+render_priority = 3
+shader = ExtResource("1_sprite")
+shader_parameter/shapes = ExtResource("2_shapes")
+shader_parameter/sheet = ExtResource("3_noise")
+shader_parameter/shape_channel = Vector4(0, 0, 1, 0)
+shader_parameter/spends = 0.0
+shader_parameter/density = 3.0
+shader_parameter/heat = 1.0
+shader_parameter/cover = 0.5
+shader_parameter/glow = 1.5
+shader_parameter/soft = 0.25
+
+[sub_resource type="QuadMesh" id="Mesh_flash"]
+material = SubResource("Paint_flash")
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="Paint_ring"]
+render_priority = 2
+shader = ExtResource("1_sprite")
+shader_parameter/shapes = ExtResource("2_shapes")
+shader_parameter/sheet = ExtResource("3_noise")
+shader_parameter/shape_channel = Vector4(0, 0, 0, 1)
+shader_parameter/bite_tiling = 1.0
+shader_parameter/spends = 0.0
+shader_parameter/density = 4.0
+shader_parameter/heat = 0.7
+shader_parameter/edge = 0.25
+shader_parameter/cover = 0.75
+shader_parameter/glow = 0.5
+shader_parameter/soft = 0.25
+
+[sub_resource type="QuadMesh" id="Mesh_ring"]
+material = SubResource("Paint_ring")
+size = Vector2(1, 1)
+
+[node name="Split" type="Node3D"]
+script = ExtResource("6_effect")
+time = 0.35
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_flash")
+script = ExtResource("4_layer")
+time = 0.2
+from_size = Vector3(0.5, 0.5, 0.5)
+to_size = Vector3(1.5, 1.5, 1.5)
+size_ease = 0.25
+gone_ease = 1.0
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_ring")
+script = ExtResource("4_layer")
+from_size = Vector3(0.25, 0.25, 0.25)
+to_size = Vector3(1.25, 1.25, 1.25)
+size_ease = 0.25
+from_gone = 0.1
+gone_ease = 1.5
+
+[node name="Light" type="OmniLight3D" parent="."]
+omni_range = 4.0
+script = ExtResource("5_light")
+time = 0.25
+from_energy = 2.0

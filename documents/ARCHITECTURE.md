@@ -105,6 +105,8 @@ recruits' spots and the mist a body leaves in are all labelled so where they are
               motion: MotionState (legs) · ActionState (torso) · MotionInput · InputBuffer · Stamina
               damage: HitBox ──▶ HurtBox · AttackMove · HitStop
               magic: SpellBook ──▶ SpellBody · the phases (PhaseForm, PhaseFlight, …)
+                     SpellBody ──signals──▶ SpellLook ──▶ Effect (the looks, in the aspect's colours)
+              effects: Effect · EffectLayer · EffectLight · EffectWarmup
               EnemyGroup (Foe, FoeTemper) · Encounter · AggroWatch · SoraCache
               Npc · NpcHost · Pickup · MistPuff
   world/tower Tower · TowerBuilding · TowerLift · TowerStation · Resident, a building in the world
@@ -115,6 +117,7 @@ recruits' spots and the mist a body leaves in are all labelled so where they are
   items       Article → Consumable, General, Mystic, KeyItem, Ring, Weapon · Item · Inventory
       |
   magic       Spell ──▶ SpellCompiler (StepRule, SpellModifier) ──▶ SpellPlan · SpellPhase
+              SpellAspect (what a spell looks like: Rún's gold, unless a modifier turns it)
 ```
 
 **The dependency rule**: each layer knows only the layers below it. `characters/`, `items/` and
@@ -1030,8 +1033,10 @@ Spell (saved)        nature + its Principia in order        magic/spell.gd
 StepRule             one a nature and Principium            magic/library/<nature>/<key>.tres
 SpellModifier        what a ring or a skill changes         magic/modifiers/*.tres
 SpellCompiler        Spell + modifiers + Intellect + Psyche ──▶ SpellPlan      (pure)
-SpellPlan            the phases, the damage of a blow, the cooldown, the lines
+SpellPlan            the phases, the damage of a blow, the cooldown, the lines, the aspect
+SpellAspect          the colours a spell is drawn in        magic/aspects/<key>.tres
 SpellBook ──▶ SpellBody ──▶ SpellPhase.begin / tick / on_hit / end           world/magic/
+SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key ▶ a scene)  world/magic/looks/
 ```
 
 - **Compute, preview, apply.** `SpellCompiler.compile()` is the only place a spell's behaviour is
@@ -1083,8 +1088,37 @@ SpellBook ──▶ SpellBody ──▶ SpellPhase.begin / tick / on_hit / end  
   to the hit box for it: a blow that `breaks` cuts a wind-up short whatever its weight, and
   `pass_over()` has an opening skip a hurt box (a spell going for a fresh foe passes those it
   struck). A body can make another like itself (`twin()`: a fan, a split, a spawned bolt),
-  carrying the phases still to run. The body knows nothing of Principia. Its looks are
-  placeholders: a lit ball, a flat ring for what reaches round it, a streak for an arc.
+  carrying the phases still to run. The body knows nothing of Principia, and nothing of what
+  it looks like (next).
+- **Looks.** A body says what happens to it and draws nothing. A phase names what the spell
+  looks like by key, through two calls of the body's: `take_form()` for what the spell is from
+  then on (`bolt`, `wave`, `field`, `vortex`; no key for none, as a burst spends the bolt it
+  was), and `display()` for what happens once where it is (`burst`, `beat`, `split`, `cast`).
+  The body emits these (`formed`, `displayed`) and two of its own: `landed`, wherever a blow
+  of its lands, and `arced`, from a foe struck to each the strike arcs on to. `SpellLook`
+  (`world/magic/spell_look.gd`, a node of the body's scene, wired there by its signals) is the
+  one reader: it finds each key's scene in the set (`SpellLookSet`,
+  `world/magic/looks/set.tres`) and draws it as an `Effect` (§18) in the colours of the plan's
+  aspect. A form is carried with the body, as large as its `girth` (which the phases that
+  scaled the placeholder ball now scale), and **is left in the world to die away when the body
+  takes another form or ends, never cut off with it**; what is displayed is the world's from
+  the start. An effect that is `grounded` (a burst, a field) is laid on the ground under the
+  body. **A new look is a scene and a line of the set; a new kind of phase names its keys;
+  nothing in the body or the compiler branches on either.** A key with no scene shows
+  nothing, so a look can be missing without anything breaking. Every look is a placeholder
+  of mine for Roberto to restyle, scene by scene.
+- **Aspects: magic is gold.** What a spell looks like is a `SpellAspect`
+  (`magic/spell_aspect.gd`, files in `magic/aspects/`): three tones (a core that goes past
+  white, a body, and a contrast tone darker than the ground), the light it throws, and an
+  effect of its own laid over every form the spell takes (`flourish`). **A plan's aspect is
+  Rún's gold** (`SpellPlan.RUNE`, `rune.tres`; Roberto, November 2026: magic is golden, the
+  colour of Rún, and only another colour if a modifier makes it so). A modifier may name an
+  aspect, and `shape()` writes it on the plan as it writes every other field, the last
+  modifier to name one having it; `SpellLook` is the one reader. The first wired is his own
+  example: `arcing.tres`, the Lightning Bolt Ring's, names `lightning.tres`, a blue-white
+  with forks crackling over it (`crackle.tscn`). Which other rings and skills turn a spell,
+  and every colour, are his. The reasoning behind the three tones (light added to white sand
+  cannot be seen) is in `documents/EFFECTS.md` §4.
 - **Modifiers.** A `Ring` and a `Skill` may each carry a `spell_modifier`; a Character gathers
   them (`spell_modifiers()`: rings, then the skills held that work,
   `SkillTree.spell_modifiers_of()`) and the compiler has each `shape()` the plan and add its
@@ -1113,6 +1147,7 @@ SpellBook ──▶ SpellBody ──▶ SpellPhase.begin / tick / on_hit / end  
   | `pierces` | the spell passes through what it strikes | any | `SpellBody`, `PhaseFlight` |
   | `ending` | a phase more, after the spell's own | each appended | run as any phase is |
   | `refund` | a share of the cooldown left comes back if it struck | added | `SpellBook` |
+  | `aspect` | what the spell looks like | the last to name one | `SpellLook` |
 
   What the body does for a modifier it does for every phase alike, as each blow lands (the
   Life back through `Walker.mend()`, the blows held back through `Foe.tire()`), which is why an
@@ -3671,6 +3706,51 @@ the code and the data is the source language, and no translation ships yet. The 
   setting), and a blow on the leader shakes the camera (`WorldCamera.jolt()`, carried over from
   the battle's camera, off with the Screen Shake setting). Whoever is struck reels away from
   where the blow came from.
+- **Effects** (`world/effects/`, `assets/shaders/effects/`; the `[Effects]` branch, November
+  2026; the research behind them in `documents/EFFECTS.md`). An `Effect` is a scene of a few
+  simple layers in agreement, given one clock and one set of colours and gone when it is
+  over: meshes with pictures sliding over them (`EffectLayer`), particles, a `Trail3D`, a
+  light (`EffectLight`). **The mesh carries the shape and what slides over it the motion.**
+  - **Lives.** One that is over by itself lasts its `time` and frees itself; one that is
+    `sustained` (a bolt in flight, a field) stays until `stop()`, then is eaten away over its
+    `fade` while its particles live out. What changes as it runs is numbers on each layer's
+    node, read in the inspector: when it comes in, how it grows, how far it is eaten
+    (`from_gone` to `to_gone`), how it turns. `Effect.spawn()` sets one off in the world.
+  - **Three tones, never a colour of its own.** A layer's shader works out a heat from 0 to 1
+    and reads it through the effect's tones (`Effect.tint()`: `core`, `body`, `shade`, and
+    `light` for its lights), handed to every drawn part as instance uniforms, so one scene is
+    gold for Rún and blue for lightning with no material copied. The tones are laid as a
+    painter lays a light (`effect_tone()`): the contrast tone at the rim, the body over most
+    of it, the core only where it is hottest, and only the core raised past white.
+  - **It is laid over, not added** (`blend_premul_alpha`; each material's `cover` is how much
+    of the background its body hides). Light added to the white sand cannot be seen, and the
+    night's tonemapper turns any bright colour pale, so an effect is carried by a saturated
+    body at moderate brightness against a darker rim, with white kept for small hot spots.
+  - **`effect_lift`** (a shader global, `GameEnvironment`): what an unlit colour is raised by
+    to show as painted, one over the environment's exposure. Without it a colour written as
+    it should look came out darker than the sand the moon lights.
+  - **The shaders**, all reading `effect.gdshaderinc`: `effect_surface` (a mesh layer: a main
+    picture sliding, bent by a second, masked at the mesh's ends, eaten from where it is
+    thinnest, cooling to its contrast tone as it dies; `polar` reads a square as a ring,
+    `turned` runs the sheet's streaks up the mesh), `effect_sprite` (a square facing the eye,
+    what a particle wears, eaten over the particle's life; `along` makes it a streak laid
+    along its velocity) and `effect_ribbon` (a `Trail3D`'s ribbon, whose own colour stops at
+    1). Their clock is the layer's `age`, never `TIME`: an effect holds when the game holds
+    and slows when a blow holds time.
+  - **Generated, as the skin is.** `texture_maker.gd` bakes two sheets of four grey pictures
+    each, one a channel (`assets/textures/effects/noise.png`: clouds, cells, streaks and the
+    game's painted smoke, tiling; `shapes.png`: a soft dot, a brush's dab, a four-pointed
+    star, a ring), and `mesh_maker.gd` the meshes effects are laid on (`band`, `arc`, `dome`,
+    `orb`, `cone`, `helix`, each unwrapped so U runs the way its picture travels). Run either
+    with `--script` after changing it, then import. Both are placeholders Roberto's own
+    painted sheets and Blender meshes replace file for file.
+  - **Nothing is made ready in the middle of play.** `EffectWarmup` stands one hidden, still
+    copy of every effect in the world from the first frame (the looks of the set, each
+    aspect's flourish, the library), so the shaders are ready before the first spell.
+  - **Traps met.** A soft fade against what is behind (`soft`) hides a layer lying on the
+    ground whole: ground marks have none, and stand a little nearer the eye (`nearer`).
+    Polar lookups need a sheet without mipmaps, or a seam is drawn where the turn wraps.
+    `Trail3D` in 4.8 beta 1 extends `Line3D`, not the `LineBase3D` the online manual names.
 - **Mist.** A body that leaves the world goes in mist (Roberto, November 2026).
   `Avatar.vanish()` fades the body over a time while a `MistPuff`
   (`world/effects/mist_puff.tscn`) rises from where it stands: three wisps of the painted smoke,
@@ -4006,7 +4086,7 @@ renaming pass: the comment check once every function had one, and the parent che
 left three state nodes under a parent that no longer existed — Godot rebuilt the missing branch in
 silence, and only a probe caught it.
 
-**The suite is committed**: sixteen probes in `tests/probes/`, run with `tests/run.sh` (all of
+**The suite is committed**: seventeen probes in `tests/probes/`, run with `tests/run.sh` (all of
 them, or the ones named). The runner runs each probe headless with `--fixed-fps 60` under a
 watchdog that stops one still running after `PROBE_SECONDS` (300) of wall time — never a frame
 count, since headless frames spin at about 5 µs each while a scene loads on its thread, and a
@@ -4064,6 +4144,12 @@ any change to a look and judge the pictures: a layout check that passes is not o
   frames apart in time), with the GPU's time over it as a "FRAME" line.
 - **`foliage`** and **`riding`** — approaches through the trees' old draw boundary with the
   mesh simplification measured, and the riding probe's transitions as real frames.
+- **`effects`** — effects through their lives, each as one sheet of pictures side by side at
+  the ages asked (`SHOT_AGES`): `SHOT_EFFECTS` sets scenes off by themselves (a sustained one
+  carried across the view, `SHOT_REACH` for its size, `SHOT_TINT` for the aspect), and
+  `SHOT_SPELLS` has the leader cast real spells at two foes standing still
+  (`"creation;creation+calamity"`), `SHOT_RING` naming a ring worn for it. `Trail3D` grows
+  only on drawn frames, so this look, not a probe, is where a trail is judged.
 
 The fight of turns took its looks with it: there is no battle plain, loaded or aiming, and no
 result screen to shoot.
@@ -4071,6 +4157,13 @@ result screen to shoot.
 **What each probe covers.** The combat and rules probes went with the battle; the levels probe
 became skills and the kits probe roster.
 
+- **effects** — a plan's aspect: Rún's gold by default, lightning under the arcing ring's
+  modifier, the same every time it is compiled, and untouched by a modifier that names none;
+  a look in the set for every key a phase, the book or the body names; every effect taking
+  the colours given on every part and ending (at its time, or only once stopped); the
+  warm-up keeping one hidden, still copy of each; a cast bolt carried by its body in the
+  plan's colours, left in the world to die away when the body ends, with the crackle over it
+  under the ring; a burst laid on the ground as wide as it reaches.
 - **foes** — bands stood in a yard of its own: every foe a body with a machine of its own, the
   leader turning where it stands swinging nobody round it; a foe choosing its blow by how far
   its prey stands and what its temper has, running in for it, two of a band at most striking at
@@ -4245,7 +4338,8 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
                           ring_of_vigor, hourglass_ring, lightning_ring, eagle_talisman,
                           beloved_nightsbane, elk_signet, iron_sword (.tres)
 magic/       spell.gd  step_rule.gd  spell_phase.gd  spell_modifier.gd  spell_plan.gd
-             spell_compiler.gd
+             spell_compiler.gd  spell_aspect.gd
+             aspects/     rune (Rún's gold, every plan's)  lightning (.tres)
              library/     offensive/  <principium>.tres (the ten rules of a nature)
              modifiers/   arcing (a ring's) and the spell skills' (.tres)
 world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environment.gd
@@ -4260,7 +4354,14 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
              damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
                           library/  <the swings and the foes' blows>.tres
              magic/       spell_book.gd  spell_body.gd/.tscn  phases/  phase_<kind>.gd
-             effects/     mist_puff.gd/.tscn/.gdshader (the mist a body goes to)
+                          spell_look.gd  spell_look_set.gd
+                          looks/    set.tres (a key ▶ a scene)  bolt  wave  field  beat  vortex
+                                    burst  split  cast  impact  arc  crackle (.tscn)
+             effects/     effect.gd  effect_layer.gd  effect_light.gd  effect_warmup.gd
+                          texture_maker.gd  mesh_maker.gd (run with --script)
+                          meshes/   band  arc  dome  orb  cone  helix (.res, generated)
+                          library/  <effects that are not a spell's>.tscn
+                          mist_puff.gd/.tscn/.gdshader (the mist a body goes to)
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)
              encounter.gd  enemy_group.gd/.tscn  foe.gd/.tscn
@@ -4331,6 +4432,8 @@ assets/      fonts/       Spectral (Regular, SemiBold, Italic)  Zilla Slab (Bold
                           noise  wind  swash  water  night_sky  rock  blade  paint  dressing
                           sight  smoke  moon_shade  terrain_relief (.gdshaderinc, shared)
                           ripples  sand_marks  grass_bend (.glsl, the scrolling fields)
+                          effects/  effect.gdshaderinc  effect_surface  effect_sprite
+                                    effect_ribbon (.gdshader)
              models/      mixamo/  xbot.glb  mixamo_bones.tres  SOURCE.md  moves/ (shared clips)
                           moves/  universal_animation_library(_2).glb  rigify_bones.tres
                                   unreal_bones.tres  SOURCE.md (Quaternius's clips)
@@ -4343,6 +4446,8 @@ assets/      fonts/       Spectral (Regular, SemiBold, Italic)  Zilla Slab (Bold
                           nature/  kit/ (Quaternius trees and plants)  scans/ (Poly Haven rock
                           and wood scans)  SOURCE.md (every file's origin and licence)
              textures/    limestone/    marble_cliff_04 (_diff, _nor_gl .jpg)  SOURCE.md
+                          effects/      noise.png  shapes.png (generated: four grey pictures
+                                        a sheet, one a channel)
                           portraits/    the companions who have art, player_male
                                         player_female (_portrait.png; no longer shown, kept
                                         for Roberto to delete)

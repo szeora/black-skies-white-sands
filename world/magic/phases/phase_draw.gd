@@ -5,11 +5,17 @@ extends SpellPhase
 # second, and ends with a light blow on those it gathered (this phase's share, within
 # `clasp`). It may first set itself a way in front of the caster (`ahead`), or on the foe it
 # was cast at, when it is how the spell begins. It reaches as much further as the spell's plan
-# has draws reach.
+# has draws reach. While it draws the spell has the form of a vortex as wide as it reaches
+# (`LOOK`), and its last blow is shown as a burst (`CLASP`).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
+
+const LOOK: StringName = &"vortex"
+const CLASP: StringName = &"burst"
+
+# -------------------------------------------------------------------------------------------------
 
 @export var radius: float = 6.0
 @export var time: float = 1.5
@@ -24,7 +30,7 @@ var _reach: float = 0.0
 # HOOKS
 # =================================================================================================
 
-# Sets the point the foes are drawn to and shows how far it reaches.
+# Sets the point the foes are drawn to and takes the form that shows how far it reaches.
 func begin(body: Node3D) -> void:
 	var bolt: SpellBody = body as SpellBody
 	_clock = 0.0
@@ -34,7 +40,7 @@ func begin(body: Node3D) -> void:
 		bolt.global_position = bolt.caster.global_position \
 				+ bolt.caster.heading * ahead + Vector3.UP * SpellBody.HIGH
 	_reach = radius * bolt.plan.draw_scale
-	bolt.show_ring(_reach, time)
+	bolt.take_form(LOOK, _reach)
 	pass
 
 # Draws every foe in reach for the tick; over when its time is, with its blow.
@@ -46,4 +52,6 @@ func tick(body: Node3D, delta: float) -> bool:
 	if _clock < time:
 		return false
 	bolt.arm(share, SpellBody.round_box(clasp), true)
+	bolt.take_form(&"")
+	bolt.display(CLASP, clasp)
 	return true

@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="4_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_fork"]
+render_priority = 3
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/turned = true
+shader_parameter/main_tiling = Vector2(1, 0.5)
+shader_parameter/main_speed = Vector2(0, -3)
+shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
+shader_parameter/warp_tiling = Vector2(0.5, 2)
+shader_parameter/warp_speed = Vector2(0, -6)
+shader_parameter/warp = 0.75
+shader_parameter/ends = Vector4(0.25, 0.25, 0.1, 0.1)
+shader_parameter/sharpen = 3.0
+shader_parameter/density = 8.0
+shader_parameter/heat = 1.25
+shader_parameter/edge = 0.15
+shader_parameter/ember = 0.5
+shader_parameter/cover = 0.5
+shader_parameter/glow = 1.5
+
+[sub_resource type="QuadMesh" id="Mesh_fork1"]
+material = SubResource("Paint_fork")
+size = Vector2(0.6, 1.5)
+
+[sub_resource type="QuadMesh" id="Mesh_fork2"]
+material = SubResource("Paint_fork")
+size = Vector2(0.6, 1.25)
+
+[sub_resource type="QuadMesh" id="Mesh_fork3"]
+material = SubResource("Paint_fork")
+size = Vector2(0.5, 1.75)
+
+[node name="Crackle" type="Node3D"]
+script = ExtResource("4_effect")
+sustained = true
+fade = 0.15
+
+[node name="Fork1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7, 0.7, 0, -0.7, 0.7, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("Mesh_fork1")
+script = ExtResource("3_layer")
+spin = 0.75
+
+[node name="Fork2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, -1, 0.7, 0.7, 0, 0.7, -0.7, 0, 0, 0, 0)
+mesh = SubResource("Mesh_fork2")
+script = ExtResource("3_layer")
+spin = -1.0
+
+[node name="Fork3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0.95, 0, -0.95, 0.3, 0, 0, 0)
+mesh = SubResource("Mesh_fork3")
+script = ExtResource("3_layer")
+spin = 0.5

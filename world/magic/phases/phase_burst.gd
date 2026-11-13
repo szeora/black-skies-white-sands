@@ -4,13 +4,18 @@ extends SpellPhase
 # A blow that breaks out round the spell where it is, all at once, reaching `radius` on every
 # side: everything there takes this phase's share, or, `even`, that share is one blow divided
 # evenly among all it reaches. It may stand a way in front of the caster instead (`ahead`),
-# and may give the caster back a part of what it takes (`drain`). It lasts as long as its
-# ring is shown, and breaks out again after it as often as the spell's plan has bursts repeat,
-# at the share the plan gives a repeat.
+# and may give the caster back a part of what it takes (`drain`). It holds a moment (`hold`),
+# and breaks out again after it as often as the spell's plan has bursts repeat, at the share
+# the plan gives a repeat. Whatever form the spell had is spent in the burst, which is shown as
+# wide as it reaches (`LOOK`).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
+
+const LOOK: StringName = &"burst"
+
+# -------------------------------------------------------------------------------------------------
 
 @export var radius: float = 4.0
 @export var hold: float = 0.25
@@ -25,7 +30,7 @@ var _again: int = 0
 # HOOKS
 # =================================================================================================
 
-# Breaks out: the hit box looks once round the spell, and the ring shows how far.
+# Breaks out: the hit box looks once round the spell, and the burst shows how far.
 func begin(body: Node3D) -> void:
 	var bolt: SpellBody = body as SpellBody
 	_clock = 0.0
@@ -36,7 +41,7 @@ func begin(body: Node3D) -> void:
 	_break_out(bolt, 1.0)
 	pass
 
-# Over once its ring has been shown, and every repeat of it after.
+# Over once it has held its moment, and every repeat of it after.
 func tick(body: Node3D, delta: float) -> bool:
 	_clock += delta
 	if _clock < hold:
@@ -59,12 +64,13 @@ func on_hit(body: Node3D, _hurt: Area3D) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The burst itself: the hit box looks once round the spell at a share of this phase's own, and
-# the ring shows how far.
+# The burst itself: the hit box looks once round the spell at a share of this phase's own, the
+# spell's form is spent and the burst is shown as wide as it reaches.
 func _break_out(bolt: SpellBody, part: float) -> void:
 	var each: float = share * part
 	if even:
 		each /= float(maxi(bolt.foes_near(bolt.global_position, radius).size(), 1))
 	bolt.arm(each, SpellBody.round_box(radius), true)
-	bolt.show_ring(radius, hold)
+	bolt.take_form(&"")
+	bolt.display(LOOK, radius)
 	pass

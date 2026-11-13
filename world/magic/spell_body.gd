@@ -9,13 +9,21 @@ extends Node3D
 # here for every phase alike: a strike arcs on to the foes near the one struck (`SpellPlan.arcs`).
 # After its last phase it is gone. The body knows nothing of Principia: only phases.
 #
-# Placeholder looks: a lit ball, a flat ring for whatever reaches round it, a streak for an arc.
+# Nor does it know what it looks like. It says what happens to it, and its Look draws it
+# (SpellLook, wired in the scene): the form it takes (`take_form()`: a bolt, a wave, a field,
+# by the key the phase names), what it shows once where it is (`display()`: a burst, a split),
+# a blow landed (`landed`), a strike arcing on (`arced`); `girth` is how large its form is,
+# and `form` the key of the one it has.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal ended(body: SpellBody)
+signal formed(key: StringName, size: float)
+signal displayed(key: StringName, size: float, at: Vector3)
+signal landed(at: Vector3)
+signal arced(from: Vector3, to: Vector3)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -28,10 +36,8 @@ const GROUND_REACH: float = 3.0
 const GROUND_GRIP: float = 10.0
 const ROUND_HIGH: float = 2.5
 const AGE_MOST: float = 20.0
-const ARC_TIME: float = 0.15
-const ARC_THICK: float = 0.06
-const RING_THICK: float = 0.04
 const TWIN_APART: float = 0.5
+const GIRTH_LEAST: float = 0.6
 
 # -------------------------------------------------------------------------------------------------
 
@@ -41,6 +47,8 @@ var target: Node3D = null
 var way: Vector3 = Vector3.FORWARD
 var speed: float = SPEED
 var box: Vector3 = BOX
+var girth: Vector3 = Vector3.ONE
+var form: StringName = &""
 var lesser: float = 1.0
 var breaks: bool = false
 var pierces: bool = false
@@ -51,10 +59,6 @@ var age: float = 0.0
 
 @onready var hit_box: HitBox = %Hit
 @onready var arc_box: HitBox = %Arc
-@onready var shape: MeshInstance3D = %Shape
-@onready var ring: MeshInstance3D = %Ring
-
-var _ring_left: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -72,7 +76,7 @@ func launch(of: SpellPlan, by: Walker, at: Node3D, from: Vector3, toward: Vector
 	pierces = of.pierces
 	global_position = from
 	head(toward)
-	shape.scale = Vector3.ONE * lerpf(0.6, 1.0, clampf(share, 0.0, 1.0))
+	girth = Vector3.ONE * lerpf(GIRTH_LEAST, 1.0, clampf(share, 0.0, 1.0))
 	pass
 
 # Where a spell cast by a walker comes to be: at its hand, in front of it.
@@ -170,6 +174,7 @@ func twin(turned: float, share: float, first: SpellPhase = null,
 			made.phases.append(phases[later].duplicate() as SpellPhase)
 	made.speed = speed
 	made.box = box
+	made.girth = girth
 	made.breaks = breaks
 	made.pierces = pierces
 	return made
@@ -179,11 +184,17 @@ func run_next(phase: SpellPhase) -> void:
 	phases.insert(index + 1, phase.duplicate() as SpellPhase)
 	pass
 
-# Shows a flat ring so far round the body for a time: what reaches round it.
-func show_ring(radius: float, time: float) -> void:
-	ring.scale = Vector3(radius, 1.0, radius)
-	ring.visible = true
-	_ring_left = time
+# Has the spell take a form from now on, by the key of its look and as large as asked: what it
+# is until it takes another or ends (a bolt, a wave, a field). No key is no form at all.
+func take_form(key: StringName, size: float = 1.0) -> void:
+	form = key
+	formed.emit(key, size)
+	pass
+
+# Shows something once where the spell is, by the key of its look and as large as asked: a
+# burst, a split.
+func display(key: StringName, size: float = 1.0) -> void:
+	displayed.emit(key, size, global_position)
 	pass
 
 # Gives its caster back some Life.
@@ -211,16 +222,12 @@ func finish() -> void:
 func _ready() -> void:
 	add_to_group(GROUP)
 	hit_box.struck.connect(_on_struck)
-	ring.visible = false
 	pass
 
 # Runs the phase under way for a tick, and begins the next when it is over; ends after the
 # last, when its caster is gone, or when it has gone on far too long.
 func _physics_process(delta: float) -> void:
 	age += delta
-	if _ring_left > 0.0:
-		_ring_left -= delta
-		ring.visible = _ring_left > 0.0
 	if plan == null or not is_instance_valid(caster) or age > AGE_MOST:
 		finish()
 		return
@@ -251,13 +258,14 @@ func _begin(which: int) -> void:
 # told, and the strike arcs on to the foes near it when the plan has it arc.
 func _on_struck(hurt: HurtBox) -> void:
 	var foe: Foe = hurt.get_parent() as Foe
-	var landed: int = hit_box.damage
+	var took: int = hit_box.damage
+	landed.emit(middle_of(foe) if foe != null else hurt.global_position)
 	if foe != null and not struck.has(foe):
 		struck.append(foe)
 		lesser *= 1.0 + plan.per_foe
 		hit_box.damage = maxi(roundi(float(hit_box.damage) * (1.0 + plan.per_foe)), 1)
 	if plan.siphon > 0.0:
-		mend_caster(maxi(roundi(float(landed) * plan.siphon), 1))
+		mend_caster(maxi(roundi(float(took) * plan.siphon), 1))
 	if foe != null and plan.silence > 0.0:
 		foe.tire(plan.silence)
 	if index >= 0 and index < phases.size():
@@ -269,23 +277,8 @@ func _on_struck(hurt: HurtBox) -> void:
 		if near == foe or reached >= plan.arcs:
 			continue
 		reached += 1
-		arc_box.damage = maxi(roundi(float(landed) * plan.arc_share), 1)
+		arc_box.damage = maxi(roundi(float(took) * plan.arc_share), 1)
 		arc_box.wielder = foe
-		_show_arc(middle_of(foe), middle_of(near))
+		arced.emit(middle_of(foe), middle_of(near))
 		near.hurt_box.take_hit(arc_box)
-	pass
-
-# Shows a streak between two points for a moment: an arc of the spell.
-func _show_arc(from: Vector3, to: Vector3) -> void:
-	var streak: MeshInstance3D = MeshInstance3D.new()
-	var bar: BoxMesh = BoxMesh.new()
-	bar.size = Vector3(ARC_THICK, ARC_THICK, maxf(from.distance_to(to), 0.1))
-	bar.material = shape.get_surface_override_material(0)
-	streak.mesh = bar
-	streak.name = "ArcStreak"
-	get_parent().add_child(streak)
-	streak.global_position = (from + to) * 0.5
-	if not from.is_equal_approx(to) and absf((to - from).normalized().y) < 0.99:
-		streak.look_at(to)
-	get_tree().create_timer(ARC_TIME).timeout.connect(streak.queue_free)
 	pass

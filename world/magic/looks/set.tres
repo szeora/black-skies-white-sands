@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SpellLookSet" format=3]
+
+[ext_resource type="Script" path="res://world/magic/spell_look_set.gd" id="1_set"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/bolt.tscn" id="2_bolt"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/burst.tscn" id="3_burst"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/impact.tscn" id="4_impact"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/wave.tscn" id="5_wave"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/field.tscn" id="6_field"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/beat.tscn" id="7_beat"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/vortex.tscn" id="8_vortex"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/split.tscn" id="9_split"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/cast.tscn" id="10_cast"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/arc.tscn" id="11_arc"]
+
+[resource]
+script = ExtResource("1_set")
+looks = Dictionary[StringName, PackedScene]({
+&"arc": ExtResource("11_arc"),
+&"beat": ExtResource("7_beat"),
+&"bolt": ExtResource("2_bolt"),
+&"burst": ExtResource("3_burst"),
+&"cast": ExtResource("10_cast"),
+&"field": ExtResource("6_field"),
+&"impact": ExtResource("4_impact"),
+&"split": ExtResource("9_split"),
+&"vortex": ExtResource("8_vortex"),
+&"wave": ExtResource("5_wave")
+})

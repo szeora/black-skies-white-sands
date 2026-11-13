@@ -129,6 +129,21 @@ fiction as display text.
   placeholder spots for Roberto to move. With room in the party a recruit joins it; with
   three marching `RecruitPanel` asks whose place they take, or the Tower. Whoever goes to the
   Tower, and every foe that falls, leaves in mist (`Avatar.vanish()`).
+- **Magic is gold, and an effect has three tones, never a colour** (the `[Effects]` branch,
+  November 2026; architecture §13a and §18, the reasoning in `documents/EFFECTS.md`). A
+  spell's look is its plan's `SpellAspect`: Rún's gold unless a modifier names another
+  (`SpellModifier.aspect`, as `arcing.tres` names lightning). The spell's body draws nothing:
+  a phase names a look by key (`SpellBody.take_form()`, `display()`), `SpellLook` finds its
+  scene in `world/magic/looks/set.tres` and draws it in the aspect's colours. **A new look is
+  a scene and a line of the set, never a branch.** Every effect is an `Effect`
+  (`world/effects/`) of layers drawn by the three effect shaders from the generated sheets
+  and meshes (`texture_maker.gd`, `mesh_maker.gd`, run with `--script`, then import). It is
+  **laid over, never added** (light added to white sand cannot be seen), carried by a
+  saturated body against a darker rim with white kept for small hot spots, and runs on its
+  layers' `age`, never `TIME`. A new effect is listed for `EffectWarmup`, or it hitches the
+  first time it shows. **`tests/look.sh effects`** shoots an effect (`SHOT_EFFECTS`) or a real
+  cast (`SHOT_SPELLS`, `SHOT_RING`) through its life on one sheet: judge an effect there, over
+  the sand, before calling it done. Every look and colour is a placeholder for Roberto.
 - **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
   architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
   the Grimoire's words and the cast both come from that plan. What a Principium does is its

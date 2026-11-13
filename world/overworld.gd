@@ -90,7 +90,8 @@ func waters() -> Array[WaterBody]:
 
 # Sets everything down on the ground, stands the party where they left off (inside the Tower by
 # its south door for a run not yet out, or come home), adopts the packs, the relics and the Tower's
-# NPCs, wires the Tower's stations, lift and residents, and starts the music and the bed.
+# NPCs, wires the Tower's stations, lift and residents, keeps a hidden copy of every effect so
+# none is made ready in the middle of play, and starts the music and the bed.
 func _ready() -> void:
 	_take_run()
 	for child: Node in actors.get_children():
@@ -141,6 +142,9 @@ func _ready() -> void:
 	add_child(aggro)
 	aggro.began.connect(_on_fight_began)
 	aggro.ended.connect(_on_fight_ended)
+	var warmup: EffectWarmup = EffectWarmup.new()
+	warmup.name = "Warmup"
+	add_child(warmup)
 	_mark_dropped_sora()
 	_play_place(true)
 	_reveal(true)

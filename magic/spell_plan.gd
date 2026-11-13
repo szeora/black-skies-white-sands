@@ -5,13 +5,15 @@ extends RefCounted
 # run, the damage of one whole blow, the cooldown, what the modifiers add, and the lines that
 # say it all. The Grimoire prints the lines and the cast runs the phases, both off this one
 # value, so what is read is what is cast. It is never changed after it is made: a body is
-# given copies of the phases (`fresh_phases()`).
+# given copies of the phases (`fresh_phases()`). What the spell looks like is on it too
+# (`aspect`): the gold of RÃºn, unless a modifier named another.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const REFUND_MOST: float = 0.5
+const RUNE: SpellAspect = preload("res://magic/aspects/rune.tres")
 
 # -------------------------------------------------------------------------------------------------
 
@@ -40,6 +42,8 @@ var burst_repeats: int = 0
 var burst_repeat_share: float = 0.0
 var pierces: bool = false
 var refund: float = 0.0
+var aspect: SpellAspect = RUNE
+
 
 # =================================================================================================
 # METHODS

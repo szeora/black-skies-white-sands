@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellAspect" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_aspect.gd" id="1_aspect"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/crackle.tscn" id="2_crackle"]
+
+[resource]
+script = ExtResource("1_aspect")
+key = &"lightning"
+display_name = "Lightning"
+core = Color(0.92, 0.97, 1, 1)
+body = Color(0.2, 0.45, 1, 1)
+shade = Color(0.04, 0.05, 0.4, 1)
+light = Color(0.55, 0.75, 1, 1)
+flourish = ExtResource("2_crackle")

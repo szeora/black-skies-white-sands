@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SpellAspect" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_aspect.gd" id="1_aspect"]
+
+[resource]
+script = ExtResource("1_aspect")
+key = &"rune"
+display_name = "Rún"
+core = Color(1, 0.92, 0.7, 1)
+body = Color(0.95, 0.55, 0.08, 1)
+shade = Color(0.45, 0.16, 0.02, 1)
+light = Color(1, 0.75, 0.35, 1)

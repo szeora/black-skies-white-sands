@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="4_light"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="5_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_pulse"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 0, 1)
+shader_parameter/main_tiling = Vector2(2, 0.25)
+shader_parameter/main_speed = Vector2(0, -0.5)
+shader_parameter/polar = true
+shader_parameter/ends = Vector4(0, 0, 0.8, 0.05)
+shader_parameter/sharpen = 0.75
+shader_parameter/density = 6.0
+shader_parameter/heat = 0.8
+shader_parameter/edge = 0.2
+shader_parameter/ember = 0.2
+shader_parameter/cover = 0.75
+shader_parameter/glow = 1.0
+shader_parameter/nearer = 0.2
+
+[sub_resource type="QuadMesh" id="Mesh_pulse"]
+material = SubResource("Paint_pulse")
+size = Vector2(2, 2)
+
+[node name="Beat" type="Node3D"]
+script = ExtResource("5_effect")
+time = 0.5
+grounded = true
+
+[node name="Pulse" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.08, 0)
+mesh = SubResource("Mesh_pulse")
+script = ExtResource("3_layer")
+from_size = Vector3(0.2, 0.2, 0.2)
+to_size = Vector3(1, 1, 1)
+size_ease = 0.3
+from_gone = 0.05
+gone_ease = 2.0
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+omni_range = 2.0
+script = ExtResource("4_light")
+from_energy = 2.0

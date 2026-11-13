@@ -33,7 +33,7 @@ CollisionObject3D PhysicsRayQueryParameters3D PhysicsShapeQueryParameters3D
 PhysicsDirectSpaceState3D GradientTexture1D Gradient Font FontFile TextServer RID AABB
 HeightMapShape3D WorldBoundaryShape3D Image ImageTexture MultiMesh ConcavePolygonShape3D
 Compositor CompositorEffect RenderingDevice RDShaderFile SurfaceTool ArrayMesh Curve3D Curve2D
-Path3D Texture2DRD""".split())
+Path3D Texture2DRD Trail3D Line3D LineBase3D""".split())
 
 GODOT_CALLS = set("""get_children add_child remove_child queue_free instantiate duplicate emit
 connect print push_warning load preload lerp clamp min max abs round floor ceil sin cos atan2 randf

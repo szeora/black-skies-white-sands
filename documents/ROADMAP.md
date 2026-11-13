@@ -21,6 +21,41 @@ it is Roberto's to rewrite, and until he does it does not describe the game that
 
 ## Already built
 
+**The `[Effects]` branch, November 2026: the look, begun with the effects** (Roberto: placeholder
+models are fine, but the game now asks for cohesion; magic is golden, the colour of Rún, and
+another colour only if a modifier makes it so; he works from a Windows PC with an RTX 5060
+now). Under way; what is done so far, in the order it was built. Every look, colour and number
+is a placeholder of mine for him to restyle.
+
+- **The tests run on the PC.** `tests/machine.sh` holds what differs between the Mac and the
+  PC, the document checker reads Windows paths, and the import files are as Godot 4.8 beta 1
+  writes them. The skill's `lint.py` does not run on Windows as it is (a fix is proposed to
+  the skill); a corrected copy was run for this branch.
+- **Research written down** (`documents/EFFECTS.md`): what stock Godot gives this card (no
+  DLSS and no Reflex outside NVIDIA's fork, and he chose to stay on stock), how an effect is
+  built, why gold is hard on white sand, painted surfaces under real light, camera, mounted
+  movement, sound; and what could not be read (onetupthree's videos).
+- **The effect kit** (architecture §18): `Effect`, its layers and lights; three shaders that
+  draw every layer from two generated sheets of grey pictures and six generated meshes; three
+  tones in place of a colour, laid over and never added; a lift that shows unlit colours as
+  painted under the night's exposure; a hidden copy of every effect kept from the first frame.
+- **Spells drawn in gold** (architecture §13a): `SpellAspect`, Rún by default and lightning
+  for the arcing ring's modifier; the spell's body emitting what happens to it and `SpellLook`
+  drawing it from a set of eleven looks (bolt, wave, field and its beat, vortex, burst, split,
+  cast, impact, arc, and lightning's crackle), each form left in the world to die away. The
+  lit ball, the hoop and the bar are gone.
+- **A probe and a look for them**: the `effects` probe (34 checks) and `tests/look.sh
+  effects`, which shoots an effect or a real cast through its life on one sheet.
+
+**Still to do on the branch**, as planned with him: effects for the sword, for movement and
+for bodies (the swing's trail, sparks, the dash's streak, landing dust, spectral mounts, Sora
+flying to the leader); an Effects option on the Graphics page; the camera; dashes and double
+jumps on the mount; fidelity and painted surfaces (measured tiers for the card, frame caps
+past 120, low latency, a surface shader with stand-in brushed maps); sound events, reverb and
+music on the beat; the interface the effects touch and a review of the rest. Not yet looked
+at in pictures: the vortex, the split and the arc between foes by themselves, any effect over
+grass, stone, water and the sky, and anything at a tier above Low.
+
 **Movement, November 2026: the first step to an action RPG.** Roberto's call: combat is to be
 remodelled into an action RPG, starting with how characters move. Built on the `[Movement]`
 branch, after his `soulslike-rpg` project's state machine and Deadlock's movement: every walker

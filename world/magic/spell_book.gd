@@ -23,6 +23,7 @@ const BODY: PackedScene = preload("res://world/magic/spell_body.tscn")
 const AIM_REACH: float = 30.0
 const AIM_CONE: float = 0.5
 const COPY_ASIDE: float = 0.7
+const CAST: StringName = &"cast"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -130,7 +131,7 @@ func _physics_process(delta: float) -> void:
 
 # Sets a plan's bodies off at a walker's hand, heading the way they face and aimed at what
 # they are locked on or the foe most nearly ahead: the spell and the copies its plan has
-# beside it, each landing a share of what it does.
+# beside it, each landing a share of what it does. The cast is shown at the hand (`CAST`).
 func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
 	var made: Array[SpellBody] = []
 	var room: Node = caster.get_parent()
@@ -146,6 +147,7 @@ func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
 		body.launch(plan, caster, at, from + aside * off, caster.heading,
 				share * (1.0 if copy == 0 else plan.copy_share))
 		made.append(body)
+	made[0].display(CAST)
 	return made
 
 # A body of a spell that gives cooldown back is gone (asked as it leaves the tree, after its

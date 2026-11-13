@@ -12,9 +12,11 @@ extends Resource
 # more part to every split (`splits`), draws that reach further (`draw_scale`), fields that
 # last longer (`field_scale`), bursts that break out again (`burst_repeats`), spells that pass
 # through what they strike (`pierces`), a phase more at the spell's end (`ending`), and a
-# share of the cooldown given back when the spell struck (`refund`). One with a rule of its
-# own extends this and overrides `shape()`. `only_first` keeps it to spells begun with one
-# Principium; `weight` is the seconds it adds to the cooldown. Placeholders, all of them.
+# share of the cooldown given back when the spell struck (`refund`). It may also change what
+# the spell looks like (`aspect`: gold is what magic is until one does; the last modifier to
+# name one has it). One with a rule of its own extends this and overrides `shape()`.
+# `only_first` keeps it to spells begun with one Principium; `weight` is the seconds it adds to
+# the cooldown. Placeholders, all of them.
 
 # =================================================================================================
 # ELEMENTS
@@ -45,6 +47,7 @@ extends Resource
 @export var pierces: bool = false
 @export var ending: SpellPhase = null
 @export var refund: float = 0.0
+@export var aspect: SpellAspect = null
 
 # =================================================================================================
 # METHODS
@@ -59,8 +62,8 @@ func applies(spell: Spell) -> bool:
 # =================================================================================================
 
 # Changes a plan being compiled: the most arcs and copies any modifier gives, its potency
-# over the others', its numbers added to or multiplied over theirs, and its ending phase
-# after the spell's own.
+# over the others', its numbers added to or multiplied over theirs, its ending phase after
+# the spell's own, and its aspect in place of the one the plan had.
 func shape(plan: SpellPlan) -> void:
 	plan.potency *= potency
 	if arcs > plan.arcs:
@@ -84,4 +87,7 @@ func shape(plan: SpellPlan) -> void:
 	plan.refund = minf(plan.refund + refund, SpellPlan.REFUND_MOST)
 	if ending != null:
 		plan.phases.append(ending)
+	if aspect != null:
+		plan.aspect = aspect
 	pass
+

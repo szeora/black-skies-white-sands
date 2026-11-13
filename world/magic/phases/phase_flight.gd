@@ -9,7 +9,9 @@ extends SpellPhase
 # through, or is on its way back), when it has gone its `reach`, when something solid stops
 # it, or, returning, when it is back; one sent at a fresh foe where there is none is over at
 # once. Its hit box is opened anew, so a spell that comes back strikes again; one going for a
-# fresh foe passes over those it has struck.
+# fresh foe passes over those it has struck. A spell in flight has the form of a wave once it
+# is widened and of a bolt otherwise (`WAVE`, `BOLT`); one that was either already stays what
+# it was.
 
 # =================================================================================================
 # ELEMENTS
@@ -17,6 +19,8 @@ extends SpellPhase
 
 const BACK: float = 1.0
 const HOMING_BACK: float = 12.0
+const BOLT: StringName = &"bolt"
+const WAVE: StringName = &"wave"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -71,7 +75,11 @@ func begin(body: Node3D) -> void:
 		bolt.head(Walker.flat(bolt.way))
 	if widen != 1.0:
 		bolt.box.x *= widen
-		bolt.shape.scale.x *= widen
+		bolt.girth.x *= widen
+	if widen != 1.0:
+		bolt.take_form(WAVE)
+	elif bolt.form != BOLT and bolt.form != WAVE:
+		bolt.take_form(BOLT)
 	bolt.pierces = bolt.pierces or pierce
 	bolt.breaks = bolt.breaks or breaks
 	bolt.arm(share)

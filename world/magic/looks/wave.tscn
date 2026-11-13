@@ -1,0 +1,123 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="ArrayMesh" path="res://world/effects/meshes/arc.res" id="3_arc"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="4_layer"]
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_sprite.gdshader" id="5_sprite"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/shapes.png" id="6_shapes"]
+[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="7_light"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="8_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_crest"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 0, 1)
+shader_parameter/main_tiling = Vector2(1.5, 0.5)
+shader_parameter/main_speed = Vector2(0, -1.5)
+shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
+shader_parameter/warp_tiling = Vector2(2, 1)
+shader_parameter/warp_speed = Vector2(0, -0.75)
+shader_parameter/warp = 0.2
+shader_parameter/ends = Vector4(0.05, 0.05, 0.6, 0.05)
+shader_parameter/sharpen = 1.25
+shader_parameter/density = 6.0
+shader_parameter/heat = 0.65
+shader_parameter/edge = 0.2
+shader_parameter/ember = 0.2
+shader_parameter/cover = 0.9
+shader_parameter/glow = 0.5
+shader_parameter/soft = 0.25
+
+[sub_resource type="ShaderMaterial" id="Paint_edge"]
+render_priority = 2
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/main_tiling = Vector2(1, 0.5)
+shader_parameter/main_speed = Vector2(0, -2)
+shader_parameter/ends = Vector4(0.1, 0.1, 0.85, 0.02)
+shader_parameter/sharpen = 0.75
+shader_parameter/density = 6.0
+shader_parameter/heat = 1.0
+shader_parameter/edge = 0.15
+shader_parameter/ember = 0.2
+shader_parameter/cover = 0.75
+shader_parameter/glow = 1.5
+shader_parameter/soft = 0.25
+
+[sub_resource type="ShaderMaterial" id="Paint_mote"]
+render_priority = 2
+shader = ExtResource("5_sprite")
+shader_parameter/shapes = ExtResource("6_shapes")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/shape_channel = Vector4(0, 0, 1, 0)
+shader_parameter/spends = 0.75
+shader_parameter/density = 4.0
+shader_parameter/heat = 1.0
+shader_parameter/cover = 0.5
+shader_parameter/glow = 1.0
+shader_parameter/soft = 0.0
+
+[sub_resource type="QuadMesh" id="Mesh_mote"]
+material = SubResource("Paint_mote")
+size = Vector2(0.25, 0.25)
+
+[sub_resource type="ParticleProcessMaterial" id="Process_motes"]
+emission_shape = 3
+emission_box_extents = Vector3(1, 0.1, 0.2)
+direction = Vector3(0, 0, 1)
+spread = 40.0
+initial_velocity_min = 0.5
+initial_velocity_max = 2.0
+gravity = Vector3(0, 0.5, 0)
+scale_min = 0.5
+scale_max = 1.25
+
+[node name="Wave" type="Node3D"]
+script = ExtResource("8_effect")
+sustained = true
+fade = 0.25
+
+[node name="Crest" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3_arc")
+surface_material_override/0 = SubResource("Paint_crest")
+script = ExtResource("4_layer")
+time = 0.25
+from_size = Vector3(0.25, 1, 0.25)
+to_size = Vector3(1.5, 1, 1.5)
+from_gone = 0.2
+
+[node name="Upright" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+mesh = ExtResource("3_arc")
+surface_material_override/0 = SubResource("Paint_crest")
+script = ExtResource("4_layer")
+time = 0.25
+from_size = Vector3(0.25, 1, 0.25)
+to_size = Vector3(1, 1, 1.5)
+from_gone = 0.3
+
+[node name="Edge" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3_arc")
+surface_material_override/0 = SubResource("Paint_edge")
+script = ExtResource("4_layer")
+time = 0.25
+from_size = Vector3(0.25, 1, 0.25)
+to_size = Vector3(1.5, 1, 1.5)
+from_gone = 0.1
+
+[node name="Motes" type="GPUParticles3D" parent="."]
+amount = 32
+lifetime = 0.75
+local_coords = false
+process_material = SubResource("Process_motes")
+draw_pass_1 = SubResource("Mesh_mote")
+
+[node name="Light" type="OmniLight3D" parent="."]
+omni_range = 6.0
+script = ExtResource("7_light")
+time = 0.25
+from_energy = 0.0
+to_energy = 1.5
