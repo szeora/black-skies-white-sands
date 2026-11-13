@@ -47,10 +47,20 @@ is a placeholder of mine for him to restyle.
 - **A probe and a look for them**: the `effects` probe (34 checks) and `tests/look.sh
   effects`, which shoots an effect or a real cast through its life on one sheet.
 
+- **A mount that dashes and jumps twice** (architecture §15): a rider's mount dashes the way
+  it faces for a charge, jumps again in the air and dashes there, each once before it lands,
+  and jumps out of a dash, on four state nodes of its own with a horse's numbers. It never
+  slides, climbs, kicks off a wall, flies or glides. The horse plays its gait through all of
+  it: clips of its own for a jump and a burst are not there yet.
+
+- **A steadier camera** (architecture §15): a jump no longer moves the horizon, the camera
+  leads a leader at speed, stands back before it opens its lens, keeps a foe locked on in the
+  frame by height, and dips on a hard landing. A probe of its own (6 checks). Not built: a
+  soft drift round behind the leader's way, which waits on a setting for it.
+
 **Still to do on the branch**, as planned with him: effects for the sword, for movement and
 for bodies (the swing's trail, sparks, the dash's streak, landing dust, spectral mounts, Sora
-flying to the leader); an Effects option on the Graphics page; the camera; dashes and double
-jumps on the mount; fidelity and painted surfaces (measured tiers for the card, frame caps
+flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
 past 120, low latency, a surface shader with stand-in brushed maps); sound events, reverb and
 music on the beat; the interface the effects touch and a review of the rest. Not yet looked
 at in pictures: the vortex, the split and the arc between foes by themselves, any effect over

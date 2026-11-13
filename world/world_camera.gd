@@ -14,12 +14,34 @@ extends Camera3D
 # looked through or faded. Trees are the one thing the arm passes, their trunks standing on a
 # layer of their own: a tree between the camera and the party is opened round them instead
 # (sight.gdshaderinc, fed by the Overworld).
+#
+# It is steadied four ways (the `[Effects]` branch, November 2026; documents/EFFECTS.md §7).
+# **A jump does not move the horizon**: while the leader is in the air the camera follows their
+# height slowly, on a leash, and catches up as they land. **It leads a leader at speed**: what
+# it trails is a point ahead of them, the way they go, further the faster, so a camera that
+# eases after a gallop is not left looking at where they were. **Speed is felt by distance
+# before the lens**: it stands back a little at a sprint, a dash or a gallop, and opens the
+# lens less than it did. **What the leader is locked on is kept in the frame** by height as
+# well as by bearing: a foe high over them or far under tilts the camera after it, and only
+# then. A hard landing dips the picture and lets it back (`dip()`). The lead, the standing
+# back and the lens stand still for a player who asked for less motion, and the dip with
+# screen shake off.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const EASE: float = 6.0
+const EASE_ALOFT: float = 2.0
+const LEASH: float = 1.5
+const LEAD_FROM: float = 4.0
+const LEAD_MOST: float = 2.5
+const LEAD_EASE: float = 2.0
+const SPEED_PULL: float = 0.15
+const QUARRY_BAND: Vector2 = Vector2(0.15, 0.65)
+const QUARRY_TILT: float = 40.0
+const DIP_MOST: float = 0.3
+const DIP_FALL: float = 1.5
 const ANGLE_LOW: float = -30.0
 const ANGLE_HIGH: float = 85.0
 const FRAMING: CameraFraming = preload("res://world/framing.tres")
@@ -44,7 +66,7 @@ const CARRIED: float = 0.5
 const QUARRY_NEAR: float = 0.75
 const SPEED_FROM: float = 9.0
 const SPEED_FULL: float = 18.0
-const SPEED_LENS: float = 8.0
+const SPEED_LENS: float = 4.0
 const LENS_EASE: float = 5.0
 const SHAKE_FALL: float = 1.2
 const SHAKE_RATE: float = 30.0
@@ -73,6 +95,9 @@ var _subject_alpha: float = 1.0
 var _riding: float = 0.0
 var _shake: float = 0.0
 var _shake_clock: float = 0.0
+var _lead: Vector3 = Vector3.ZERO
+var _hurry: float = 0.0
+var _dip: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -88,6 +113,7 @@ func follow(one: Node3D) -> void:
 func jump_to_target() -> void:
 	if target != null:
 		focus = _aim()
+	_lead = Vector3.ZERO
 	var arm: Vector3 = _arm_vector()
 	_arm = _free_arm(arm.normalized(), arm.length())
 	_place()
@@ -147,6 +173,14 @@ func jolt(power: float) -> void:
 	_shake = minf(_shake + power, SHAKE_MOST)
 	pass
 
+# Dips the picture for a moment (the leader landing hard), unless the player has turned shake
+# off: it adds to what is still dipped, up to `DIP_MOST`, and comes back by itself.
+func dip(power: float) -> void:
+	if not Settings.screen_shake:
+		return
+	_dip = minf(_dip + power, DIP_MOST)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================
@@ -167,11 +201,17 @@ func _ready() -> void:
 # of its arm: drawn in at once to whatever solid thing stands in the arm's way, and let back out
 # slowly once it is clear. The easing is an exponential decay, so the camera trails the subject by
 # the same distance at any frame rate; but not in height while something carries the subject
-# (the Tower's lift), which it follows exactly.
+# (the Tower's lift), which it follows exactly, and more slowly in height while the subject is
+# in the air, on a leash, so a jump leaves the horizon where it was. What it trails is a point
+# a little ahead of a subject at a run (`_lead_ahead()`).
 func _process(delta: float) -> void:
 	if target != null and is_instance_valid(target):
-		var aim: Vector3 = _aim()
+		var aim: Vector3 = _aim() + _lead_ahead(delta)
+		var height: float = focus.y
 		focus = aim + (focus - aim) * exp(-EASE * delta)
+		if _aloft():
+			focus.y = clampf(aim.y + (height - aim.y) * exp(-EASE_ALOFT * delta),
+					aim.y - LEASH, aim.y + LEASH)
 		if _carried():
 			focus.y = aim.y
 		if _buried(focus):
@@ -221,39 +261,69 @@ func _exit_tree() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Runs the shake down and moves the picture by what is left of it: the lens's own offsets, so
-# where the camera stands, and everything that reads it, is never moved.
+# Runs the shake and the dip down and moves the picture by what is left of them: the lens's own
+# offsets, so where the camera stands, and everything that reads it, is never moved.
 func _run_shake(delta: float) -> void:
 	_shake = maxf(_shake - SHAKE_FALL * delta, 0.0)
+	_dip = maxf(_dip - DIP_FALL * delta, 0.0)
 	_shake_clock += delta * SHAKE_RATE
 	h_offset = sin(_shake_clock * 1.7) * _shake
-	v_offset = cos(_shake_clock * 2.3) * _shake
+	v_offset = cos(_shake_clock * 2.3) * _shake - _dip
 	pass
 
-# Opens the lens a little as the subject goes faster than a run (a dash, a slide, a jump out of
-# either), and eases it back as they slow, so speed is felt; not for a player who asked for
-# less motion (Settings.reduce_motion).
+# Has speed felt as the subject goes faster than a run (a dash, a slide, a gallop, a jump out
+# of any): the camera stands back a little (`_reach()` reads `_hurry`) and the lens opens a
+# little, both eased in and back; not for a player who asked for less motion
+# (Settings.reduce_motion).
 func _widen_lens(delta: float) -> void:
 	var body: CharacterBody3D = target as CharacterBody3D
 	var speed: float = Walker.flat(body.velocity).length() if body != null \
 			and is_instance_valid(body) else 0.0
-	var wanted: float = FRAMING.fov
-	if not Settings.reduce_motion:
-		wanted += SPEED_LENS * smoothstep(SPEED_FROM, SPEED_FULL, speed)
-	fov = wanted + (fov - wanted) * exp(-LENS_EASE * delta)
+	var wanted: float = 0.0 if Settings.reduce_motion \
+			else smoothstep(SPEED_FROM, SPEED_FULL, speed)
+	_hurry = wanted + (_hurry - wanted) * exp(-LENS_EASE * delta)
+	fov = FRAMING.fov + SPEED_LENS * _hurry
 	pass
 
-# Turns the bearing asked for toward the point kept ahead, the short way round; whether there
-# is one. A point all but over the leader's head turns nothing.
+# How far ahead of the subject the camera looks, the way they go: nothing at a stroll, up to
+# `LEAD_MOST` at speed, eased so a turn swings it round; nothing while they are locked on a
+# foe, which is what is looked at then, nor for a player who asked for less motion.
+func _lead_ahead(delta: float) -> Vector3:
+	var body: CharacterBody3D = target as CharacterBody3D
+	var wanted: Vector3 = Vector3.ZERO
+	if body != null and quarry == null and not Settings.reduce_motion:
+		var going: Vector3 = Walker.flat(body.velocity)
+		if going.length() > 0.01:
+			wanted = going.normalized() * LEAD_MOST \
+					* smoothstep(LEAD_FROM, SPEED_FULL, going.length())
+	_lead = wanted + (_lead - wanted) * exp(-LEAD_EASE * delta)
+	return _lead
+
+# Whether the subject is in the air: a walker that has left the ground and is not carried.
+func _aloft() -> bool:
+	var walker: Walker = target as Walker
+	return walker != null and walker.airborne and not walker.swimming
+
+# Turns the bearing asked for toward the point kept ahead, the short way round, and tilts
+# after it when it stands too high or too low on the screen to be seen well (`QUARRY_BAND`, as
+# shares of the screen's height from its top: a foe high over the leader, or far under);
+# whether there is one. A point all but over the leader's head turns nothing.
 func _keep_quarry_ahead() -> bool:
 	if quarry == null or not is_instance_valid(quarry):
 		quarry = null
 		return false
-	var toward: Vector3 = quarry.get_global_transform_interpolated().origin - focus
+	var held: Vector3 = quarry.get_global_transform_interpolated().origin
+	var toward: Vector3 = held - focus
 	toward.y = 0.0
 	if toward.length() > QUARRY_NEAR:
 		var wanted: float = atan2(-toward.x, -toward.z)
 		_turn_to = bearing + rad_to_deg(angle_difference(deg_to_rad(bearing), wanted))
+	if is_inside_tree() and current and not is_position_behind(held):
+		var tall: float = get_viewport().get_visible_rect().size.y
+		var high: float = unproject_position(held).y / maxf(tall, 1.0)
+		var off: float = clampf((QUARRY_BAND.x - high) * 4.0, 0.0, 1.0) \
+				- clampf((high - QUARRY_BAND.y) * 4.0, 0.0, 1.0)
+		tilt(-off * QUARRY_TILT * get_process_delta_time())
 	return true
 
 # The point the arm turns about: the subject's head where they are drawn this frame (higher on
@@ -354,9 +424,9 @@ func _arm_way() -> Vector3:
 # How long the arm is at the current tilt: `distance` at the framing's own, drawing in to the
 # framing's `near_distance` as it tilts down to look up, and a little longer looking down; and
 # longer again while the leader rides, easing out as they mount and in as they get down, so the
-# horse is seen whole as Elden Ring shows Torrent.
+# horse is seen whole as Elden Ring shows Torrent; and a little longer at speed (`_hurry`).
 func _reach() -> float:
-	var mounted: float = lerpf(1.0, MOUNTED_REACH, _riding)
+	var mounted: float = lerpf(1.0, MOUNTED_REACH, _riding) * (1.0 + SPEED_PULL * _hurry)
 	if angle < FRAMING.angle:
 		return lerpf(FRAMING.near_distance, distance, smoothstep(TILT_LEAST, FRAMING.angle,
 				angle)) * mounted

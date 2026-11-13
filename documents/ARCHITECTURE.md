@@ -878,8 +878,8 @@ back when the trail re-forms after a fight; and `form()` keeps the body of whoev
 follows where they stand, making only newcomers at their places (`FollowerGroup.regroup()` stands
 everyone at their places at once). `saddle()` puts it on a mount: `gait()` a quarter
 faster (not while swimming, when the mount swims under its rider no faster than a person), the
-jump a quarter higher, no dash and no slide, and `reined()` in place of the grip (the legs' own
-state, `MotionRide`) —
+jump a quarter higher, no slide, bursts of its own (below), and `reined()` in place of the grip
+(the legs' own state, `MotionRide`) —
 its way comes round toward where it is asked to go at `MOUNT_STEER` and its pace gathers and is
 given up over a moment, so it turns in an arc as a horse does (a follower's mount answers the
 rein more readily, `rein()`, since it has a place to keep). `take_shape()` changes it into its
@@ -1582,8 +1582,21 @@ World (Node3D)
   `MotionState.step_in_air()` holds whatever a walker left the ground with beyond its walking pace,
   bleeding it at `AIR_DRAG`, which is what makes a slide into a jump or a dash-jump cover ground,
   and `step_on_ground()` sheds speed over the pace asked at `GROUND_DRAG` rather than dropping to it
-  at once, so a dash, a slide or a landing at speed runs out into the walk. A rider's mount jumps
-  and does nothing else of this. The leader's machine announces its jumps and dashes (`jumped`,
+  at once, so a dash, a slide or a landing at speed runs out into the walk. **A rider's mount
+  bursts as the walker does on foot** (Roberto, November 2026: dashes and double jumps mounted,
+  after Elden Ring's spectral steed, though a horse neither flies nor runs on walls whatever
+  skills are held): it jumps, free; dashes for a charge, **the way it faces whatever is asked**
+  (`MotionDash.straight`: a horse does not turn on the spot), running out into its gait through
+  `reined()`, so a dash is felt as speed gathered and given up; jumps again in the air and
+  dashes there, each once before it lands and each for a charge; and jumps out of a dash for a
+  charge more. These are four nodes of their own with a horse's numbers (`RideDash`,
+  `RideAirJump`, `RideAirDash`, `RideDashJump`, on the dash's and the jump's scripts), which
+  `dash_now()`, `air_dash_now()`, `air_jump_now()` and `dash_jump_now()` hand a rider in place
+  of the walker's own, and `_mounted_air_table()` is all a mount answers in the air. A mount
+  never slides, crouches, kicks off or runs along a wall, climbs a ledge, flies, glides, dives or
+  runs on water, and the tree's own dashes (`Charge`, `Blink`) stay on foot: whether a skill
+  should change a mount's is Roberto's to say. The numbers are placeholders (28 m/s for half
+  a second on the ground; 24 m/s in the air). The leader's machine announces its jumps and dashes (`jumped`,
   `dashed`, from `StateMachine.changed`). The HUD shows the party's rows, the leader's with their
   Energy in charges (`PartyRow`, §17). **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`, a
@@ -1603,9 +1616,10 @@ World (Node3D)
   and the followers' scenes inherit it, so there is one machine to tune. Under its `Machine` (a
   `StateMachine`) stand the ways it moves, each a `MotionState` (`world/motion/motion_state.gd`,
   `world/motion/states/`): `Idle`, `Walk`, `Run`, `Jump`, `AirJump`, `DashJump`, `Fall`, `Mantle`,
-  `WallKick`, `Dash`, `AirDash`, `Slide`, `Crouch`, `Swim`, `Ride` and `Down`, and the eight a skill
-  of the tree opens (below) (a script may serve several nodes: the three jumps are `MotionJump`, the
-  four dashes `MotionDash`, the two slides `MotionSlide`, told apart by their exports, `cost` and
+  `WallKick`, `Dash`, `AirDash`, `Slide`, `Crouch`, `Swim`, `Ride` and `Down`, a mount's four
+  bursts (`RideDash`, `RideAirJump`, `RideAirDash`, `RideDashJump`) and the eight a skill of the
+  tree opens (below) (a script may serve several nodes: the five jumps are `MotionJump`, the six
+  dashes `MotionDash`, the two slides `MotionSlide`, told apart by their exports, `cost` and
   `clip` among them). **`Walker.move()` is one physics tick**: it reads the water, hands the tick to
   the machine, whose state under way writes the velocity (`State.physics()`), and only then moves,
   so what a state decides is felt the same tick; a state therefore sees the floor as the last move
@@ -1739,9 +1753,26 @@ World (Node3D)
   different heights and a little to either side of the body, thinning to nothing at their
   tails, and adding their light to the picture so they read over sand and sky. **A second
   jump leaves a ring** under the feet (`JumpRing`, `Walker.show_ring()`), a hoop that opens
-  out and fades. And the world camera **opens its lens** up to 8° as its subject passes a
-  run's pace (`WorldCamera._widen_lens()`), easing back as they slow; not with
-  `Settings.reduce_motion`.
+  out and fades.
+- **The camera is steadied four ways** (`WorldCamera`; the `[Effects]` branch, November 2026,
+  after the cameras read for `documents/EFFECTS.md` §7). **A jump does not move the horizon**:
+  while its subject is in the air (`_aloft()`) it follows their height at `EASE_ALOFT` in
+  place of `EASE`, never further behind than `LEASH`, and is back on their head as they land;
+  measured, a jump of 1.76 m lifts what it looks at 1.00 m. **It leads a subject at speed**:
+  what it trails is a point ahead of them the way they go (`_lead_ahead()`, up to `LEAD_MOST`),
+  since a camera that eases after a gallop of 20 m/s is otherwise left looking 3 m behind
+  it; not while they are locked on a foe, which is what is looked at then. **Speed is felt by
+  distance before the lens**: past a run's pace it stands back by up to `SPEED_PULL` of its
+  reach and opens the lens by up to `SPEED_LENS` (4°, where it was 8°), both on one eased
+  share (`_hurry`). **What the leader is locked on is kept in the frame by height**: where
+  it stands on the screen is read each frame, and one above or below a band of it
+  (`QUARRY_BAND`: a foe high over the leader, or far under) tilts the camera after it, at
+  `QUARRY_TILT`, and only then, so the player's own tilt is theirs while the foe is in view.
+  **A hard landing dips the picture** and lets it back (`dip()`, from `Walker.landed`, which
+  every walker now announces with how fast it came down; `ExplorationArea` dips for the
+  leader). The lead, the pull and the lens stand still for `Settings.reduce_motion`, and the
+  dip with screen shake off. Not built: a soft drift round behind the way the leader goes,
+  which wants a setting of its own on the page before it is switched on for anyone.
 - **A walker climbs a ledge it can reach** (`Mantle`, `MotionMantle`, after Deadlock's): in the
   air with jump held and a ledge just ahead (`Walker.ledge_ahead()`: a wall within 0.6 m the
   way it faces whose top lies 0.3 to 1.25 m over its feet, flat, with room for its body), it
@@ -4086,7 +4117,7 @@ renaming pass: the comment check once every function had one, and the parent che
 left three state nodes under a parent that no longer existed — Godot rebuilt the missing branch in
 silence, and only a probe caught it.
 
-**The suite is committed**: seventeen probes in `tests/probes/`, run with `tests/run.sh` (all of
+**The suite is committed**: eighteen probes in `tests/probes/`, run with `tests/run.sh` (all of
 them, or the ones named). The runner runs each probe headless with `--fixed-fps 60` under a
 watchdog that stops one still running after `PROBE_SECONDS` (300) of wall time — never a frame
 count, since headless frames spin at about 5 µs each while a scene loads on its thread, and a
@@ -4157,6 +4188,11 @@ result screen to shoot.
 **What each probe covers.** The combat and rules probes went with the battle; the levels probe
 became skills and the kits probe roster.
 
+- **camera** — a camera of its own over a yard: at rest on its subject's head through the
+  framing's lens; at a gallop leading them, standing back and opening the lens a little, and
+  none of it for a player who asked for less motion; a dip moving the picture down and back,
+  and not at all with shake off; a jump lifting what it looks at by less than the jump, and
+  back after; a foe locked on left alone while level and tilted after when high overhead.
 - **effects** — a plan's aspect: Rún's gold by default, lightning under the arcing ring's
   modifier, the same every time it is compiled, and untouched by a modifier that names none;
   a look in the set for every key a phase, the book or the body names; every effect taking

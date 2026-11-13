@@ -12,6 +12,8 @@ extends Node3D
 # =================================================================================================
 
 const HURT_JOLT: float = 0.05
+const LAND_DIP_FROM: float = 8.0
+const LAND_DIP_SHARE: float = 0.025
 
 # -------------------------------------------------------------------------------------------------
 
@@ -92,6 +94,7 @@ func _muster(afield: bool = false) -> void:
 	for one: Walker in marchers:
 		if not one.hurt.is_connected(_on_party_hurt):
 			one.hurt.connect(_on_party_hurt)
+			one.landed.connect(_on_party_landed)
 			one.fell.connect(_on_party_fell)
 			one.mended.connect(_on_party_mended)
 	pass
@@ -102,6 +105,13 @@ func _on_party_hurt(one: Walker, _hit: HitBox) -> void:
 	hud.refresh_party()
 	if one == player:
 		camera.jolt(HURT_JOLT)
+	pass
+
+# Someone of the party landed hard enough to be heard: the leader landing dips the camera, by
+# how hard.
+func _on_party_landed(one: Walker, speed: float) -> void:
+	if one == player:
+		camera.dip(clampf((speed - LAND_DIP_FROM) * LAND_DIP_SHARE, 0.0, WorldCamera.DIP_MOST))
 	pass
 
 # Someone of the party was given Life back: it is read again on the HUD.
