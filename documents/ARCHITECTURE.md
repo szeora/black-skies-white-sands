@@ -1751,9 +1751,14 @@ World (Node3D)
   the hero): above 11 m/s on the level (a dash, a slide, a jump out of either) or falling fast
   it lays a handful of thin streaks of light along the way it came over the last 0.3 s, at
   different heights and a little to either side of the body, thinning to nothing at their
-  tails, and adding their light to the picture so they read over sand and sky. **A second
-  jump leaves a ring** under the feet (`JumpRing`, `Walker.show_ring()`), a hoop that opens
-  out and fades.
+  tails. They are drawn by the effects' ribbon (`effect_ribbon.gdshader`, §18), laid over the
+  picture with a dark rim, where they used to add their light to it and were lost on the
+  sand. **A second jump leaves a ring** under the feet (`JumpRing.leave()`,
+  `Walker.show_ring()`): the kit's `leap.tscn`, opening out and gone in a third of a second.
+  **A hard landing raises the ground's own dust** (`ExplorationArea._on_party_landed()`, from
+  `Walker.landed`): `dust.tscn`, larger the harder the landing, in the colour of the ground
+  under it (`dust_colour()`, which the Overworld answers from the terrain), and none into
+  water.
 - **The camera is steadied four ways** (`WorldCamera`; the `[Effects]` branch, November 2026,
   after the cameras read for `documents/EFFECTS.md` §7). **A jump does not move the horizon**:
   while its subject is in the air (`_aloft()`) it follows their height at `EASE_ALOFT` in
@@ -3778,6 +3783,18 @@ the code and the data is the source language, and no translation ships yet. The 
   - **Nothing is made ready in the middle of play.** `EffectWarmup` stands one hidden, still
     copy of every effect in the world from the first frame (the looks of the set, each
     aspect's flourish, the library), so the shaders are ready before the first spell.
+  - **The library** (`world/effects/library/`), what is not a spell's: `slash`, the arc of a
+    swing; `hit`, a blow landing; `dust`, a hard landing; `leap`, a jump in the air. Each is
+    listed in `EffectWarmup.LIBRARY`. Their colours are an `Effect`'s own until someone
+    tints one: a pale steel with an indigo rim, which is what shows on the sand.
+  - **A swing shows its arc, and a blow where it landed** (`ActionAttack`): as the blow
+    opens, `slash.tscn` is set off before the walker and carried with them, as far out as
+    the blow reaches and lying as the move has it (`AttackMove.slash_roll`, degrees tipped
+    over from the level, and `slash_flip` for a swing the other way); a blow that lands sets
+    `hit.tscn` off on what it struck, its sparks thrown the way the swing went. Bare hands
+    show no arc. **The rolls and flips on the nine moves are guesses of mine at the
+    placeholder clips**, set on the moves' files, to follow the clips once they are Roberto's.
+    A foe's blow shows neither yet.
   - **Traps met.** A soft fade against what is behind (`soft`) hides a layer lying on the
     ground whole: ground marks have none, and stand a little nearer the eye (`nearer`).
     Polar lookups need a sheet without mipmaps, or a seam is drawn where the turn wraps.
@@ -4396,7 +4413,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
              effects/     effect.gd  effect_layer.gd  effect_light.gd  effect_warmup.gd
                           texture_maker.gd  mesh_maker.gd (run with --script)
                           meshes/   band  arc  dome  orb  cone  helix (.res, generated)
-                          library/  <effects that are not a spell's>.tscn
+                          library/  slash  hit  dust  leap (.tscn)
                           mist_puff.gd/.tscn/.gdshader (the mist a body goes to)
              player_body.gd/.tscn  follower.gd/.tscn  follower_group.gd  party_riding.gd
              companion.gd (a Hunter's animal, beside its keeper)

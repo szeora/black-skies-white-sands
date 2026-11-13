@@ -58,9 +58,13 @@ is a placeholder of mine for him to restyle.
   frame by height, and dips on a hard landing. A probe of its own (6 checks). Not built: a
   soft drift round behind the leader's way, which waits on a setting for it.
 
-**Still to do on the branch**, as planned with him: effects for the sword, for movement and
-for bodies (the swing's trail, sparks, the dash's streak, landing dust, spectral mounts, Sora
-flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
+- **The sword and movement on the kit** (architecture §15, §18): a swing throws an arc that
+  lies as its move says, a blow that lands shows where, the streaks of speed are the kit's
+  ribbon with a dark rim, the ring of a jump in the air is an effect, and a hard landing
+  raises dust in the ground's colour. The arcs' rolls are guesses at the placeholder clips.
+
+**Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
+(spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
 past 120, low latency, a surface shader with stand-in brushed maps); sound events, reverb and
 music on the beat; the interface the effects touch and a review of the rest. Not yet looked
 at in pictures: the vortex, the split and the arc between foes by themselves, any effect over

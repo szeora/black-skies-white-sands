@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="4_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_hoop"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 0, 1)
+shader_parameter/main_tiling = Vector2(2, 0.25)
+shader_parameter/main_speed = Vector2(0, -0.5)
+shader_parameter/polar = true
+shader_parameter/ends = Vector4(0, 0, 0.75, 0.08)
+shader_parameter/sharpen = 0.75
+shader_parameter/density = 6.0
+shader_parameter/heat = 0.8
+shader_parameter/edge = 0.2
+shader_parameter/ember = 0.2
+shader_parameter/cover = 0.75
+shader_parameter/glow = 0.5
+
+[sub_resource type="QuadMesh" id="Mesh_hoop"]
+material = SubResource("Paint_hoop")
+size = Vector2(2, 2)
+
+[node name="Leap" type="Node3D"]
+script = ExtResource("4_effect")
+time = 0.35
+
+[node name="Hoop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+mesh = SubResource("Mesh_hoop")
+script = ExtResource("3_layer")
+from_size = Vector3(0.25, 0.25, 0.25)
+to_size = Vector3(1.25, 1.25, 1.25)
+size_ease = 0.3
+from_gone = 0.05
+gone_ease = 1.5

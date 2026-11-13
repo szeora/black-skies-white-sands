@@ -14,6 +14,12 @@ extends Node3D
 const HURT_JOLT: float = 0.05
 const LAND_DIP_FROM: float = 8.0
 const LAND_DIP_SHARE: float = 0.025
+const DUST: PackedScene = preload("res://world/effects/library/dust.tscn")
+const DUST_SIZE: Vector2 = Vector2(0.75, 1.5)
+const DUST_FULL: float = 20.0
+const DUST_LIGHTER: float = 0.2
+const DUST_DARKER: float = 0.35
+const DUST_PLAIN: Color = Color(0.8, 0.8, 0.84)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -107,12 +113,25 @@ func _on_party_hurt(one: Walker, _hit: HitBox) -> void:
 		camera.jolt(HURT_JOLT)
 	pass
 
-# Someone of the party landed hard enough to be heard: the leader landing dips the camera, by
-# how hard.
+# Someone of the party landed hard enough to be heard: the ground's own dust runs out from
+# under them, more of it the harder they landed (not into water), and the leader landing dips
+# the camera, by how hard.
 func _on_party_landed(one: Walker, speed: float) -> void:
 	if one == player:
 		camera.dip(clampf((speed - LAND_DIP_FROM) * LAND_DIP_SHARE, 0.0, WorldCamera.DIP_MOST))
+	if one.water.y > 0.0:
+		return
+	var dust: Effect = Effect.spawn(DUST, self, one.global_position)
+	var ground: Color = dust_colour(one.global_position)
+	dust.tint(ground.lightened(DUST_LIGHTER), ground, ground.darkened(DUST_DARKER), ground)
+	dust.scale = Vector3.ONE * lerpf(DUST_SIZE.x, DUST_SIZE.y,
+			clampf(speed / DUST_FULL, 0.0, 1.0))
 	pass
+
+# The colour of the dust the ground gives up at a point: a pale sand's, where the place has no
+# ground of its own to ask.
+func dust_colour(_at: Vector3) -> Color:
+	return DUST_PLAIN
 
 # Someone of the party was given Life back: it is read again on the HUD.
 func _on_party_mended(_one: Walker) -> void:

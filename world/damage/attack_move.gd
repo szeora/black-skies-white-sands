@@ -9,8 +9,10 @@ extends Resource
 # (`MotionState.opener`). A foe's blows are these too (`FoeTemper.blows`), and read what a walker's
 # swing does not: the range its prey must stand in for it to be chosen (`least` to `reach`), how
 # long it rests before it may be chosen again (`cooldown`), how likely it is among those that fit
-# (`weight`), and whether it is a `heavy` one, which no blow cuts short. Every number is a
-# placeholder of Roberto's to set.
+# (`weight`), and whether it is a `heavy` one, which no blow cuts short. A walker's swing also
+# says how its arc is drawn (`slash_roll`, degrees it is tipped over from the level, and
+# `slash_flip`, for one that sweeps the other way), which is to follow the clip once the clip
+# is his. Every number is a placeholder of Roberto's to set.
 
 # =================================================================================================
 # ELEMENTS
@@ -31,3 +33,5 @@ extends Resource
 @export var cooldown: float = 2.0
 @export var weight: float = 1.0
 @export var heavy: bool = false
+@export var slash_roll: float = 0.0
+@export var slash_flip: bool = false

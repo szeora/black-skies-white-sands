@@ -20,7 +20,9 @@ extends ActionState
 # it, in recovery, a waiting attack chains the combo's next swing in place, and a jump, a dash or
 # a slide the legs take ends the swing. The walker's hit box is open between the marks, and is
 # closed whatever ends the action. The swing plays on the upper body alone, over the legs' own
-# clip.
+# clip. As its blow opens the swing shows its arc before the walker, as far as the blow reaches
+# and lying as the move has it (`AttackMove.slash_roll`, `slash_flip`), and a blow that lands
+# shows where (placeholders, both effects).
 
 # =================================================================================================
 # ELEMENTS
@@ -29,6 +31,10 @@ extends ActionState
 const BARE_MIGHT: float = 0.5
 const BARE_REACH: float = 0.75
 const ECHO_TIME: float = 0.125
+const SLASH: PackedScene = preload("res://world/effects/library/slash.tscn")
+const HIT: PackedScene = preload("res://world/effects/library/hit.tscn")
+const SLASH_HIGH: float = 1.1
+const SLASH_SHARE: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
@@ -149,6 +155,7 @@ func physics(delta: float) -> State:
 		_opened = true
 		walker.hit_box.open(_blow(), _box(), walker, _last and walker.sword.breaks_on_last,
 				false, self)
+		_show_slash()
 		_loose_spells()
 	elif _opened and not _closed and _clock >= move.active_until and not held_open:
 		_closed = true
@@ -224,6 +231,18 @@ func _loose_spells() -> void:
 		walker.spell_book.loose_from_swing(spell, walker, one.loose_share)
 	pass
 
+# Shows the swing's arc before the walker, carried with them: as far out as the blow reaches,
+# tipped over and turned as the move has it. Bare hands show none.
+func _show_slash() -> void:
+	if walker.weapon == null:
+		return
+	var facing: Basis = Basis.looking_at(walker.heading).rotated(walker.heading,
+			deg_to_rad(move.slash_roll))
+	var made: Effect = Effect.spawn(SLASH, walker, walker.global_position
+			+ Vector3.UP * SLASH_HIGH, facing)
+	made.scale = Vector3(-1.0 if move.slash_flip else 1.0, 1.0, 1.0) * _box().z * SLASH_SHARE
+	pass
+
 # The box the swing strikes in: the move's, as much deeper as the weapon reaches, or shorter
 # with bare hands.
 func _box() -> Vector3:
@@ -232,7 +251,11 @@ func _box() -> Vector3:
 	return move.box + Vector3(0.0, 0.0, walker.weapon.reach)
 
 # The blow landed on something: time holds for a moment.
-func _on_struck(_hurt: HurtBox) -> void:
+func _on_struck(hurt: HurtBox) -> void:
 	if machine.current_state == self:
 		HitStop.hold(get_tree())
+		var struck: Node3D = hurt.get_parent() as Node3D
+		if struck != null:
+			Effect.spawn(HIT, walker.get_parent(), struck.global_position
+					+ Vector3.UP * SLASH_HIGH, Basis.looking_at(walker.heading))
 	pass

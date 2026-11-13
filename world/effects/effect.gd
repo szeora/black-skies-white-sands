@@ -39,8 +39,8 @@ const SEED_SPAN: float = 8.0
 @export var fade: float = 0.25
 @export var grounded: bool = false
 @export var core: Color = Color(1.0, 0.98, 0.94)
-@export var body: Color = Color(0.82, 0.88, 1.0)
-@export var shade: Color = Color(0.25, 0.3, 0.5)
+@export var body: Color = Color(0.9, 0.95, 1.0)
+@export var shade: Color = Color(0.1, 0.1, 0.35)
 @export var light: Color = Color(0.82, 0.88, 1.0)
 
 # -------------------------------------------------------------------------------------------------

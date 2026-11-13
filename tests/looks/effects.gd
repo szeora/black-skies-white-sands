@@ -16,6 +16,9 @@ extends Node
 # stand still, seen whole from beside the spell's way, as SHOTS/spell_<steps>.png;
 # `SHOT_RING` names a ring of items/library/ the leader wears for it (`lightning_ring`).
 #
+# `SHOT_SWINGS` (a number) has the leader swing their sword so many times at a foe standing
+# before them, seen as the game's camera sees it, as SHOTS/swings.png.
+#
 # `SHOT_TIER` is the graphics tier (Low by default), `SHOT_FOV` the lens and `SHOT_BACK` how
 # many metres back the eye stands.
 
@@ -37,6 +40,8 @@ const WARM: int = 30
 const FOES_AHEAD: float = 9.0
 const FOES_APART: float = 3.0
 const STURDY: int = 100000
+const SWING_AHEAD: float = 1.75
+const SWING_EVERY: float = 0.75
 
 # =================================================================================================
 # HOOKS
@@ -74,6 +79,8 @@ func _ready() -> void:
 		await _shoot(world, called, spot)
 	if OS.has_environment("SHOT_SPELLS"):
 		await _shoot_spells(world, spot, eye, back)
+	if OS.has_environment("SHOT_SWINGS"):
+		await _shoot_swings(world, spot, eye)
 	SaveManager.delete_journey(GameState.save_data.journey)
 	get_tree().quit()
 	pass
@@ -158,6 +165,35 @@ func _shoot_spells(world: Overworld, spot: Vector3, eye: Camera3D, back: float) 
 			while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty():
 				await get_tree().process_frame
 			await _frames(SETTLE)
+	band.queue_free()
+	pass
+
+# Has the leader swing their sword at a foe standing still before them, as many times as
+# asked, seen from behind and above as the game's camera sees it, and saves the sheet.
+func _shoot_swings(world: Overworld, spot: Vector3, eye: Camera3D) -> void:
+	var hero: PlayerBody = world.player
+	hero.global_position = spot
+	hero.heading = Vector3.FORWARD
+	hero.face(Vector3.FORWARD)
+	hero.reset_physics_interpolation()
+	hero.safe_for(99999.0)
+	eye.global_position = spot + Vector3(2.5, 3.0, 5.0)
+	eye.look_at(spot + Vector3.FORWARD * SWING_AHEAD + Vector3.UP * HIGH)
+	var band: EnemyGroup = await _band(world, hero, spot + Vector3.FORWARD * SWING_AHEAD)
+	await _frames(SETTLE)
+	var swings: int = int(OS.get_environment("SHOT_SWINGS"))
+	var tiles: Array[Image] = []
+	var clock: float = 0.0
+	var pressed: int = 0
+	for age: String in _ages():
+		while clock < float(age):
+			if pressed < swings and clock >= float(pressed) * SWING_EVERY:
+				hero.press(MotionInput.ATTACK)
+				pressed += 1
+			await get_tree().process_frame
+			clock += get_process_delta_time()
+		tiles.append(_whole())
+	_save(tiles, "swings")
 	band.queue_free()
 	pass
 

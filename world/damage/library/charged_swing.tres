@@ -14,3 +14,4 @@ box = Vector3(3.0, 2.0, 3.0)
 pace = 0.25
 carry = 4.0
 heavy = true
+slash_roll = 48.0

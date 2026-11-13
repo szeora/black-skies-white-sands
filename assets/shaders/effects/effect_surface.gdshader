@@ -47,8 +47,8 @@ uniform float inside: hint_range(0.0, 1.0) = 1.0;
 uniform sampler2D depth_sheet: hint_depth_texture, filter_nearest;
 
 instance uniform vec4 tone_core: source_color = vec4(1.0, 0.98, 0.94, 1.0);
-instance uniform vec4 tone_body: source_color = vec4(0.82, 0.88, 1.0, 1.0);
-instance uniform vec4 tone_shade: source_color = vec4(0.25, 0.3, 0.5, 1.0);
+instance uniform vec4 tone_body: source_color = vec4(0.9, 0.95, 1.0, 1.0);
+instance uniform vec4 tone_shade: source_color = vec4(0.1, 0.1, 0.35, 1.0);
 instance uniform float age = 0.0;
 instance uniform float gone = 0.0;
 instance uniform float strength = 1.0;

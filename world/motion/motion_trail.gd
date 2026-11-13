@@ -7,9 +7,10 @@ extends MeshInstance3D
 # hair wide at the walker and thinning to nothing at its tail (two crossed strips each, so it
 # shows from behind as from the side). They are laid while the walker goes faster than a run
 # (a dash, a slide, a jump out of either) or falls fast, and fade out behind it once it slows.
-# Brighter than what they stand before, as an effect must be to be read at a glance: they add
-# their light to the picture. A child of the walker that reads the walker's drawn position
-# itself; a look of Roberto's to restyle.
+# They are drawn by the effects' ribbon (effect_ribbon.gdshader), laid over the picture and
+# not added to it, with a contrast tone at their rims, so they show on the white sand as on the
+# night. A child of the walker that reads the walker's drawn position itself; a look of
+# Roberto's to restyle.
 
 # =================================================================================================
 # ELEMENTS
@@ -21,9 +22,10 @@ const LIFE: float = 0.3
 const STEP: float = 0.25
 const STREAKS: Array[Vector2] = [Vector2(-0.3, 0.4), Vector2(0.25, 0.65), Vector2(-0.2, 0.95),
 		Vector2(0.3, 1.2), Vector2(-0.05, 1.45), Vector2(0.1, 0.25)]
-const THICK: float = 0.035
-const GLOW: Color = Color(0.82, 0.88, 1.0)
-const MOST_ALPHA: float = 0.55
+const THICK: float = 0.06
+const RIBBON: Shader = preload("res://assets/shaders/effects/effect_ribbon.gdshader")
+const SHEET: Texture2D = preload("res://assets/textures/effects/noise.png")
+const STRETCH: float = 0.25
 
 # -------------------------------------------------------------------------------------------------
 
@@ -44,18 +46,22 @@ func blowing() -> bool:
 # HOOKS
 # =================================================================================================
 
-# Stands in the world's own frame, not the walker's, and takes a paint that adds its light.
+# Stands in the world's own frame, not the walker's, and takes the effects' ribbon as its
+# paint.
 func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var paint: StandardMaterial3D = StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-	paint.vertex_color_use_as_albedo = true
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = RIBBON
+	paint.set_shader_parameter(&"sheet", SHEET)
+	paint.set_shader_parameter(&"main_tiling", Vector2(STRETCH, 1.0))
+	paint.set_shader_parameter(&"streaks", 0.5)
+	paint.set_shader_parameter(&"density", 4.0)
+	paint.set_shader_parameter(&"heat", 0.75)
+	paint.set_shader_parameter(&"cover", 0.75)
+	paint.set_shader_parameter(&"glow", 0.5)
 	material_override = paint
 	mesh = _ribbon
 	pass
@@ -101,9 +107,11 @@ func _draw_streak(streak: Vector2, upright: bool) -> void:
 		aside = aside.normalized() if aside.length() > 0.001 else Vector3.ZERO
 		var middle: Vector3 = _points[index] + Vector3.UP * streak.y + aside * streak.x
 		var half: Vector3 = (Vector3.UP if upright else aside) * THICK * fresh
-		_ribbon.surface_set_color(Color(GLOW, MOST_ALPHA * fresh))
+		_ribbon.surface_set_color(Color(1.0, 1.0, 1.0, fresh))
+		_ribbon.surface_set_uv(Vector2(float(index), 0.0))
 		_ribbon.surface_add_vertex(middle - half)
-		_ribbon.surface_set_color(Color(GLOW, MOST_ALPHA * fresh))
+		_ribbon.surface_set_color(Color(1.0, 1.0, 1.0, fresh))
+		_ribbon.surface_set_uv(Vector2(float(index), 1.0))
 		_ribbon.surface_add_vertex(middle + half)
 	_ribbon.surface_end()
 	pass

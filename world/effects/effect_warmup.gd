@@ -15,7 +15,10 @@ extends Node3D
 const LOOKS: SpellLookSet = preload("res://world/magic/looks/set.tres")
 const ASPECTS: Array[SpellAspect] = [preload("res://magic/aspects/rune.tres"),
 		preload("res://magic/aspects/lightning.tres")]
-const LIBRARY: Array[PackedScene] = []
+const LIBRARY: Array[PackedScene] = [preload("res://world/effects/library/slash.tscn"),
+		preload("res://world/effects/library/hit.tscn"),
+		preload("res://world/effects/library/dust.tscn"),
+		preload("res://world/effects/library/leap.tscn")]
 
 # =================================================================================================
 # METHODS

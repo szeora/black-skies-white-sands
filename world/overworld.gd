@@ -80,6 +80,10 @@ func place() -> String:
 	var region: int = BEDS.find(_bed)
 	return tr(PLACES[region]) if region >= 0 else tr(PLACES[BEDS.size() - 1])
 
+# The colour of the dust the ground gives up at a point: the ground's own there.
+func dust_colour(at: Vector3) -> Color:
+	return terrain.colour_at(at.x, at.z)
+
 # The active world has one shared sea.
 func waters() -> Array[WaterBody]:
 	return [sea]

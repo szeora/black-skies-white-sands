@@ -13,3 +13,4 @@ damage = 4
 box = Vector3(2.0, 2.0, 2.0)
 pace = 0.25
 carry = 4.0
+slash_roll = 16.0

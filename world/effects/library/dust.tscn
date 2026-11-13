@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="ArrayMesh" path="res://world/effects/meshes/band.res" id="4_band"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="5_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_puff"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 0, 1)
+shader_parameter/main_tiling = Vector2(2, 0.5)
+shader_parameter/main_speed = Vector2(0, -0.5)
+shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
+shader_parameter/warp_tiling = Vector2(3, 1)
+shader_parameter/warp = 0.2
+shader_parameter/polar = true
+shader_parameter/ends = Vector4(0, 0, 0.55, 0.15)
+shader_parameter/sharpen = 1.0
+shader_parameter/density = 3.0
+shader_parameter/heat = 0.5
+shader_parameter/edge = 0.25
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.8
+shader_parameter/cover = 0.9
+shader_parameter/glow = 0.0
+shader_parameter/nearer = 0.1
+
+[sub_resource type="ShaderMaterial" id="Paint_wall"]
+render_priority = 2
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 0, 1)
+shader_parameter/main_tiling = Vector2(3, 0.5)
+shader_parameter/main_speed = Vector2(0, -0.75)
+shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
+shader_parameter/warp = 0.2
+shader_parameter/ends = Vector4(0, 0, 0.05, 0.7)
+shader_parameter/sharpen = 1.25
+shader_parameter/density = 3.0
+shader_parameter/heat = 0.5
+shader_parameter/edge = 0.25
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.8
+shader_parameter/cover = 0.9
+shader_parameter/glow = 0.0
+shader_parameter/soft = 0.25
+
+[sub_resource type="QuadMesh" id="Mesh_puff"]
+material = SubResource("Paint_puff")
+size = Vector2(2, 2)
+
+[node name="Dust" type="Node3D"]
+script = ExtResource("5_effect")
+time = 0.6
+grounded = true
+
+[node name="Puff" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.05, 0)
+mesh = SubResource("Mesh_puff")
+script = ExtResource("3_layer")
+from_size = Vector3(0.4, 0.4, 0.4)
+to_size = Vector3(1.5, 1.5, 1.5)
+size_ease = 0.3
+from_gone = 0.15
+gone_ease = 1.5
+
+[node name="Wall" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4_band")
+surface_material_override/0 = SubResource("Paint_wall")
+script = ExtResource("3_layer")
+from_size = Vector3(0.4, 0.1, 0.4)
+to_size = Vector3(1.4, 0.3, 1.4)
+size_ease = 0.3
+from_gone = 0.2
+gone_ease = 1.25
