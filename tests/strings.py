@@ -95,7 +95,7 @@ def gather():
         dirs[:] = [d for d in dirs if d not in SKIP]
         for name in sorted(files):
             path = os.path.join(folder, name)
-            local = os.path.relpath(path, ROOT)
+            local = os.path.relpath(path, ROOT).replace(os.sep, '/')
             if name.endswith('.gd'):
                 source = open(path, encoding='utf-8').read()
                 for m in CALL.finditer(source):
@@ -160,7 +160,7 @@ def main():
         out.append('msgstr[1] ""')
         out.append('')
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    open(OUT, 'w', encoding='utf-8').write('\n'.join(out))
+    open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(out))
     print('%d messages and %d plurals written to %s' % (len(found), len(plurals),
                                                           os.path.relpath(OUT, ROOT)))
     odd = untitled(found)

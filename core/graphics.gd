@@ -64,7 +64,7 @@ const CHOICES: Dictionary[StringName, Array] = {
 	&"bloom": ["Off", "On"],
 	&"brushwork": ["Off", "On"],
 	&"vsync": ["Off", "On"],
-	&"frame_cap": ["Unlimited", "30", "60", "120"],
+	&"frame_cap": ["Unlimited", "30", "60", "120", "144", "165", "240"],
 }
 const NOTES: Dictionary[StringName, String] = {
 	&"resolution": "How many lines the world is drawn at before it is scaled up to the screen; "
@@ -112,7 +112,7 @@ const TASTES: Dictionary[StringName, int] = {
 }
 const LINES: Array[int] = [648, 864, 1080, 1296, 1440, 1620, 0]
 const REACH: Array[float] = [0.6, 0.8, 1.0]
-const CAPS: Array[int] = [0, 30, 60, 120]
+const CAPS: Array[int] = [0, 30, 60, 120, 144, 165, 240]
 const METAL: String = "metal"
 
 # =================================================================================================

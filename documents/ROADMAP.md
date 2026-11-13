@@ -1133,7 +1133,8 @@ Small, specific, and easy to lose track of otherwise:
   The eighteen recruits stand about the Tower at placeholder spots of mine (§7c), and the
   Healer, the Smith and the Merchant stand inside it. Overtaken: a pack no longer needs a
   battle's footprint of dry, gentle ground round it, since it is fought where it stands.
-- **120 Hz screens.** A frame at High is about 9 to 10 ms, inside 60 Hz but not the 8.3 ms a
+- **120 Hz screens** (the Mac's numbers; on the PC a frame is 3 to 7 ms since November 2026, and
+  the limit offers 144, 165 and 240 as well). A frame at High is about 9 to 10 ms, inside 60 Hz but not the 8.3 ms a
   120 Hz screen asks; the Graphics page's frame-rate limit (30, 60, 120) and vertical sync keep
   the pacing even there.
 - **The map sheet is a photograph** of the ground from above, re-taken by a throwaway render

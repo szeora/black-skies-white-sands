@@ -133,7 +133,7 @@ msgstr ""
 msgid "A New Companion"
 msgstr ""
 
-#: world/overworld.gd:494
+#: world/overworld.gd:502
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
@@ -465,7 +465,7 @@ msgstr ""
 msgid "Apr"
 msgstr ""
 
-#: magic/modifiers/arcing.tres:7
+#: magic/modifiers/arcing.tres:8
 msgid "Arcing"
 msgstr ""
 
@@ -845,7 +845,7 @@ msgstr ""
 msgid "Dry Grass"
 msgstr ""
 
-#: magic/modifiers/arcing.tres:8
+#: magic/modifiers/arcing.tres:9
 msgid "Each strike arcs to as many as 2 foes nearby for half its damage."
 msgstr ""
 
@@ -1001,11 +1001,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:280
+#: world/overworld.gd:288
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:280
+#: world/overworld.gd:288
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1393,6 +1393,10 @@ msgstr ""
 msgid "Light bounced off the world: the moon off the sand into what stands on it."
 msgstr ""
 
+#: magic/aspects/lightning.tres:9
+msgid "Lightning"
+msgstr ""
+
 #: items/library/lightning_ring.tres:8
 msgid "Lightning Bolt Ring"
 msgstr ""
@@ -1445,7 +1449,7 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:247
+#: world/overworld.gd:255
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1601,7 +1605,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:648
+#: world/overworld.gd:656
 msgid "Nothing happens."
 msgstr ""
 
@@ -2397,7 +2401,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:248
+#: world/overworld.gd:256
 msgid "Talk with %s"
 msgstr ""
 
@@ -2517,7 +2521,7 @@ msgstr ""
 msgid "The night went unkept."
 msgstr ""
 
-#: world/overworld.gd:531
+#: world/overworld.gd:539
 msgid "The party falls."
 msgstr ""
 

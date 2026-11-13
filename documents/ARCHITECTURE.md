@@ -429,7 +429,7 @@ own choices untouched and back in force as it goes. Ultra's own column is not it
 | Fog | Off, Distance, Volumetric | `fog_enabled`, `volumetric_fog_enabled` |
 | Draw distance | Low, Medium, High | `draw_reach()` (0.6, 0.8, all), read by `Scatter`, `GrassField` and `Wildlife` when they are laid, so it takes hold at the next load |
 | Bloom, Brushwork | Off, On | `glow_enabled`; the `brushwork` shader global (§18) |
-| Vertical sync, Frame rate limit | Off, On; Unlimited, 30, 60, 120 | `apply_pacing()` |
+| Vertical sync, Frame rate limit | Off, On; Unlimited, 30, 60, 120, 144, 165, 240 | `apply_pacing()` |
 
 **The tiers.** Low: 648 lines, FXAA, short shadows, distance fog, less drawn. Medium: 864 lines,
 SMAA. High: 1080 lines, the volumetric haze, short contact shadows, everything drawn. Ultra: 1296
