@@ -35,6 +35,7 @@ const SHADE_FROM: float = 0.75
 const SHADE_FULL: float = 0.95
 const CONTACT_SHADOWS: String = "rendering/lights_and_shadows/contact_shadow/enabled"
 const CONTACT_LENGTH: String = "rendering/lights_and_shadows/contact_shadow/shadow_length"
+const EFFECT_LIFT: StringName = &"effect_lift"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -103,7 +104,8 @@ static func turn_sky_clock(delta: float) -> void:
 
 # Remembers the authored haze and shadow reach, takes the graphics toggles on every settings
 # change and once now, lays the vignette, and tells every shader the way the moonlight comes
-# from (`moon_way`). The haze is remembered on the environment itself:
+# from (`moon_way`) and what an effect's unlit colours are raised by to show as painted under
+# this environment's exposure (`effect_lift`). The haze is remembered on the environment itself:
 # every scene that wears the night shares the one resource, and a scene loaded after a lower
 # tier had switched its haze off would otherwise take that for what was authored.
 func _ready() -> void:
@@ -116,6 +118,9 @@ func _ready() -> void:
 	_lay_vignette()
 	if lamp != null:
 		RenderingServer.global_shader_parameter_set(&"moon_way", lamp.global_basis.z)
+	if environment != null:
+		RenderingServer.global_shader_parameter_set(EFFECT_LIFT,
+				1.0 / maxf(environment.tonemap_exposure, 0.01))
 	pass
 
 # Carries the sky's clock on.
