@@ -179,6 +179,37 @@ armed = false
 script = ExtResource("12_ride")
 armed = false
 
+[node name="RideDash" type="Node" parent="Machine"]
+script = ExtResource("9_dash")
+cost = 1.0
+armed = false
+speed = 28.0
+time = 0.5
+slide_after = 0.0
+straight = true
+
+[node name="RideAirJump" type="Node" parent="Machine"]
+script = ExtResource("7_jump")
+cost = 1.0
+armed = false
+cut = 1.0
+aloft = true
+
+[node name="RideAirDash" type="Node" parent="Machine"]
+script = ExtResource("9_dash")
+cost = 1.0
+armed = false
+speed = 24.0
+aloft = true
+carry = 0.5
+slide_after = 0.0
+straight = true
+
+[node name="RideDashJump" type="Node" parent="Machine"]
+script = ExtResource("7_jump")
+cost = 1.0
+armed = false
+
 [node name="Down" type="Node" parent="Machine"]
 script = ExtResource("28_down")
 armed = false

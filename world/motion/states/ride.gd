@@ -5,10 +5,16 @@ extends MotionState
 # METHODS
 # =================================================================================================
 
-# A rider's mount jumps, and does nothing else a walker on foot does.
+# A rider's mount jumps, free, and dashes the way it faces for a charge; it does nothing else a
+# walker on foot does: it neither slides nor crouches.
 func react() -> State:
-	if walker.is_on_floor() and input.buffer.consume(MotionInput.JUMP):
+	if not walker.is_on_floor():
+		return null
+	if input.buffer.consume(MotionInput.JUMP):
 		return jump
+	if input.buffer.has(MotionInput.DASH) and _pays_for(dash_now()):
+		input.buffer.consume(MotionInput.DASH)
+		return dash_now()
 	return null
 
 # A rider at a run is shown sprinting; the body keeps its seat either way.

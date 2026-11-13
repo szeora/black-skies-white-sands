@@ -68,6 +68,7 @@ const MOUNT_TURN: float = 4.0
 signal hurt(walker: Walker, hit: HitBox)
 signal fell(walker: Walker)
 signal mended(walker: Walker)
+signal landed(walker: Walker, speed: float)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -159,7 +160,8 @@ func ways(mount: Beast, shape: Shape) -> void:
 
 # Puts the walker on a mount, or back on its feet with none. Mounted it goes faster and jumps
 # higher, but is steered like a horse: it comes round in an arc, gathers its pace and gives it up
-# over a moment, and neither dashes nor slides.
+# over a moment. It dashes the way it faces and jumps again in the air, as on foot, and never
+# slides.
 func saddle(kind: Beast) -> void:
 	steed = kind
 	_steady()
@@ -271,8 +273,8 @@ func press(action: StringName, way: Vector3 = Vector3.ZERO) -> void:
 func jump() -> bool:
 	return _command(MotionInput.JUMP)
 
-# Dashes now along a way (the way it faces, given none), on the ground or once in the air, for a
-# charge of stamina; never while swimming, sliding or riding. Whether it did.
+# Dashes now along a way (the way it faces, given none, and always on a mount), on the ground or
+# once in the air, for a charge of stamina; never while swimming or sliding. Whether it did.
 func dash(way: Vector3) -> bool:
 	input.way = Walker.flat(way)
 	return _command(MotionInput.DASH)
@@ -749,6 +751,7 @@ func _touch_down() -> void:
 	restore_air_moves()
 	if _falling > LAND_HEARD:
 		play_move_sound(&"land")
+		landed.emit(self, _falling)
 	pass
 
 # Presses an action now: the state under way takes it, or it is dropped; whether it was taken.

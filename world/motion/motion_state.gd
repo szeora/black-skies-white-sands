@@ -14,6 +14,9 @@ extends State
 # to it until the walker knows it (`_open()`): a way of moving learnt is a node here, never a
 # switch on the walker. These states are the walker's legs; what it does meanwhile is its other
 # machine's (ActionState), and while that holds the legs no press is answered (`answer()`).
+# A rider's mount bursts as the walker does on foot, on nodes of its own with a horse's numbers
+# (`RideDash`, `RideAirJump`, `RideAirDash`, `RideDashJump`; Roberto, November 2026, after Elden
+# Ring's spectral steed), and does nothing else a walker in the air or on its feet may do.
 
 # =================================================================================================
 # ELEMENTS
@@ -53,6 +56,10 @@ var slow_fall: MotionGlide = null
 var slam: MotionState = null
 var wall_run: MotionWallRun = null
 var stride: MotionStride = null
+var ride_dash: MotionState = null
+var ride_air_jump: MotionState = null
+var ride_air_dash: MotionState = null
+var ride_dash_jump: MotionState = null
 
 # =================================================================================================
 # METHODS
@@ -96,15 +103,27 @@ func over_water() -> bool:
 func slide_now() -> MotionSlide:
 	return long_slide if _open(long_slide) else slide
 
-# The dash a walker on its feet bursts into now: the one that strikes what it passes, once it
-# knows how, or the plain one.
+# The dash a walker on its feet bursts into now: its mount's, riding; else the one that strikes
+# what it passes, once it knows how, or the plain one.
 func dash_now() -> MotionState:
+	if walker.riding():
+		return ride_dash
 	return charge if _open(charge) else dash
 
-# The dash a walker in the air bursts into now: the one no blow reaches, once it knows how,
-# or the plain one.
+# The dash a walker in the air bursts into now: its mount's, riding; else the one no blow
+# reaches, once it knows how, or the plain one.
 func air_dash_now() -> MotionState:
+	if walker.riding():
+		return ride_air_dash
 	return blink if _open(blink) else air_dash
+
+# The jump a walker takes again in the air now: its mount's, riding, or its own.
+func air_jump_now() -> MotionState:
+	return ride_air_jump if walker.riding() else air_jump
+
+# The jump a walker springs out of a dash with now: its mount's, riding, or its own.
+func dash_jump_now() -> MotionState:
+	return ride_dash_jump if walker.riding() else dash_jump
 
 # The state a walker on its feet belongs in right now: riding on a mount, running or walking
 # where it is asked to go, standing otherwise.
@@ -150,6 +169,10 @@ func init() -> void:
 	slam = machine.find(&"Slam") as MotionState
 	wall_run = machine.find(&"WallRun") as MotionWallRun
 	stride = machine.find(&"Stride") as MotionStride
+	ride_dash = machine.find(&"RideDash") as MotionState
+	ride_air_jump = machine.find(&"RideAirJump") as MotionState
+	ride_air_dash = machine.find(&"RideAirDash") as MotionState
+	ride_dash_jump = machine.find(&"RideDashJump") as MotionState
 	pass
 
 # =================================================================================================
@@ -183,7 +206,9 @@ func ground_table() -> State:
 		return crouch if input.held_crouch else null
 	return null
 
-# The presses a walker in the air answers, never on a mount: with jump held and a ledge just
+# The presses a walker in the air answers. A rider's mount answers two, each once before it
+# lands and each for a charge: a jump taken again in the air, and a dash (`_mounted_air_table()`).
+# On foot: with jump held and a ledge just
 # ahead, no higher than it can reach, it climbs onto it, free; a jump kicks off a wall within
 # reach, free, or else jumps again in the air, once and for its charge; a dash bursts once, for
 # its charge; and, for one who knows how, crouch dives it at the ground for a charge
@@ -192,7 +217,7 @@ func ground_table() -> State:
 # and is a jump as it lands.
 func air_table() -> State:
 	if walker.riding():
-		return null
+		return _mounted_air_table()
 	if _open(slam) and input.buffer.has(MotionInput.CROUCH) and _pays_for(slam):
 		input.buffer.consume(MotionInput.CROUCH)
 		return slam
@@ -267,6 +292,19 @@ func step_in_air(delta: float) -> void:
 func asked_way() -> Vector3:
 	var level: Vector3 = Walker.flat(input.way)
 	return level.normalized() if level.length() > 0.01 else walker.heading
+
+# The presses a rider's mount answers in the air: a jump again, once and for its charge, and a
+# dash, once and for its charge. It kicks off no wall, climbs no ledge and dives at no ground.
+func _mounted_air_table() -> State:
+	if input.buffer.has(MotionInput.JUMP) and not walker.air_jumped \
+			and _pays_for(air_jump_now()):
+		input.buffer.consume(MotionInput.JUMP)
+		return air_jump_now()
+	if input.buffer.has(MotionInput.DASH) and not walker.air_dashed \
+			and _pays_for(air_dash_now()):
+		input.buffer.consume(MotionInput.DASH)
+		return air_dash_now()
+	return null
 
 # Whether a state is there to go to and the walker's stamina paid what it costs.
 func _pays_for(state: MotionState) -> bool:

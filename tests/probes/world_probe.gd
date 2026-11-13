@@ -1347,14 +1347,13 @@ func _check_ways(world: Overworld) -> void:
 			% [mounted, afoot])
 	await _frames(30)
 	var ground: float = hero.global_position.y
-	_expect(not hero.dash(hero.heading), "a rider does not dash")
 	Input.action_press(&"jump")
 	var peak: float = 0.0
 	for tick: int in range(90):
 		await get_tree().physics_frame
 		peak = maxf(peak, hero.global_position.y - ground)
 	Input.action_release(&"jump")
-	_expect(peak > 1.8, "and jumps higher from the saddle: %.2f m" % peak)
+	_expect(peak > 1.8, "a rider's mount jumps higher from the saddle: %.2f m" % peak)
 	await _frames(40)
 	var sitting: float = _hips_of(hero.body) - hero.global_position.y
 	_expect(sitting > 1.75 and absf(_hips_of(hero.body) - hero.body.steed.seat_point().y) < 0.05,

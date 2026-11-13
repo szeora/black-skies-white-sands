@@ -6,7 +6,9 @@ extends MotionState
 # and is the one a walker has before it lands; and the two a skill of the tree opens in their
 # places: `Charge`, a dash on the ground that strikes what it passes (`strikes`, a blow that
 # sends a foe reeling), and `Blink`, one in the air that no blow reaches for as long as it
-# lasts (`untouchable`).
+# lasts (`untouchable`). A rider's mount has two of its own, `RideDash` and `RideAirDash`, which
+# go the way the mount faces whatever is asked (`straight`: a horse does not turn on the spot)
+# and never end in a slide.
 
 # =================================================================================================
 # ELEMENTS
@@ -22,6 +24,7 @@ extends MotionState
 @export var slide_after: float = 0.4
 @export var strikes: AttackMove = null
 @export var untouchable: bool = false
+@export var straight: bool = false
 
 # -------------------------------------------------------------------------------------------------
 
@@ -42,19 +45,22 @@ func react() -> State:
 		return null
 	var sliding: MotionSlide = slide_now()
 	if sliding != null and (input.held_crouch or input.buffer.has(MotionInput.CROUCH)) \
-			and not walker.slide_spent:
+			and not walker.slide_spent and not walker.riding():
 		input.buffer.consume(MotionInput.CROUCH)
 		sliding.begin(_way, speed)
 		return sliding
 	if _left <= time * (1.0 - jump_from) and input.buffer.has(MotionInput.JUMP) \
-			and _pays_for(dash_jump):
+			and _pays_for(dash_jump_now()):
 		input.buffer.consume(MotionInput.JUMP)
-		return dash_jump
+		return dash_jump_now()
 	return null
 
-# A dash on the ground is shown as its burst; one in the air plays its own clip over the jump.
+# A dash on the ground is shown as its burst; one in the air plays its own clip over the jump;
+# a rider keeps their seat through either, shown flat out.
 func shown() -> Avatar.Motion:
-	return Avatar.Motion.AIR if aloft else Avatar.Motion.DASH
+	if aloft:
+		return Avatar.Motion.AIR
+	return Avatar.Motion.SPRINT if walker.riding() else Avatar.Motion.DASH
 
 # A dash is a burst.
 func bursts() -> bool:
@@ -68,10 +74,10 @@ func aerial() -> bool:
 # HOOKS
 # =================================================================================================
 
-# Bursts off along the way asked, or the way faced, out of reach of blows for its first moment
-# (`safe`), so a dash timed to a blow goes through it.
+# Bursts off along the way asked, or the way faced (always, for one that goes `straight`), out
+# of reach of blows for its first moment (`safe`), so a dash timed to a blow goes through it.
 func enter() -> void:
-	_way = asked_way()
+	_way = walker.heading if straight else asked_way()
 	_left = time
 	_carried = Vector3.ZERO
 	if aloft:

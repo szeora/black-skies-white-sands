@@ -86,7 +86,9 @@ and the original Gaea texture resolution are real limits; removing procedural ov
 the exported detail as it is.
 
 H or Sony Square summons or dismisses spectral horses for the whole party. Every rider gets a
-2.25× gait multiplier; normal running, slope and water modifiers still apply. The Tower approach
+2.25× gait multiplier; normal running, slope and water modifiers still apply. A mount dashes
+the way it faces and jumps a second time in the air, each for a charge of its rider's Energy
+(ARCHITECTURE.md §15). The Tower approach
 automatically dismisses horses before its steps. Combat Mounted Traits retain their separate
 battle behaviour.
 

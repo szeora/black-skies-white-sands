@@ -102,7 +102,9 @@ fiction as display text.
   is gone from the tree and kept on the local branch `turn-based`. A party is three. A
   walker's movement is its state machine (`world/walker.tscn`, `world/motion/states/`): a new
   way of moving is a new state node with its numbers as exports and the swing it opens, never
-  a flag on `Walker`; presses go through `MotionState`'s tables. What a walker does on the
+  a flag on `Walker`; presses go through `MotionState`'s tables. A rider's mount has bursts of
+  its own as nodes (`RideDash`, `RideAirJump`, `RideAirDash`, `RideDashJump`): it dashes the way
+  it faces and jumps twice, and never slides, climbs, flies or glides. What a walker does on the
   move is its other machine's (`Actions`, `world/motion/actions/`): an ActionState never
   writes velocity, and its clip plays on the upper body alone. The walker's one hit box is
   closed only by the state that opened it (`HitBox.open(..., by_whom)`, `close(by_whom)`).

@@ -53,6 +53,7 @@ func _ready() -> void:
 	await _check_ledge()
 	await _check_follower()
 	await _check_holds()
+	await _check_mount()
 	await _check_attack()
 	await _check_chain()
 	await _check_commitment()
@@ -745,7 +746,7 @@ func _check_follower() -> void:
 			"and dashes after them on a charge of its own: %.2f left" % _mate.stamina.level)
 	pass
 
-# A held leader takes no move, and a rider's mount jumps but never dashes.
+# A held leader takes no move.
 func _check_holds() -> void:
 	await _place(HOME)
 	_hero.stamina.fill()
@@ -757,18 +758,60 @@ func _check_holds() -> void:
 	_hero.thaw(PlayerBody.Hold.PANEL)
 	await _frames(30)
 	_expect(_state() == &"Idle", "and what was pressed while held is forgotten")
+	pass
+
+# A rider's mount bursts as the walker does on foot, each burst for a charge: it dashes the way
+# it faces, jumps again in the air and dashes there, each once before it lands, and jumps out of
+# a dash. It never slides, crouches or kicks off a wall, and lands back in its gait.
+func _check_mount() -> void:
+	await _place(HOME)
+	_hero.stamina.fill()
 	_hero.saddle(HORSE)
 	await _frames(4)
 	var riding: bool = _state() == &"Ride"
+	var from: Vector3 = _hero.global_position
+	_hold(Vector2(1.0, 0.0))
 	await _tap(MotionInput.DASH)
-	var dashed: bool = _hero.dashing()
+	var dashed: bool = _state() == &"RideDash"
+	var left: float = _hero.stamina.level
+	await _frames(40)
+	_hold(Vector2.ZERO)
+	var gone: Vector3 = Walker.flat(_hero.global_position - from)
+	_expect(riding and dashed and left < 2.5 and gone.length() > 8.0
+			and absf(gone.normalized().dot(Vector3.FORWARD)) > 0.9 and _state() == &"Ride",
+			"a rider's mount dashes for a charge, the way it faces whatever is asked, and is "
+			+ "back in its gait after: %.1f m, %.2f charges left" % [gone.length(), left])
+	await _frames(90)
+	_hero.stamina.fill()
+	await _tap(MotionInput.CROUCH)
+	var seated: bool = _state() == &"Ride"
 	await _tap(MotionInput.JUMP)
-	var jumped: bool = _state() == &"Jump"
+	var jumped: bool = _state() == &"Jump" and is_equal_approx(_hero.stamina.level, 3.0)
+	await _frames(6)
 	await _tap(MotionInput.JUMP)
-	_expect(riding and not dashed and jumped and is_equal_approx(_hero.stamina.level, 3.0),
-			"a rider's mount jumps, never dashes or jumps again in the air, and spends nothing")
+	var again: bool = _state() == &"RideAirJump"
+	var after_jump: float = _hero.stamina.level
+	await _frames(4)
+	await _tap(MotionInput.JUMP)
+	var thrice: bool = _state() == &"RideAirJump" and _hero.stamina.level < after_jump - 0.5
+	await _tap(MotionInput.DASH)
+	var air_dashed: bool = _state() == &"RideAirDash"
+	var after_dash: float = _hero.stamina.level
+	_expect(seated and jumped and again and after_jump < 2.5 and not thrice and air_dashed
+			and after_dash < after_jump - 0.5,
+			"it neither slides nor crouches, jumps free, jumps again in the air once for a "
+			+ "charge and dashes there for another: %.2f then %.2f left"
+			% [after_jump, after_dash])
 	await _land()
 	_expect(_state() == &"Ride", "and it lands back in its gait")
+	await _frames(60)
+	_hero.stamina.fill()
+	await _tap(MotionInput.DASH)
+	await _frames(18)
+	await _tap(MotionInput.JUMP)
+	_expect(_state() == &"RideDashJump" and _hero.stamina.level < 1.5,
+			"and it jumps out of a dash, for a charge more: %.2f left" % _hero.stamina.level)
+	await _land()
 	_hero.saddle(null)
 	await _frames(4)
 	pass
