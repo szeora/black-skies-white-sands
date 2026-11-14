@@ -5,7 +5,9 @@ extends Control
 # moment, the damage it has taken of late as one number (the blows of a combo summed, as the
 # soulslike prototype this game learns from does it). It stands where the foe's head shows on the
 # screen, with no viewport of its own, and is shown while the foe's band is after the party or it
-# was struck a little while ago; it says when it has nothing left to show (`spent()`).
+# was struck a little while ago; it says when it has nothing left to show (`spent()`). Under
+# the bar stands a pip for each status the foe bears (FoeStatus), in that status's colour on a
+# dark well, in the order they were first borne.
 
 # =================================================================================================
 # ELEMENTS
@@ -17,6 +19,9 @@ const SUM_HOLD: float = 1.5
 const FALLEN_STAY: float = 1.25
 const FAR: float = 48.0
 const NUMBER_GAP: float = 2.0
+const PIP: float = 6.0
+const PIP_GAP: float = 3.0
+const WELL_KIND: StringName = &"SpellBar"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -29,6 +34,7 @@ var _seen: int = 0
 var _stay: float = 0.0
 var _sum_left: float = 0.0
 var _gone: float = 0.0
+var _borne: Array[StringName] = []
 
 # =================================================================================================
 # METHODS
@@ -72,6 +78,9 @@ func follow(delta: float, view: Camera3D) -> void:
 	elif foe.life > _seen:
 		life.show_life(foe.life, foe.whole)
 	_seen = foe.life
+	if foe.status.kinds() != _borne:
+		_borne = foe.status.kinds()
+		queue_redraw()
 	_stay = maxf(_stay - delta, 0.0)
 	_sum_left = maxf(_sum_left - delta, 0.0)
 	if foe.down:
@@ -89,6 +98,17 @@ func follow(delta: float, view: Camera3D) -> void:
 	visible = seen and not spent() and (foe.hunting() or _stay > 0.0 or foe.down)
 	if visible:
 		position = (view.unproject_position(at) - Vector2(BAR.x * 0.5, BAR.y)).round()
+	pass
+
+# Draws a pip under the bar for each status the foe bears.
+func _draw() -> void:
+	if not is_instance_valid(foe):
+		return
+	var well: Color = get_theme_color(&"well", WELL_KIND)
+	for index: int in range(_borne.size()):
+		var at: Vector2 = Vector2(float(index) * (PIP + PIP_GAP), BAR.y + PIP_GAP)
+		draw_rect(Rect2(at - Vector2.ONE, Vector2.ONE * (PIP + 2.0)), well)
+		draw_rect(Rect2(at, Vector2.ONE * PIP), foe.status.tint_of(_borne[index]))
 	pass
 
 # Whether the bar has nothing left to show: its foe is gone, or fell a moment ago.

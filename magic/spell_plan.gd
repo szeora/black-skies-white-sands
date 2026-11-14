@@ -5,15 +5,15 @@ extends RefCounted
 # of them, and what hangs off it: SpellPart), the damage of one whole blow, the cooldown, what
 # the modifiers add, and the lines that say it all. The Grimoire prints the lines and the cast
 # runs the parts, both off this one value, so what is read is what is cast. It is never
-# changed after it is made. What the spell looks like is on it too (`aspect`): the gold of
-# Rún, unless a modifier named another.
+# changed after it is made. Its element is on it too (`element`): pure Rún, which is gold,
+# unless the spell has one or a modifier named one.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const REFUND_MOST: float = 0.5
-const RUNE: SpellAspect = preload("res://magic/aspects/rune.tres")
+const RUNE: SpellElement = preload("res://magic/elements/regular.tres")
 
 # -------------------------------------------------------------------------------------------------
 
@@ -44,7 +44,13 @@ var pierces: bool = false
 var linger: float = 0.0
 var linger_share: float = 0.0
 var refund: float = 0.0
-var aspect: SpellAspect = RUNE
+var staggers: bool = false
+var push: float = 0.0
+var status: StringName = &""
+var status_time: float = 0.0
+var status_tick: float = 0.0
+var status_share: float = 0.0
+var element: SpellElement = RUNE
 
 # =================================================================================================
 # METHODS
@@ -69,5 +75,5 @@ func blow(share: float) -> int:
 func signature() -> String:
 	if root == null:
 		return ""
-	return "%s|%s|%d|%d|%s" % [root.signature(), aspect.key if aspect != null else &"", arcs,
-			copies, pierces]
+	return "%s|%s|%d|%d|%s" % [root.signature(), element.key if element != null else &"",
+			arcs, copies, pierces]

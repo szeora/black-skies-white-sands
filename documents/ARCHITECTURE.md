@@ -105,7 +105,7 @@ recruits' spots and the mist a body leaves in are all labelled so where they are
               motion: MotionState (legs) · ActionState (torso) · MotionInput · InputBuffer · Stamina
               damage: HitBox ──▶ HurtBox · AttackMove · HitStop
               magic: SpellBook ──▶ SpellBody · the shapes (ShapeBolt, ShapeCircle, …)
-                     SpellBody ──signals──▶ SpellLook ──▶ Effect (the looks, in the aspect's colours)
+                     SpellBody ──signals──▶ SpellLook ──▶ Effect (the looks, in the element's colours)
               effects: Effect · EffectLayer · EffectLight · EffectWarmup
               EnemyGroup (Foe, FoeTemper) · Encounter · AggroWatch · SoraCache
               Npc · NpcHost · Pickup · MistPuff
@@ -118,7 +118,7 @@ recruits' spots and the mist a body leaves in are all labelled so where they are
       |
   magic       Spell ──▶ SpellCompiler (SpellShape, StepRule, SpellModifier) ──▶ SpellPlan
               (its parts: SpellPart)
-              SpellAspect (what a spell looks like: Rún's gold, unless a modifier turns it)
+              SpellElement (what a spell is made of besides Rún: its colours and what it does)
 ```
 
 **The dependency rule**: each layer knows only the layers below it. `characters/`, `items/` and
@@ -1040,7 +1040,7 @@ StepRule             one a nature and Principium            magic/library/<natur
 SpellModifier        what a ring or a skill changes         magic/modifiers/*.tres
 SpellCompiler        Spell + modifiers + Intellect + Psyche ──▶ SpellPlan      (pure)
 SpellPlan            its parts (SpellPart), the damage of a blow, the cooldown, the lines
-SpellAspect          the colours a spell is drawn in        magic/aspects/<key>.tres
+SpellElement         its colours, and what it does          magic/elements/<key>.tres
 SpellBook ──▶ SpellBody.cast() ──▶ SpellShape.arrange / begin / advance      world/magic/
 SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key ▶ a scene)  world/magic/looks/
 ```
@@ -1156,7 +1156,7 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   of several comes from. `SpellLook` (`world/magic/spell_look.gd`, a node of the body's
   scene, wired there by its signals) is the one reader: it finds each key's scene in the set
   (`SpellLookSet`, `world/magic/looks/set.tres`) and draws it as an `Effect` (§18) in the
-  colours of the plan's aspect. A form is carried with the body, as large as its `girth`
+  colours of the plan's element. A form is carried with the body, as large as its `girth`
   (which a shape sets: a beam's is as long as the beam), and **is left in the world to die
   away when the body takes another form or ends, never cut off with it**; what is displayed
   is the world's from the start. An effect that is `grounded` (a burst, a field, a glyph) is
@@ -1164,23 +1164,60 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   names its key; nothing in the body or the compiler branches on either.** A key with no
   scene shows nothing, so a look can be missing without anything breaking. Every look is a
   placeholder of mine for Roberto to restyle, scene by scene.
-- **Aspects: magic is gold.** What a spell looks like is a `SpellAspect`
-  (`magic/spell_aspect.gd`, files in `magic/aspects/`): three tones (a core that goes past
-  white, a body, and a contrast tone darker than the ground), the light it throws, and an
-  effect of its own laid over every form the spell takes (`flourish`). **A plan's aspect is
-  Rún's gold** (`SpellPlan.RUNE`, `rune.tres`; Roberto, November 2026: magic is golden, the
-  colour of Rún, and only another colour if a modifier makes it so). A modifier may name an
-  aspect, and `shape()` writes it on the plan as it writes every other field, the last
-  modifier to name one having it; `SpellLook` is the one reader. The first wired is his own
-  example: `arcing.tres`, the Lightning Bolt Ring's, names `lightning.tres`, a blue-white
-  with forks crackling over it (`crackle.tscn`). Which other rings and skills turn a spell,
-  and every colour, are his. The reasoning behind the three tones (light added to white sand
-  cannot be seen) is in `documents/EFFECTS.md` §4.
+- **Elements: magic is gold, and a spell may be made of something besides.** A spell's
+  element is a `SpellElement` (`magic/spell_element.gd`, a file each in `magic/elements/`,
+  found by key): the mage sets it at the spell's base, and a spell of none is pure Rún
+  (`regular.tres`, `SpellPlan.RUNE`). They are SOURCE.md's ten, after the elements of his
+  prototype: Earth, Water, Fire, Air, Bolt, Poison, Bramble, Blood, Dark and Light. An
+  element is two things.
+
+  **What the spell looks like**: three tones (a core, a body, and a contrast tone darker than
+  the ground), the light it throws, and an effect of its own laid over every form the spell
+  takes (`flourish`: the forks over a bolt of lightning, `crackle.tscn`). `SpellLook` is the
+  one reader. **Magic is gold until an element says otherwise** (Roberto, November 2026), and
+  the gold stays at its heart even then (next).
+
+  **What it does**: a modifier of its own (`effect`, a `SpellModifier`), which the compiler
+  has shape the plan before any ring's or skill's and whose line and weight join the plan's.
+  So an element arcs, gives Life back or leaves something on a foe **by the same fields a
+  ring does, and nothing branches on an element's key**. What each does is a placeholder of
+  mine, ported from his prototype's table onto what the game has:
+
+  | Element | What it does | By |
+  | --- | --- | --- |
+  | Earth | staggers what it strikes, even through a wind-up | `staggers` |
+  | Water | slows it to half its pace for 4 s | `status` `slowed` |
+  | Fire | leaves it burning 4 s, 0.15 of the blow a second | `status` `burning` |
+  | Air | throws it back at 8 m/s | `push` |
+  | Bolt | each strike arcs to a foe within 6 m for half | `arcs` |
+  | Poison | leaves it poisoned 8 s, 0.12 of the blow every 2 s | `status` `poisoned` |
+  | Bramble | roots it for 2 s | `status` `rooted` |
+  | Blood | a quarter of what its blows take comes back as Life | `siphon` |
+  | Dark | curses it 6 s: it takes a quarter more from every blow | `status` `cursed` |
+  | Light | dazzles it: no blow for 2 s | `silence` |
+
+  **A foe bears a status in its `FoeStatus`** (`world/foes/foe_status.gd`, `Foe.status`; after
+  the status set of his prototype): a key, the seconds left, and for one that wears Life away
+  its beat and what a beat takes. Bearing one again keeps the longer time and the harder
+  beat. The foe asks it for a share of its pace as it steps (`speed_scale()`) and of what a
+  blow takes as it is struck (`taken_scale()`), and is handed what its beats took each tick
+  (`Foe.wear()`: Life lost with no blow behind it, so nothing reels, though a foe with none
+  left falls as from any blow). The foe's bar shows a pip a status under it, in the colour of
+  the element that left it. **Dark and Light are simpler than planned**: the plan had them
+  work on a band's sight (hide the caster, blind the foe), and they curse and dazzle instead;
+  sight is a larger change, left for when he says what they should be.
+
+  **A modifier may name an element too** (`SpellModifier.element`), which turns a spell of
+  pure Rún and leaves alone one that has an element of its own: `arcing.tres`, the Lightning
+  Bolt Ring's, names `bolt.tres`, his own first example, so a plain spell under the ring is
+  blue with forks crackling over it and a Fire spell stays fire and arcs. The reasoning
+  behind the three tones (light added to white sand cannot be seen) is in
+  `documents/EFFECTS.md` §4. Every name, colour and number of the eleven is his to rewrite.
 - **Gold is the core of every spell, and Rún is drawn as particles, never as fire** (Roberto,
   November 2026, who judged the first gold "too orange, and its effects basically of fire").
   Two things answer it. **The heart**: what of a look stands in the group `heart`
   (`Effect.HEART`: its glowing middle, its glint, its motes) is given Rún's tones by
-  `SpellLook` (`Effect.heart()`) and keeps them whatever the spell's aspect tints the rest, so
+  `SpellLook` (`Effect.heart()`) and keeps them whatever the spell's element tints the rest, so
   a spell of lightning is a heart of gold in a shell of lightning. A new look puts its heart
   and its dust in that group. **The form**: fire is drawn as smoke eaten away with embers
   rising off it, so Rún is drawn as none of that. The surface shader has `grain` (how much of
@@ -1189,7 +1226,7 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   the core that come and go over it); the sprite shader has `twinkle`. The looks are shells
   with a rim, clean rings and rays on the ground, and motes that are four-pointed stars
   twinkling and hanging, where they were smoke, bands and streaks falling. Rún's tones moved
-  from orange to yellow gold with a bronze rim (`rune.tres`). **A large surface is kept
+  from orange to yellow gold with a bronze rim (`regular.tres`). **A large surface is kept
   thin** (little density, a heat under the body's): a wide sheet at the body's full heat goes
   pale under the night's tonemapper, and a spell's own light on the white sand pales it more,
   so the ground looks cast a faint light.
@@ -1223,7 +1260,10 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   | `pierces` | the spell passes through what it strikes | any | the compiler, onto every part |
   | `linger`, `linger_share` | the spell stays a while where it ends, striking on | the longest | the compiler, onto the last part |
   | `refund` | a share of the cooldown left comes back if it struck | added | `SpellBook` |
-  | `aspect` | what the spell looks like | the last to name one | `SpellLook` |
+  | `staggers` | its blows stagger through a wind-up | any | `SpellBody`, as `breaks` |
+  | `push` | throws back what it strikes, metres a second | the most | `SpellBody`, `Foe.shove()` |
+  | `status`, `status_time`, `status_tick`, `status_share` | what it strikes bears a status | the last to name one | `SpellBody`, `FoeStatus` |
+  | `element` | what a spell of pure Rún is made of instead | the last to name one | `SpellLook` |
 
   What the body does for a modifier it does for every shape alike, as each blow lands (the
   Life back through `Walker.mend()`, the blows held back through `Foe.tire()`), which is why an
@@ -3888,7 +3928,7 @@ the code and the data is the source language, and no translation ships yet. The 
     painted sheets and Blender meshes replace file for file.
   - **Nothing is made ready in the middle of play.** `EffectWarmup` stands one hidden, still
     copy of every effect in the world from the first frame (the looks of the set, each
-    aspect's flourish, the library), so the shaders are ready before the first spell.
+    element's flourish, the library), so the shaders are ready before the first spell.
   - **The library** (`world/effects/library/`), what is not a spell's: `slash`, the arc of a
     swing; `hit`, a blow landing; `dust`, a hard landing; `leap`, a jump in the air. Each is
     listed in `EffectWarmup.LIBRARY`. Their colours are an `Effect`'s own until someone
@@ -4309,7 +4349,7 @@ any change to a look and judge the pictures: a layout check that passes is not o
   much longer than the card's and the processor's shares is spent in the game's own scripts.
 - **`effects`** — effects through their lives, each as one sheet of pictures side by side at
   the ages asked (`SHOT_AGES`): `SHOT_EFFECTS` sets scenes off by themselves (a sustained one
-  carried across the view, `SHOT_REACH` for its size, `SHOT_TINT` for the aspect), and
+  carried across the view, `SHOT_REACH` for its size, `SHOT_TINT` for the element), and
   `SHOT_SPELLS` has the leader cast real spells at two foes standing still
   (`"creation;creation+calamity"`), `SHOT_RING` naming a ring worn for it. `Trail3D` grows
   only on drawn frames, so this look, not a probe, is where a trail is judged.
@@ -4325,8 +4365,10 @@ became skills and the kits probe roster.
   none of it for a player who asked for less motion; a dip moving the picture down and back,
   and not at all with shake off; a jump lifting what it looks at by less than the jump, and
   back after; a foe locked on left alone while level and tilted after when high overhead.
-- **effects** — a plan's aspect: Rún's gold by default, lightning under the arcing ring's
-  modifier, the same every time it is compiled, and untouched by a modifier that names none;
+- **effects** — a plan's element: pure Rún by default, lightning under the arcing ring's
+  modifier, the same every time it is compiled, untouched by a modifier that names none, and
+  a spell's own element kept under the ring; the eleven elements, each with a core lighter
+  than its body and a contrast tone darker;
   a look in the set for every key a shape, the book or the body names; every effect taking
   the colours given on every part and ending (at its time, or only once stopped); the
   warm-up keeping one hidden, still copy of each; a cast bolt carried by its body in the
@@ -4374,7 +4416,9 @@ became skills and the kits probe roster.
   the same steps giving different plans, Creation making again what the spell is so far, and
   all fifty of a shape and one Principium differing from the bare shape; a ring's and a
   skill's modifiers shaping the plan, a rule reading what they give; his example cast in a
-  yard, three circles round the caster and nothing shot; every Principium on every shape
+  yard, three circles round the caster and nothing shot; every element in the plan of a
+  spell made of it and doing what it says to a foe struck (burning, poisoned, slowed, rooted,
+  cursed, thrown back, staggered, arced from, Life given back); every Principium on every shape
   landing on a foe and gone again; what each shape and each step does, measured on the foes it
   meets (a beam stopping at a wall, a glyph set on the foe aimed at, a bolt come back, a burst
   that is three); and the four slots: a press casting on the move, a slot on cooldown
@@ -4512,10 +4556,11 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
                           ring_of_vigor, hourglass_ring, lightning_ring, eagle_talisman,
                           beloved_nightsbane, elk_signet, iron_sword (.tres)
 magic/       spell.gd  spell_shape.gd  spell_part.gd  step_rule.gd  spell_modifier.gd
-             spell_plan.gd  spell_compiler.gd  spell_aspect.gd
+             spell_plan.gd  spell_compiler.gd  spell_element.gd
              shapes/      bolt  beam  wave  circle  glyph  burst (.tres)
              rules/       rule_<what it does>.gd, one a kind of rule
-             aspects/     rune (Rún's gold, every plan's)  lightning (.tres)
+             elements/    regular (pure Rún, gold)  earth  water  fire  air  bolt  poison
+                          bramble  blood  dark  light (.tres)
              library/     offensive/  <principium>.tres (the ten rules of a nature)
              modifiers/   arcing (a ring's) and the spell skills' (.tres)
 world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environment.gd

@@ -9,8 +9,8 @@ const LOOKS: SpellLookSet = preload("res://world/magic/looks/set.tres")
 const ARCING: SpellModifier = preload("res://magic/modifiers/arcing.tres")
 const ECHOES: SpellModifier = preload("res://magic/modifiers/echoes.tres")
 const LIGHTNING_RING: String = "res://items/library/lightning_ring.tres"
-const RUNE: StringName = &"rune"
-const LIGHTNING: StringName = &"lightning"
+const RUNE: StringName = &"regular"
+const LIGHTNING: StringName = &"bolt"
 const KEYS: Array[StringName] = [&"bolt", &"beam", &"wave", &"field", &"glyph", &"burst",
 		SpellBody.FIELD, SpellBody.BEAT, SpellBody.SPLIT, SpellLook.VORTEX, SpellBook.CAST,
 		SpellLook.IMPACT, SpellLook.ARC]
@@ -44,7 +44,7 @@ func _ready() -> void:
 	_hero.global_position = Vector3(0.0, 0.1, 0.0)
 	_hero.safe_for(99999.0)
 	await _frames(10)
-	_check_aspects()
+	_check_elements()
 	_check_keys()
 	await _check_lives()
 	await _check_warmup()
@@ -57,30 +57,39 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Magic is gold: a plan has the aspect of Rún, a modifier that names an aspect turns it, one
-# that names none leaves it, and compiling is as pure for the aspect as for the rest.
-func _check_aspects() -> void:
+# Magic is gold: a plan is pure Rún unless its spell has an element or a modifier names one,
+# a spell's own element is kept under such a modifier, and compiling is as pure for the
+# element as for the rest.
+func _check_elements() -> void:
 	var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"creation"])
 	var none: Array[SpellModifier] = []
 	var ring: Array[SpellModifier] = [ARCING]
-	var trait_of: Array[SpellModifier] = [ECHOES]
+	var skill_of: Array[SpellModifier] = [ECHOES]
 	var plain: SpellPlan = SpellCompiler.compile(spell, none, 0, 0)
 	var turned: SpellPlan = SpellCompiler.compile(spell, ring, 0, 0)
 	var again: SpellPlan = SpellCompiler.compile(spell, ring, 0, 0)
-	var kept: SpellPlan = SpellCompiler.compile(spell, trait_of, 0, 0)
-	_expect(plain.aspect != null and plain.aspect.key == RUNE,
-			"a spell nobody changed has the aspect of Rún: %s" % plain.aspect.key)
-	_expect(turned.aspect.key == LIGHTNING and again.aspect == turned.aspect,
+	var kept: SpellPlan = SpellCompiler.compile(spell, skill_of, 0, 0)
+	_expect(plain.element != null and plain.element.key == RUNE and plain.element.plain(),
+			"a spell nobody changed is pure Rún: %s" % plain.element.key)
+	_expect(turned.element.key == LIGHTNING and again.element == turned.element,
 			"the arcing ring's modifier turns it to lightning, every time it is compiled: %s"
-			% turned.aspect.key)
-	_expect(kept.aspect.key == RUNE and SpellPlan.RUNE.key == RUNE,
-			"a modifier that names no aspect leaves it gold, and the one kept is not "
-			+ "written on: %s" % kept.aspect.key)
-	for aspect: SpellAspect in EffectWarmup.ASPECTS:
-		_expect(aspect.core.get_luminance() > aspect.body.get_luminance()
-				and aspect.body.get_luminance() > aspect.shade.get_luminance(),
-				"the aspect %s has a core lighter than its body and a contrast tone darker"
-				% aspect.key)
+			% turned.element.key)
+	_expect(kept.element.key == RUNE and SpellPlan.RUNE.key == RUNE,
+			"a modifier that names no element leaves it gold, and the one kept is not "
+			+ "written on: %s" % kept.element.key)
+	var fiery: Spell = spell.copied()
+	fiery.element = &"fire"
+	var burning: SpellPlan = SpellCompiler.compile(fiery, ring, 0, 0)
+	_expect(burning.element.key == &"fire" and burning.arcs == ARCING.arcs,
+			"a spell with an element of its own keeps it under the ring, and still arcs: %s"
+			% burning.element.key)
+	_expect(SpellElement.listed().size() == 11 and SpellElement.ORDER[0] == RUNE,
+			"there are eleven elements to choose from, pure Rún the first")
+	for made_of: SpellElement in SpellElement.listed():
+		_expect(made_of.core.get_luminance() > made_of.body.get_luminance()
+				and made_of.body.get_luminance() > made_of.shade.get_luminance(),
+				"the element %s has a core lighter than its body and a contrast tone darker"
+				% made_of.key)
 	pass
 
 # Every look a shape, the book or the body asks for by key is in the set.
@@ -182,7 +191,7 @@ func _check_cast() -> void:
 	carried = body.find_children("*", "Effect", true, false) if body != null else []
 	var blue: bool = carried.size() == 2
 	for one: Node in carried:
-		blue = blue and (one as Effect).body == ARCING.aspect.body
+		blue = blue and (one as Effect).body == ARCING.element.body
 	_expect(blue, "with the lightning ring on, the bolt and the crackle over it are in "
 			+ "lightning's colours: %d carried" % carried.size())
 	_mage.strip(_mage.rings.back())

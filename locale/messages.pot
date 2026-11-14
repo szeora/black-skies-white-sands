@@ -253,6 +253,10 @@ msgstr ""
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
 msgstr ""
 
+#: magic/elements/blood.tres:17 magic/elements/blood.tres:9
+msgid "A quarter of what its blows take comes back as Life."
+msgstr ""
+
 #: characters/roster/amphelise.tres:18
 msgid "A revenant knight who swore an oath that death could not break."
 msgstr ""
@@ -351,6 +355,10 @@ msgstr ""
 
 #: characters/skills/library/calamity/aftershock.tres:9 magic/modifiers/aftershock.tres:7
 msgid "Aftershock"
+msgstr ""
+
+#: magic/elements/air.tres:16 magic/elements/air.tres:8
+msgid "Air"
 msgstr ""
 
 #: interface/pause/tabs/inventory.gd:30
@@ -541,6 +549,10 @@ msgstr ""
 msgid "Blink"
 msgstr ""
 
+#: magic/elements/blood.tres:16 magic/elements/blood.tres:8
+msgid "Blood"
+msgstr ""
+
 #: core/graphics.gd:29
 msgid "Bloom"
 msgstr ""
@@ -553,12 +565,16 @@ msgstr ""
 msgid "Body"
 msgstr ""
 
-#: magic/shapes/bolt.tres:8
+#: magic/elements/bolt.tres:19 magic/elements/bolt.tres:9 magic/shapes/bolt.tres:8
 msgid "Bolt"
 msgstr ""
 
 #: world/terrain/scatter/boulders.tres:9
 msgid "Boulder"
+msgstr ""
+
+#: magic/elements/bramble.tres:17 magic/elements/bramble.tres:8
+msgid "Bramble"
 msgstr ""
 
 #: characters/races/dreamer.tres:8
@@ -753,6 +769,10 @@ msgstr ""
 msgid "Danterós"
 msgstr ""
 
+#: magic/elements/dark.tres:17 magic/elements/dark.tres:8
+msgid "Dark"
+msgstr ""
+
 #: core/graphics.gd:69
 msgid "Darkens creases and the places where things meet."
 msgstr ""
@@ -845,12 +865,20 @@ msgstr ""
 msgid "Dry Grass"
 msgstr ""
 
+#: magic/elements/bolt.tres:10 magic/elements/bolt.tres:20
+msgid "Each strike arcs to a foe nearby for half its damage."
+msgstr ""
+
 #: magic/modifiers/arcing.tres:9
 msgid "Each strike arcs to as many as 2 foes nearby for half its damage."
 msgstr ""
 
 #: items/library/eagle_talisman.tres:8
 msgid "Eagle Talisman"
+msgstr ""
+
+#: magic/elements/earth.tres:16 magic/elements/earth.tres:8
+msgid "Earth"
 msgstr ""
 
 #: characters/skills/library/creation/echoes.tres:9 magic/modifiers/echoes.tres:7
@@ -943,6 +971,10 @@ msgstr ""
 
 #: characters/passives/finesse_ring.tres:12
 msgid "Finesse"
+msgstr ""
+
+#: magic/elements/fire.tres:19 magic/elements/fire.tres:8
+msgid "Fire"
 msgstr ""
 
 #: characters/skills/library/revocation/flight.tres:8
@@ -1269,8 +1301,16 @@ msgstr ""
 msgid "It splits into one part more."
 msgstr ""
 
+#: magic/elements/earth.tres:17 magic/elements/earth.tres:9
+msgid "It staggers what it strikes, even through a wind-up."
+msgstr ""
+
 #: magic/library/offensive/perpetuity.tres:9
 msgid "It stays where it is and strikes on for a while."
+msgstr ""
+
+#: magic/elements/air.tres:17 magic/elements/air.tres:9
+msgid "It throws back what it strikes."
 msgstr ""
 
 #: magic/modifiers/mutation.tres:8
@@ -1397,16 +1437,16 @@ msgstr ""
 msgid "Life Potion"
 msgstr ""
 
+#: magic/elements/light.tres:16 magic/elements/light.tres:8
+msgid "Light"
+msgstr ""
+
 #: core/graphics.gd:69
 msgid "Light bounced between things near each other."
 msgstr ""
 
 #: core/graphics.gd:69
 msgid "Light bounced off the world: the moon off the sand into what stands on it."
-msgstr ""
-
-#: magic/aspects/lightning.tres:9
-msgid "Lightning"
 msgstr ""
 
 #: items/library/lightning_ring.tres:8
@@ -1899,6 +1939,10 @@ msgstr ""
 
 #: characters/skills/library/equilibrium/poise.tres:13
 msgid "Poise"
+msgstr ""
+
+#: magic/elements/poison.tres:19 magic/elements/poison.tres:8
+msgid "Poison"
 msgstr ""
 
 #: interface/widgets/character_profile.gd:34
@@ -2721,6 +2765,10 @@ msgstr ""
 msgid "Wares"
 msgstr ""
 
+#: magic/elements/water.tres:17 magic/elements/water.tres:8
+msgid "Water"
+msgstr ""
+
 #: characters/skills/library/convergence/water_stride.tres:8
 msgid "Water Stride"
 msgstr ""
@@ -2747,6 +2795,30 @@ msgstr ""
 
 #: characters/skills/principia/perpetuity.tres:14
 msgid "What is, endures: effects that do not fade, Actions that come again, standing when one should fall."
+msgstr ""
+
+#: magic/elements/fire.tres:20 magic/elements/fire.tres:9
+msgid "What it strikes burns on for a while."
+msgstr ""
+
+#: magic/elements/dark.tres:18 magic/elements/dark.tres:9
+msgid "What it strikes is cursed, and takes more from every blow for a while."
+msgstr ""
+
+#: magic/elements/light.tres:17 magic/elements/light.tres:9
+msgid "What it strikes is dazzled, and makes no blow for a moment."
+msgstr ""
+
+#: magic/elements/poison.tres:20 magic/elements/poison.tres:9
+msgid "What it strikes is poisoned, and rots on for long."
+msgstr ""
+
+#: magic/elements/bramble.tres:18 magic/elements/bramble.tres:9
+msgid "What it strikes is rooted where it stands for a moment."
+msgstr ""
+
+#: magic/elements/water.tres:18 magic/elements/water.tres:9
+msgid "What it strikes is slowed for a while."
 msgstr ""
 
 #: interface/pause/tabs/journal.gd:14

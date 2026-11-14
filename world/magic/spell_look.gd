@@ -3,7 +3,7 @@ extends Node3D
 
 # What a spell out in the world looks like. The body (SpellBody) knows nothing of looks: it
 # says what happens to it (the form it takes, what it shows where it is, a blow landed, a
-# strike arcing on) and this node, the one reader of the plan's aspect, draws it with effects
+# strike arcing on) and this node, the one reader of the plan's element, draws it with effects
 # from the set (SpellLookSet), in the colours the plan has: the gold of Rún, or whatever a
 # modifier turned the spell into.
 #
@@ -11,7 +11,7 @@ extends Node3D
 # carried with the body, as large as the body's girth, until the body takes another form or
 # ends; then it is left behind in the world to die away, never cut off. What is **displayed**
 # happens once where the body is (a burst, a split) and stays in the world. An effect that is
-# grounded is laid on the ground under the body. The aspect's own layer (`flourish`) is laid
+# grounded is laid on the ground under the body. The element's own layer (`flourish`) is laid
 # over every form.
 
 # =================================================================================================
@@ -65,8 +65,8 @@ func _on_formed(key: StringName, size: float) -> void:
 	if scene == null:
 		return
 	_form = _carry(scene)
-	if _body.plan != null and _body.plan.aspect.flourish != null:
-		_flourish = _carry(_body.plan.aspect.flourish)
+	if _body.plan != null and _body.plan.element.flourish != null:
+		_flourish = _carry(_body.plan.element.flourish)
 	pass
 
 # The body showed something where it is: an effect of its own out in the world, as large as
@@ -138,18 +138,18 @@ func _set_off(scene: PackedScene, at: Vector3, facing: Basis) -> Effect:
 	_tint(made)
 	return made
 
-# Gives an effect the colours of the spell's aspect, and its heart the gold of Rún whatever
-# that aspect is.
+# Gives an effect the colours of the spell's element, and its heart the gold of Rún whatever
+# that element is.
 func _tint(made: Effect) -> void:
-	if _body.plan == null or _body.plan.aspect == null:
+	if _body.plan == null or _body.plan.element == null:
 		return
-	var aspect: SpellAspect = _body.plan.aspect
-	var rune: SpellAspect = SpellPlan.RUNE
+	var made_of: SpellElement = _body.plan.element
+	var rune: SpellElement = SpellPlan.RUNE
 	made.heart(rune.core, rune.body, rune.shade)
-	made.tint(aspect.core, aspect.body, aspect.shade, aspect.light)
+	made.tint(made_of.core, made_of.body, made_of.shade, made_of.light)
 	pass
 
-# Leaves the form, and the aspect's layer over it, in the world where they are, to die away.
+# Leaves the form, and the element's layer over it, in the world where they are, to die away.
 func _leave_form() -> void:
 	_leave(_form)
 	_leave(_flourish)

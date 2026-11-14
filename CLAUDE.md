@@ -133,10 +133,14 @@ fiction as display text.
   Tower, and every foe that falls, leaves in mist (`Avatar.vanish()`).
 - **Magic is gold, and an effect has three tones, never a colour** (the `[Effects]` branch,
   November 2026; architecture §13a and §18, the reasoning in `documents/EFFECTS.md`). A
-  spell's look is its plan's `SpellAspect`: Rún's gold unless a modifier names another
-  (`SpellModifier.aspect`, as `arcing.tres` names lightning). The spell's body draws nothing:
+  spell's look is its plan's `SpellElement`: pure Rún, which is gold, unless the spell was
+  given one of the ten elements at its base or, being pure Rún, a modifier names one
+  (`SpellModifier.element`, as `arcing.tres` names lightning). **An element does what it
+  does through a modifier of its own** (`SpellElement.effect`), by the fields a ring uses,
+  never by a branch on its key; what it leaves on a foe is borne in `Foe.status`
+  (`FoeStatus`). The spell's body draws nothing:
   a shape names a look by key (`SpellBody.take_form()`, `display()`), `SpellLook` finds its
-  scene in `world/magic/looks/set.tres` and draws it in the aspect's colours. **A new look is
+  scene in `world/magic/looks/set.tres` and draws it in the element's colours. **A new look is
   a scene and a line of the set, never a branch.** Every effect is an `Effect`
   (`world/effects/`) of layers drawn by the three effect shaders from the generated sheets
   and meshes (`texture_maker.gd`, `mesh_maker.gd`, run with `--script`, then import). It is
@@ -147,7 +151,7 @@ fiction as display text.
   cast (`SHOT_SPELLS`, `SHOT_RING`) through its life on one sheet: judge an effect there, over
   the sand, before calling it done. Every look and colour is a placeholder for Roberto.
   **Gold is the core of every spell, and Rún is never drawn as fire**: a look's heart, glint
-  and motes stand in the group `heart` and keep Rún's gold under any aspect
+  and motes stand in the group `heart` and keep Rún's gold under any element
   (`Effect.heart()`); Rún is shells with a rim, clean rings, rays, glints and twinkling
   motes (the shaders' `grain`, `rim`, `glint`, `twinkle`), not smoke with embers, and a large
   surface is kept thin or it goes pale.

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpellElement" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("2_modifier")
+display_name = "Earth"
+line = "It staggers what it strikes, even through a wind-up."
+weight = 0.5
+staggers = true
+
+[resource]
+script = ExtResource("1_element")
+key = &"earth"
+display_name = "Earth"
+line = "It staggers what it strikes, even through a wind-up."
+core = Color(1, 0.9, 0.7, 1)
+body = Color(0.62, 0.42, 0.2, 1)
+shade = Color(0.25, 0.14, 0.05, 1)
+light = Color(0.9, 0.7, 0.45, 1)
+effect = SubResource("effect")

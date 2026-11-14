@@ -53,6 +53,7 @@ func _ready() -> void:
 	await _check_every_step()
 	await _check_shapes()
 	await _check_steps()
+	await _check_elements()
 	await _check_modified_casts()
 	await _check_casting()
 	print("MAGIC done fails=%d" % _fails)
@@ -140,6 +141,9 @@ func _check_recipes() -> void:
 	named.element = &"fire"
 	var kept: Spell = Spell.unpacked(JSON.parse_string(JSON.stringify(named.packed())))
 	var old: Spell = Spell.unpacked({"nature": "offensive", "steps": ["calamity", "creation"]})
+	var odd: Spell = _spell([])
+	odd.element = &"nothing"
+	_expect(not odd.sound(), "a spell of an element there is not is not sound")
 	_expect(kept != null and kept.same_as(named) and kept.title == "Ring of Three"
 			and kept.shape == &"circle" and kept.element == &"fire"
 			and old != null and old.shape == &"circle" and old.steps.size() == 2
@@ -502,6 +506,80 @@ func _check_steps() -> void:
 	await _frames(2)
 	pass
 
+# Every element is in the plan, its words and its price, and does what it says to a foe it
+# strikes: a bolt of each cast at a foe eight metres off, another standing beside that one.
+func _check_elements() -> void:
+	var bare: SpellPlan = SpellCompiler.compile(_spell([]), [], 2, 2)
+	var mute: PackedStringArray = []
+	for made_of: SpellElement in SpellElement.listed():
+		if made_of.plain():
+			continue
+		var spell: Spell = _spell([])
+		spell.element = made_of.key
+		var plan: SpellPlan = SpellCompiler.compile(spell, [], 2, 2)
+		if plan.element != made_of or plan.lines.size() != bare.lines.size() + 1 \
+				or not plan.lines.has(made_of.line) or plan.cooldown <= bare.cooldown:
+			mute.append(String(made_of.key))
+	_expect(mute.is_empty(), "every element is in the plan of a spell made of it, says what "
+			+ "it does and weighs on the cooldown: none mute %s" % [mute])
+	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -8.0), 2)
+	var foe: Foe = pair.foes[0]
+	pair.foes[1].global_position = Vector3(4.0, 0.0, -8.0)
+	await _frames(2)
+	var blow: int = _mage.plan_of(_spell([])).blow(1.0)
+	await _cast_of(&"fire")
+	var before: int = foe.life
+	var beat: int = foe.status.advance(1.0)
+	foe.wear(beat)
+	_expect(foe.status.bears(&"burning") and beat == maxi(roundi(float(blow) * 0.15), 1)
+			and foe.life == before - beat,
+			"Fire leaves what it strikes burning: %d a beat off a blow of %d" % [beat, blow])
+	foe.status.clear()
+	await _cast_of(&"poison")
+	_expect(foe.status.bears(&"poisoned") and foe.status.left_of(&"poisoned") > 6.0,
+			"Poison leaves it poisoned for long: %.1f s" % foe.status.left_of(&"poisoned"))
+	foe.status.clear()
+	await _cast_of(&"water")
+	var slowed: float = foe.status.speed_scale()
+	foe.status.clear()
+	await _cast_of(&"bramble")
+	_expect(is_equal_approx(slowed, 0.5) and is_zero_approx(foe.status.speed_scale()),
+			"Water slows it to half its pace and Bramble roots it: %.1f and %.1f"
+			% [slowed, foe.status.speed_scale()])
+	foe.status.clear()
+	await _cast_of(&"dark")
+	var first: int = _blows[0][1] if not _blows.is_empty() else 0
+	var then: int = foe.life
+	await _cast_of(&"dark")
+	_expect(foe.status.bears(&"cursed") and first == blow
+			and then - foe.life == roundi(float(blow) * 1.25),
+			"Dark curses it, and it takes more from the next blow: %d, then %d"
+			% [first, then - foe.life])
+	foe.status.clear()
+	foe.velocity = Vector3.ZERO
+	await _cast_of(&"air")
+	_expect(Walker.flat(foe.velocity).length() > 6.0 and foe.velocity.z < 0.0,
+			"Air throws it back from the caster: %.1f m/s" % Walker.flat(foe.velocity).length())
+	foe.velocity = Vector3.ZERO
+	await _cast_of(&"earth")
+	_expect(_blows.size() == 1 and _blows[0][2], "Earth staggers it through a wind-up")
+	await _cast_of(&"bolt")
+	_expect(_blows.size() == 2 and _blows[1][0] == pair.foes[1],
+			"Bolt arcs from it to the foe beside it: %d struck" % _blows.size())
+	_mage.life_lost = 10
+	await _cast_of(&"blood")
+	_expect(_mage.life_lost < 10, "Blood gives Life back for what it takes: %d lost after 10"
+			% _mage.life_lost)
+	_mage.rest()
+	var dazzling: Spell = _spell([])
+	dazzling.element = &"light"
+	_expect(_mage.plan_of(dazzling).silence > 0.0 and _mage.plan_of(_spell([])).silence == 0.0,
+			"Light holds back the blows of what it strikes: %.1f s"
+			% _mage.plan_of(dazzling).silence)
+	pair.queue_free()
+	await _frames(2)
+	pass
+
 # The ring's arc and the skill's copies are in the cast as they are in the words.
 func _check_modified_casts() -> void:
 	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -8.0), 2)
@@ -605,6 +683,18 @@ func _cast(steps: Array[StringName], cast_as: StringName = &"bolt") -> Array[Spe
 	_hero.spell_book.learn(_mage, [_spell(steps, cast_as), null, null, null])
 	_hero.spell_book.rest_all()
 	return _hero.spell_book.loose(0, _hero)
+
+# Casts a plain bolt made of an element down the yard and waits it out.
+func _cast_of(made_of: StringName) -> void:
+	_blows.clear()
+	var spell: Spell = _spell([])
+	spell.element = made_of
+	_hero.heading = Vector3.FORWARD
+	_hero.spell_book.learn(_mage, [spell, null, null, null])
+	_hero.spell_book.rest_all()
+	_hero.spell_book.loose(0, _hero)
+	await _spent()
+	pass
 
 # Waits until no spell is left out in the yard, a few frames more for its last blow; whether
 # they were all gone in time.

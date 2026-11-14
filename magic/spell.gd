@@ -87,10 +87,11 @@ func move_step(at: int, later: bool) -> bool:
 	steps[to] = held
 	return true
 
-# Whether this is a spell that can be cast at all: a shape there is, no more steps than there
-# can ever be, none twice, and a rule for each in its nature.
+# Whether this is a spell that can be cast at all: a shape there is, an element there is (or
+# none), no more steps than there can ever be, none twice, and a rule for each in its nature.
 func sound() -> bool:
-	if SpellShape.find(shape) == null or steps.size() > STEPS_MOST:
+	if SpellShape.find(shape) == null or SpellElement.find(element) == null \
+			or steps.size() > STEPS_MOST:
 		return false
 	for index: int in range(steps.size()):
 		if steps.find(steps[index]) != index or StepRule.find(nature, steps[index]) == null:

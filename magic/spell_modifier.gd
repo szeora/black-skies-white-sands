@@ -15,11 +15,15 @@ extends Resource
 # on (`linger`, in seconds, at `linger_share` a beat), and a share of the cooldown given back
 # when the spell struck (`refund`). They are written on the plan before its steps are read, so
 # a step's rule may read them, and the compiler lays on the parts what is every part's. It may
-# also change what
-# the spell looks like (`aspect`: gold is what magic is until one does; the last modifier to
-# name one has it). One with a rule of its own extends this and overrides `shape()`.
-# `only_first` keeps it to spells begun with one Principium; `weight` is the seconds it adds to
-# the cooldown. Placeholders, all of them.
+# leave something on a foe it strikes: its blows stagger through a wind-up (`staggers`), throw
+# the foe back (`push`, in metres a second), or have it bear a status for a while (`status`,
+# `status_time`; one that wears Life away takes `status_share` of the blow every
+# `status_tick`: FoeStatus). An element is such a modifier (SpellElement.effect). It may
+# also change what a spell of pure Rún is made of (`element`: gold is what magic is until one
+# does; the last modifier to name one has it, and a spell that has an element of its own
+# keeps that). One with a rule of its own extends this and overrides `shape()`. `only_first`
+# keeps it to spells begun with one Principium; `weight` is the seconds it adds to the
+# cooldown. Placeholders, all of them.
 
 # =================================================================================================
 # ELEMENTS
@@ -51,7 +55,16 @@ extends Resource
 @export var linger: float = 0.0
 @export var linger_share: float = 0.25
 @export var refund: float = 0.0
-@export var aspect: SpellAspect = null
+@export var element: SpellElement = null
+
+# -------------------------------------------------------------------------------------------------
+
+@export var staggers: bool = false
+@export var push: float = 0.0
+@export var status: StringName = &""
+@export var status_time: float = 0.0
+@export var status_tick: float = 0.0
+@export var status_share: float = 0.0
 
 # =================================================================================================
 # METHODS
@@ -67,7 +80,8 @@ func applies(spell: Spell) -> bool:
 
 # Changes a plan being compiled: the most arcs and copies any modifier gives, its potency
 # over the others', its numbers added to or multiplied over theirs, the longest stay any gives
-# the spell's end, and its aspect in place of the one the plan had.
+# the spell's end, what it leaves on a foe (the last status any names), and its element in
+# place of the pure Rún of a plan that has none of its own.
 func shape(plan: SpellPlan) -> void:
 	plan.potency *= potency
 	if arcs > plan.arcs:
@@ -92,7 +106,14 @@ func shape(plan: SpellPlan) -> void:
 	if linger > plan.linger:
 		plan.linger = linger
 		plan.linger_share = linger_share
-	if aspect != null:
-		plan.aspect = aspect
+	plan.staggers = plan.staggers or staggers
+	plan.push = maxf(plan.push, push)
+	if not status.is_empty():
+		plan.status = status
+		plan.status_time = status_time
+		plan.status_tick = status_tick
+		plan.status_share = status_share
+	if element != null and plan.element.plain():
+		plan.element = element
 	pass
 

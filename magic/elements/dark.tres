@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpellElement" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("2_modifier")
+display_name = "Dark"
+line = "What it strikes is cursed, and takes more from every blow for a while."
+weight = 0.5
+status = &"cursed"
+status_time = 6.0
+
+[resource]
+script = ExtResource("1_element")
+key = &"dark"
+display_name = "Dark"
+line = "What it strikes is cursed, and takes more from every blow for a while."
+core = Color(0.8, 0.7, 1, 1)
+body = Color(0.4, 0.2, 0.7, 1)
+shade = Color(0.08, 0.03, 0.2, 1)
+light = Color(0.5, 0.35, 0.8, 1)
+effect = SubResource("effect")

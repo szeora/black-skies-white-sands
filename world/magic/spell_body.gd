@@ -315,7 +315,7 @@ func _set_up(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D, from: Trans
 	place = index
 	speed = what.pace()
 	pierces = what.pierces
-	breaks = what.breaks
+	breaks = what.breaks or of.staggers
 	global_transform = what.shape.arrange(what, index, from, at)
 	way = -global_basis.z.normalized()
 	reset_physics_interpolation()
@@ -401,8 +401,10 @@ func _pull() -> void:
 
 # A blow landed on a hurt box: the foe is remembered (and every blow after lands more, for a plan
 # that grows with the foes struck, the rest of the opening that struck it too), the caster is given
-# Life back and the foe's blows are held back where the plan or the part has them be, the shape is
-# told, and the strike arcs on to the foes near it when the plan has it arc.
+# Life back and the foe's blows are held back where the plan or the part has them be, the foe is
+# thrown back or left bearing a status where the plan has it be (its element's doing, or a
+# modifier's), the shape is told, and the strike arcs on to the foes near it when the plan has it
+# arc.
 func _on_struck(hurt: HurtBox) -> void:
 	var foe: Foe = hurt.get_parent() as Foe
 	var took: int = hit_box.damage
@@ -415,6 +417,12 @@ func _on_struck(hurt: HurtBox) -> void:
 		mend_caster(maxi(roundi(float(took) * (plan.siphon + part.drain)), 1))
 	if foe != null and plan.silence > 0.0:
 		foe.tire(plan.silence)
+	if foe != null and plan.push > 0.0:
+		foe.shove(global_position, plan.push)
+	if foe != null and not plan.status.is_empty():
+		foe.status.afflict(plan.status, plan.status_time, plan.status_tick,
+				maxi(roundi(float(took) * plan.status_share), 1) if plan.status_tick > 0.0
+				else 0, plan.element.body)
 	if stage == Stage.ACTING or stage == Stage.RETURNING:
 		part.shape.on_hit(self, hurt)
 	if foe == null or plan.arcs <= 0:

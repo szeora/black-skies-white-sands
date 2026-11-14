@@ -10,7 +10,8 @@ extends RefCounted
 # the order it was written, and its rule **changes the part the spell has come to** and says
 # which part the next step changes (StepRule.apply()): a step never adds a thing of its own
 # beside what was there, which is what makes the steps blend and their order matter. What the
-# caster's modifiers give (rings, skills) is gathered first, so a rule may read it (one part
+# spell's element gives, then what the caster's modifiers give (rings, skills), is gathered
+# first, so a rule may read it (one part
 # more to a split), and what they have every part do is laid on at the end. The cooldown is a
 # base, what the shape, each step and each modifier weigh, less the share Intellect takes off;
 # what it does is raised by Psyche. Every number here is a placeholder, his to set.
@@ -43,6 +44,12 @@ static func compile(spell: Spell, modifiers: Array[SpellModifier], intellect: in
 	plan.sound = true
 	plan.potency = potency(psyche)
 	var weight: float = BASE_COOLDOWN + shape.weight
+	plan.element = SpellElement.find(spell.element)
+	plan.lines.append(shape.line)
+	if plan.element.effect != null:
+		plan.element.effect.shape(plan)
+		plan.lines.append(plan.element.line)
+		weight += plan.element.effect.weight
 	for modifier: SpellModifier in modifiers:
 		if modifier == null or not modifier.applies(spell):
 			continue
@@ -51,7 +58,6 @@ static func compile(spell: Spell, modifiers: Array[SpellModifier], intellect: in
 		plan.notes.append(modifier.line)
 		weight += modifier.weight
 	plan.root = SpellPart.of(shape)
-	plan.lines.append(shape.line)
 	var part: SpellPart = plan.root
 	for step: StringName in spell.steps:
 		var rule: StepRule = StepRule.find(spell.nature, step)

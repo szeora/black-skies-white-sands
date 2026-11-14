@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SpellModifier" format=3]
 
 [ext_resource type="Script" path="res://magic/spell_modifier.gd" id="1"]
-[ext_resource type="Resource" path="res://magic/aspects/lightning.tres" id="2_aspect"]
+[ext_resource type="Resource" path="res://magic/elements/bolt.tres" id="2_element"]
 
 [resource]
 script = ExtResource("1")
@@ -11,4 +11,4 @@ weight = 1.0
 arcs = 2
 arc_reach = 6.0
 arc_share = 0.5
-aspect = ExtResource("2_aspect")
+element = ExtResource("2_element")

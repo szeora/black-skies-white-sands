@@ -39,8 +39,8 @@ is a placeholder of mine for him to restyle.
   draw every layer from two generated sheets of grey pictures and six generated meshes; three
   tones in place of a colour, laid over and never added; a lift that shows unlit colours as
   painted under the night's exposure; a hidden copy of every effect kept from the first frame.
-- **Spells drawn in gold** (architecture §13a): `SpellAspect`, Rún by default and lightning
-  for the arcing ring's modifier; the spell's body emitting what happens to it and `SpellLook`
+- **Spells drawn in gold** (architecture §13a): an aspect of colours (since made a
+  `SpellElement`), Rún by default and lightning for the arcing ring's modifier; the spell's body emitting what happens to it and `SpellLook`
   drawing it from a set of eleven looks (bolt, wave, field and its beat, vortex, burst, split,
   cast, impact, arc, and lightning's crackle), each form left in the world to die away. The
   lit ball, the hoop and the bar are gone.
@@ -75,14 +75,20 @@ is a placeholder of mine for him to restyle.
 - **Gold that is gold, at the heart of every spell** (architecture §13a, §18): Roberto judged
   the first gold too orange and drawn as fire. Rún is now yellow gold drawn as particles of
   light (shells with a rim, clean rings and rays, glints, motes that twinkle), and every look
-  has a heart that stays gold under any aspect (`Effect.heart()`).
+  has a heart that stays gold under any element (`Effect.heart()`).
 - **Spells that compose** (architecture §13a): a spell is a base the player sets (a name, a
   Shape, an element) and Principia that each change the spell as it stands, in place of each
   Principium appending a phase of its own. A circle with Divergence is three circles round
   the caster, his example. Five shapes after his prototype's forms (bolt, beam, wave, circle,
   glyph), ten rules written against any shape, the phases deleted, saves at version 16.
-  **Every shape, rule and number is a placeholder of mine**; the element is kept by a spell
-  and does nothing yet, and the Grimoire still shows a spell as text (both are next).
+  **Every shape, rule and number is a placeholder of mine**; the Grimoire still shows a
+  spell as text (next).
+- **Elements** (architecture §13a): a spell may be made of one of SOURCE.md's ten, set at its
+  base. An element colours the spell round its gold heart and does something, by a modifier
+  of its own: Earth staggers, Water slows, Fire burns on, Air throws back, Bolt arcs, Poison
+  rots on, Bramble roots, Blood gives Life back, Dark curses, Light dazzles. A foe bears what
+  is left on it in a `FoeStatus`, shown as pips under its bar. **All of it placeholders of
+  mine**, and Dark and Light simpler than planned (a curse and a dazzle, not a band's sight).
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SpellElement" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/crackle.tscn" id="3_flourish"]
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("2_modifier")
+display_name = "Bolt"
+line = "Each strike arcs to a foe nearby for half its damage."
+weight = 0.5
+arcs = 1
+arc_reach = 6.0
+arc_share = 0.5
+
+[resource]
+script = ExtResource("1_element")
+key = &"bolt"
+display_name = "Bolt"
+line = "Each strike arcs to a foe nearby for half its damage."
+core = Color(0.92, 0.97, 1, 1)
+body = Color(0.2, 0.45, 1, 1)
+shade = Color(0.04, 0.05, 0.4, 1)
+light = Color(0.55, 0.75, 1, 1)
+flourish = ExtResource("3_flourish")
+effect = SubResource("effect")

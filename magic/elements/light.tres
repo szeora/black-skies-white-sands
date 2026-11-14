@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpellElement" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
+[ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+
+[sub_resource type="Resource" id="effect"]
+script = ExtResource("2_modifier")
+display_name = "Light"
+line = "What it strikes is dazzled, and makes no blow for a moment."
+weight = 0.5
+silence = 2.0
+
+[resource]
+script = ExtResource("1_element")
+key = &"light"
+display_name = "Light"
+line = "What it strikes is dazzled, and makes no blow for a moment."
+core = Color(1, 1, 0.95, 1)
+body = Color(1, 0.93, 0.7, 1)
+shade = Color(0.6, 0.5, 0.25, 1)
+light = Color(1, 0.97, 0.85, 1)
+effect = SubResource("effect")

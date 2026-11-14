@@ -57,6 +57,8 @@ var target: Walker = null
 var blow: AttackMove = null
 var blow_from: Vector3 = Vector3.ZERO
 
+var status: FoeStatus = FoeStatus.new()
+
 var _rests: Dictionary[AttackMove, float] = {}
 var _drawn: Vector3 = Vector3.ZERO
 
@@ -153,10 +155,18 @@ func face(point: Vector3, delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), minf(TURN_RATE * delta, 1.0))
 	pass
 
-# Takes one physics tick going a way on the level at a speed: eased there, kept clear of the
+# Throws the foe back from a point at a speed, over whatever it was doing (a spell of Air).
+func shove(from: Vector3, speed: float) -> void:
+	var away: Vector3 = Walker.flat(global_position - from)
+	away = away.normalized() if away.length() > 0.01 else global_basis.z
+	velocity = Vector3(away.x * speed, velocity.y, away.z * speed)
+	pass
+
+# Takes one physics tick going a way on the level at a speed (a share of it under a status
+# that slows or roots): eased there, kept clear of the
 # rest of the band, falling to the ground, and never onto ground the band may not walk.
 func step(want: Vector3, delta: float) -> void:
-	var asked: Vector3 = Walker.flat(want) + _drawn
+	var asked: Vector3 = Walker.flat(want) * status.speed_scale() + _drawn
 	_drawn = Vector3.ZERO
 	for other: Foe in band.foes:
 		var off: Vector3 = Walker.flat(global_position - other.global_position)
@@ -232,7 +242,7 @@ func show_strike(warning: Color) -> void:
 func take_hit(hit: HitBox) -> void:
 	if down:
 		return
-	life = maxi(life - hit.damage, 0)
+	life = maxi(life - roundi(float(hit.damage) * status.taken_scale()), 0)
 	body.flash(Color.WHITE)
 	blow_from = hit.origin()
 	AudioManager.play_sound(&"hit" if life > 0 else &"fell")
@@ -242,7 +252,26 @@ func take_hit(hit: HitBox) -> void:
 		if not winding or hit.breaks or (hit.damage >= poise and not blow.heavy):
 			machine.change_state(machine.find(&"Stagger"), true)
 		return
+	_fall()
+	pass
+
+# Wears Life away with no blow behind it (a status that burns or rots): nothing reels from
+# it, but a foe with no Life left falls as from any blow.
+func wear(amount: int) -> void:
+	if down or amount <= 0:
+		return
+	life = maxi(life - amount, 0)
+	body.flash(status.tint_of(status.kinds()[0]) if not status.kinds().is_empty()
+			else Color.WHITE)
+	if life <= 0:
+		AudioManager.play_sound(&"fell")
+		_fall()
+	pass
+
+# Falls: it can be struck no more, gives back what it held, lies a moment and goes in mist.
+func _fall() -> void:
 	down = true
+	status.clear()
 	hurt_box.set_active(false)
 	hit_box.close()
 	AttackTokens.give(self)
@@ -271,13 +300,17 @@ func _ready() -> void:
 	hurt_box.damaged.connect(take_hit)
 	pass
 
-# Steps its machine and counts its blows' rests, unless it has fallen, its band is held or lies
-# in wait, or nothing of the party is near enough to matter.
+# Steps its machine, counts its blows' rests and runs what it bears (which may fell it), unless
+# it has fallen, its band is held or lies in wait, or nothing of the party is near enough to
+# matter.
 func _physics_process(delta: float) -> void:
 	if down or band == null or band.held() or not visible or not band.awake():
 		return
 	for move: AttackMove in _rests:
 		_rests[move] = maxf(_rests[move] - delta, 0.0)
+	wear(status.advance(delta))
+	if down:
+		return
 	machine.physics(delta)
 	pass
 

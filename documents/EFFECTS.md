@@ -141,7 +141,7 @@ What follows from it, for every effect in the game:
 
 1. **Bodies are mixed, not added**: premultiplied alpha, so the saturated part of an effect
    covers what is behind it and only its faint edges add.
-2. **Every aspect carries a contrast tone**, darker and more saturated than the ground: for Rún
+2. **Every element carries a contrast tone**, darker and more saturated than the ground: for Rún
    a deep amber that reads as the gold's own shadow. It sits at the effect's edges and in its
    trail, the way a painter rims a light with a dark to make it glow.
 3. **The core goes past white**, so the bloom carries it where value cannot.
@@ -158,17 +158,19 @@ What follows from it, for every effect in the game:
 
 ## 5. Rún, and what changes its colour
 
-Proposed, for Roberto to repaint: a **Rún** aspect of a white-hot core, a warm gold body, a
-deep amber contrast tone and a warm light. An aspect is data (`SpellAspect`): the gradient, the
-core, the contrast tone, the light, an extra layer of its own and its sounds.
+Proposed, for Roberto to repaint: **Rún** as a pale-gold core, a yellow gold body, a bronze
+contrast tone and a warm light. What a spell is made of is data (`SpellElement`: first built
+as `SpellAspect`, colours alone, until spells were given elements in November 2026): its
+three tones, its light, an extra layer of its own, and what it does.
 
 **Gold stays at the heart of every spell.** Each look has a heart (its glowing middle, its
-glint, its motes) that keeps Rún's tones under any aspect; the aspect colours the shell, the
+glint, its motes) that keeps Rún's tones under any element; the element colours the shell, the
 trail and its own layer.
 
-A modifier may name an aspect, which is the only way a spell stops being gold. The first one
-wired is Roberto's own example: the ring that has a spell arc turns it a blue-white lightning,
-with forked arcs as its extra layer. Which other rings and skills change the look is his to say.
+A spell stops being gold by being given an element at its base (one of SOURCE.md's ten), or,
+for a spell of pure Rún, by a modifier that names one. The first modifier wired is Roberto's
+own example: the ring that has a spell arc turns it a blue-white lightning, with forked arcs
+as its extra layer. Which other rings and skills name an element is his to say.
 
 **References read for vocabulary** (Elden Ring's wiki, descriptions only): Golden Order and
 Erdtree incantations are gold and built from rings, arcs and pillars ("multilayered golden
