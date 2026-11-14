@@ -13,23 +13,29 @@
 render_priority = 0
 shader = ExtResource("1_surface")
 shader_parameter/sheet = ExtResource("2_noise")
-shader_parameter/main_channel = Vector4(0, 0, 0, 1)
-shader_parameter/main_tiling = Vector2(2, 0.75)
-shader_parameter/main_speed = Vector2(0.05, -0.15)
-shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
-shader_parameter/warp_tiling = Vector2(3, 1)
-shader_parameter/warp_speed = Vector2(0.02, 0.05)
-shader_parameter/warp = 0.2
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/turned = true
+shader_parameter/main_tiling = Vector2(0.15, 3)
+shader_parameter/main_speed = Vector2(-0.1, 0.01)
 shader_parameter/polar = true
-shader_parameter/ends = Vector4(0, 0, 0.15, 0.05)
-shader_parameter/sharpen = 1.5
-shader_parameter/density = 4.0
-shader_parameter/heat = 0.55
+shader_parameter/ends = Vector4(0, 0, 0.15, 0.06)
+shader_parameter/sharpen = 2.5
+shader_parameter/grain = 0.9
+shader_parameter/glint = 3.0
+shader_parameter/glint_tiling = Vector2(10, 4)
+shader_parameter/glint_speed = Vector2(0.02, 0.12)
+shader_parameter/density = 1.5
+shader_parameter/heat = 0.45
 shader_parameter/edge = 0.2
-shader_parameter/ember = 0.2
-shader_parameter/cover = 0.75
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.4
+shader_parameter/cover = 0.45
 shader_parameter/glow = 0.5
 shader_parameter/nearer = 0.1
+
+[sub_resource type="QuadMesh" id="Mesh_floor"]
+material = SubResource("Paint_floor")
+size = Vector2(2, 2)
 
 [sub_resource type="ShaderMaterial" id="Paint_rim"]
 render_priority = 1
@@ -37,17 +43,45 @@ shader = ExtResource("1_surface")
 shader_parameter/sheet = ExtResource("2_noise")
 shader_parameter/main_channel = Vector4(0, 0, 1, 0)
 shader_parameter/main_tiling = Vector2(0.5, 1)
-shader_parameter/main_speed = Vector2(0.2, 0)
+shader_parameter/main_speed = Vector2(0.1, 0)
+shader_parameter/polar = true
+shader_parameter/ends = Vector4(0, 0, 0.93, 0.03)
+shader_parameter/grain = 0.0
+shader_parameter/density = 8.0
+shader_parameter/heat = 0.8
+shader_parameter/edge = 0.1
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.3
+shader_parameter/cover = 0.95
+shader_parameter/glow = 0.25
+shader_parameter/nearer = 0.15
+
+[sub_resource type="QuadMesh" id="Mesh_rim"]
+material = SubResource("Paint_rim")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="Paint_inner"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/main_tiling = Vector2(0.5, 1)
+shader_parameter/main_speed = Vector2(0.1, 0)
 shader_parameter/polar = true
 shader_parameter/ends = Vector4(0, 0, 0.9, 0.04)
-shader_parameter/sharpen = 0.5
+shader_parameter/grain = 0.0
 shader_parameter/density = 8.0
-shader_parameter/heat = 0.9
+shader_parameter/heat = 0.75
 shader_parameter/edge = 0.1
-shader_parameter/ember = 0.2
-shader_parameter/cover = 0.9
-shader_parameter/glow = 1.0
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.3
+shader_parameter/cover = 0.95
+shader_parameter/glow = 0.25
 shader_parameter/nearer = 0.15
+
+[sub_resource type="QuadMesh" id="Mesh_inner"]
+material = SubResource("Paint_inner")
+size = Vector2(2, 2)
 
 [sub_resource type="ShaderMaterial" id="Paint_wall"]
 render_priority = 2
@@ -56,43 +90,36 @@ shader_parameter/sheet = ExtResource("2_noise")
 shader_parameter/main_channel = Vector4(0, 0, 1, 0)
 shader_parameter/turned = true
 shader_parameter/main_tiling = Vector2(0.25, 3)
-shader_parameter/main_speed = Vector2(-0.5, 0)
-shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
-shader_parameter/warp = 0.1
+shader_parameter/main_speed = Vector2(-0.4, 0)
 shader_parameter/ends = Vector4(0, 0, 0.05, 0.9)
-shader_parameter/sharpen = 1.0
-shader_parameter/density = 3.0
-shader_parameter/heat = 0.6
+shader_parameter/grain = 0.9
+shader_parameter/glint = 1.5
+shader_parameter/glint_tiling = Vector2(12, 2)
+shader_parameter/density = 1.5
+shader_parameter/heat = 0.45
 shader_parameter/edge = 0.2
-shader_parameter/ember = 0.2
-shader_parameter/cover = 0.5
+shader_parameter/ember = 0.0
+shader_parameter/cover = 0.35
 shader_parameter/glow = 0.5
 shader_parameter/soft = 0.25
 
-[sub_resource type="QuadMesh" id="Mesh_floor"]
-material = SubResource("Paint_floor")
-size = Vector2(2, 2)
-
-[sub_resource type="QuadMesh" id="Mesh_rim"]
-material = SubResource("Paint_rim")
-size = Vector2(2, 2)
-
-[sub_resource type="ShaderMaterial" id="Paint_mote"]
-render_priority = 2
+[sub_resource type="ShaderMaterial" id="Paint_motes"]
+render_priority = 3
 shader = ExtResource("5_sprite")
 shader_parameter/shapes = ExtResource("6_shapes")
 shader_parameter/sheet = ExtResource("2_noise")
 shader_parameter/shape_channel = Vector4(0, 0, 1, 0)
-shader_parameter/spends = 0.75
-shader_parameter/density = 4.0
+shader_parameter/spends = 0.5
+shader_parameter/twinkle = 4.0
+shader_parameter/density = 6.0
 shader_parameter/heat = 1.0
-shader_parameter/cover = 0.5
-shader_parameter/glow = 1.0
+shader_parameter/cover = 0.9
+shader_parameter/glow = 1.5
 shader_parameter/soft = 0.0
 
-[sub_resource type="QuadMesh" id="Mesh_mote"]
-material = SubResource("Paint_mote")
-size = Vector2(0.06, 0.06)
+[sub_resource type="QuadMesh" id="Mesh_motes"]
+material = SubResource("Paint_motes")
+size = Vector2(0.22, 0.22)
 
 [sub_resource type="ParticleProcessMaterial" id="Process_motes"]
 emission_shape = 6
@@ -103,10 +130,10 @@ emission_ring_inner_radius = 0.1
 direction = Vector3(0, 1, 0)
 spread = 10.0
 initial_velocity_min = 0.1
-initial_velocity_max = 0.3
+initial_velocity_max = 0.4
 gravity = Vector3(0, 0, 0)
-scale_min = 0.5
-scale_max = 1.25
+scale_min = 0.4
+scale_max = 1.0
 
 [node name="Field" type="Node3D"]
 script = ExtResource("8_effect")
@@ -134,20 +161,30 @@ to_size = Vector3(1, 1, 1)
 from_gone = 0.05
 spin = -0.03
 
+[node name="Inner" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.06, 0)
+mesh = SubResource("Mesh_inner")
+script = ExtResource("3_layer")
+time = 0.5
+from_size = Vector3(0.15, 0.15, 0.15)
+to_size = Vector3(0.6, 0.6, 0.6)
+from_gone = 0.05
+spin = 0.05
+
 [node name="Wall" type="MeshInstance3D" parent="."]
 mesh = ExtResource("4_band")
 surface_material_override/0 = SubResource("Paint_wall")
 script = ExtResource("3_layer")
 time = 0.5
 from_size = Vector3(0.25, 0.1, 0.25)
-to_size = Vector3(1, 0.35, 1)
+to_size = Vector3(1, 0.3, 1)
 from_gone = 0.2
 
-[node name="Motes" type="GPUParticles3D" parent="."]
-amount = 40
+[node name="Motes" type="GPUParticles3D" parent="." groups=["heart"]]
+amount = 48
 lifetime = 1.5
 process_material = SubResource("Process_motes")
-draw_pass_1 = SubResource("Mesh_mote")
+draw_pass_1 = SubResource("Mesh_motes")
 
 [node name="Light" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
@@ -155,4 +192,4 @@ omni_range = 2.0
 script = ExtResource("7_light")
 time = 0.5
 from_energy = 0.0
-to_energy = 1.5
+to_energy = 0.5

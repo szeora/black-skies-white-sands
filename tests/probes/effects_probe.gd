@@ -15,6 +15,8 @@ const KEYS: Array[StringName] = [PhaseForm.LOOK, PhaseForm.WAVE, PhaseFlight.BOL
 		PhaseFlight.WAVE, PhaseBurst.LOOK, PhaseField.LOOK, PhaseField.BEAT, PhaseDraw.LOOK,
 		PhaseDraw.CLASP, PhaseSplit.LOOK, SpellBook.CAST, SpellLook.IMPACT, SpellLook.ARC]
 const MARGIN: int = 12
+const HEARTED: Array[String] = ["bolt", "wave", "burst", "field", "vortex", "impact",
+		"cast", "split"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -106,6 +108,18 @@ func _check_lives() -> void:
 			painted = painted and (part as GeometryInstance3D).get_instance_shader_parameter(
 					Effect.TONE_BODY) == Color.RED
 		_expect(painted, "%s has layers, and each takes the colours given" % called)
+		made.heart(Color.WHITE, Color.BLUE, Color.BLACK)
+		var hearts: int = 0
+		var kept: bool = true
+		for part: Node in drawn:
+			var shown: GeometryInstance3D = part as GeometryInstance3D
+			var own: bool = shown.is_in_group(Effect.HEART)
+			hearts += 1 if own else 0
+			kept = kept and shown.get_instance_shader_parameter(Effect.TONE_BODY) \
+					== (Color.BLUE if own else Color.RED)
+		_expect(kept and (hearts > 0 or not HEARTED.has(called)),
+				"%s keeps its heart in tones of its own under the colours given: %d of its heart"
+				% [called, hearts])
 		var sustained: bool = made.sustained
 		var whole: int = ceili((made.time if not sustained else 0.5) * 60.0)
 		await _process_frames(whole - 2)

@@ -16,6 +16,10 @@ extends Node3D
 # layer never has a colour of its own, so the one scene is gold for Rún and anything else for
 # whatever a modifier turns a spell into. Its clock is the game's, so it holds with the game
 # and slows with a blow that holds time; nothing in it runs on a shader's TIME.
+#
+# What of it stands in the group `heart` keeps tones of its own once it is given them
+# (`heart()`), whatever the rest is tinted: a spell's heart and its motes are the gold of Rún
+# under any element (Roberto, November 2026: gold is the core of every magic).
 
 # =================================================================================================
 # ELEMENTS
@@ -26,6 +30,7 @@ signal ended(effect: Effect)
 # -------------------------------------------------------------------------------------------------
 
 const GROUP: StringName = &"effects"
+const HEART: StringName = &"heart"
 const TONE_CORE: StringName = &"tone_core"
 const TONE_BODY: StringName = &"tone_body"
 const TONE_SHADE: StringName = &"tone_shade"
@@ -52,6 +57,10 @@ var _lights: Array[EffectLight] = []
 var _drawn: Array[GeometryInstance3D] = []
 var _dying: float = -1.0
 var _linger: float = 0.0
+var _hearted: bool = false
+var _heart_core: Color = Color.WHITE
+var _heart_body: Color = Color.WHITE
+var _heart_shade: Color = Color.WHITE
 
 # =================================================================================================
 # METHODS
@@ -72,6 +81,16 @@ func tint(of_core: Color, of_body: Color, of_shade: Color, of_light: Color) -> v
 	body = of_body
 	shade = of_shade
 	light = of_light
+	_paint()
+	pass
+
+# Gives what of the effect stands in the group `heart` three tones of its own, kept whatever
+# the effect is tinted afterwards.
+func heart(of_core: Color, of_body: Color, of_shade: Color) -> void:
+	_hearted = true
+	_heart_core = of_core
+	_heart_body = of_body
+	_heart_shade = of_shade
 	_paint()
 	pass
 
@@ -144,9 +163,10 @@ func _show() -> void:
 # Hands its colours to everything of it that is drawn, and its light's to its lights.
 func _paint() -> void:
 	for shown: GeometryInstance3D in _drawn:
-		shown.set_instance_shader_parameter(TONE_CORE, core)
-		shown.set_instance_shader_parameter(TONE_BODY, body)
-		shown.set_instance_shader_parameter(TONE_SHADE, shade)
+		var own: bool = _hearted and shown.is_in_group(HEART)
+		shown.set_instance_shader_parameter(TONE_CORE, _heart_core if own else core)
+		shown.set_instance_shader_parameter(TONE_BODY, _heart_body if own else body)
+		shown.set_instance_shader_parameter(TONE_SHADE, _heart_shade if own else shade)
 	for lamp: EffectLight in _lights:
 		lamp.light_color = light
 	pass

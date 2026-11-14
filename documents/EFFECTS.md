@@ -149,11 +149,22 @@ What follows from it, for every effect in the game:
 5. **Judged in pictures over sand, grass, stone, water and the night sky**, at Low and at the
    top tier, before any effect is called done.
 
+6. **Gold is not fire** (added November 2026, after Roberto judged the first looks): an
+   orange body with a red-amber rim, drawn as smoke that is eaten away with sparks rising
+   off it, is a fire whatever it is called. Rún is yellow gold with a bronze rim, and it is
+   particles: shells of light seen by their rim, clean rings and rays, glints, and motes
+   that twinkle and hang. Smoke and rising streaks are kept for the elements that are those
+   things.
+
 ## 5. Rún, and what changes its colour
 
 Proposed, for Roberto to repaint: a **Rún** aspect of a white-hot core, a warm gold body, a
 deep amber contrast tone and a warm light. An aspect is data (`SpellAspect`): the gradient, the
 core, the contrast tone, the light, an extra layer of its own and its sounds.
+
+**Gold stays at the heart of every spell.** Each look has a heart (its glowing middle, its
+glint, its motes) that keeps Rún's tones under any aspect; the aspect colours the shell, the
+trail and its own layer.
 
 A modifier may name an aspect, which is the only way a spell stops being gold. The first one
 wired is Roberto's own example: the ring that has a spell arc turns it a blue-white lightning,

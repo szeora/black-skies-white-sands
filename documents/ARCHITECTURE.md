@@ -1119,6 +1119,23 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   with forks crackling over it (`crackle.tscn`). Which other rings and skills turn a spell,
   and every colour, are his. The reasoning behind the three tones (light added to white sand
   cannot be seen) is in `documents/EFFECTS.md` §4.
+- **Gold is the core of every spell, and Rún is drawn as particles, never as fire** (Roberto,
+  November 2026, who judged the first gold "too orange, and its effects basically of fire").
+  Two things answer it. **The heart**: what of a look stands in the group `heart`
+  (`Effect.HEART`: its glowing middle, its glint, its motes) is given Rún's tones by
+  `SpellLook` (`Effect.heart()`) and keeps them whatever the spell's aspect tints the rest, so
+  a spell of lightning is a heart of gold in a shell of lightning. A new look puts its heart
+  and its dust in that group. **The form**: fire is drawn as smoke eaten away with embers
+  rising off it, so Rún is drawn as none of that. The surface shader has `grain` (how much of
+  the sliding picture shows in a layer's body: near none is a clean sheet of light), `rim` (a
+  mesh shows only where it turns from the eye: a shell, not a lump) and `glint` (points of
+  the core that come and go over it); the sprite shader has `twinkle`. The looks are shells
+  with a rim, clean rings and rays on the ground, and motes that are four-pointed stars
+  twinkling and hanging, where they were smoke, bands and streaks falling. Rún's tones moved
+  from orange to yellow gold with a bronze rim (`rune.tres`). **A large surface is kept
+  thin** (little density, a heat under the body's): a wide sheet at the body's full heat goes
+  pale under the night's tonemapper, and a spell's own light on the white sand pales it more,
+  so the ground looks cast a faint light.
 - **Modifiers.** A `Ring` and a `Skill` may each carry a `spell_modifier`; a Character gathers
   them (`spell_modifiers()`: rings, then the skills held that work,
   `SkillTree.spell_modifiers_of()`) and the compiler has each `shape()` the plan and add its

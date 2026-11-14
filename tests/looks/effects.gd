@@ -248,6 +248,8 @@ func _set_off(world: Overworld, scene: PackedScene, at: Vector3) -> Effect:
 			else "rune"
 	if named != "plain":
 		var aspect: SpellAspect = load(ASPECTS % named) as SpellAspect
+		var rune: SpellAspect = SpellPlan.RUNE
+		made.heart(rune.core, rune.body, rune.shade)
 		made.tint(aspect.core, aspect.body, aspect.shade, aspect.light)
 	return made
 

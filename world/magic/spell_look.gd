@@ -123,11 +123,14 @@ func _set_off(scene: PackedScene, at: Vector3, facing: Basis) -> Effect:
 	_tint(made)
 	return made
 
-# Gives an effect the colours of the spell's aspect.
+# Gives an effect the colours of the spell's aspect, and its heart the gold of Rún whatever
+# that aspect is.
 func _tint(made: Effect) -> void:
 	if _body.plan == null or _body.plan.aspect == null:
 		return
 	var aspect: SpellAspect = _body.plan.aspect
+	var rune: SpellAspect = SpellPlan.RUNE
+	made.heart(rune.core, rune.body, rune.shade)
 	made.tint(aspect.core, aspect.body, aspect.shade, aspect.light)
 	pass
 

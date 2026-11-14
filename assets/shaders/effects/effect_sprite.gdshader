@@ -9,6 +9,8 @@ render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shado
 // engine's particle material writes it) and how it is turned (x); a square alone is eaten by
 // its layer's `gone`. With `along` it is a streak: it keeps its own length, which a particle
 // aligned to its velocity lays along its way, and turns only about that to face the eye.
+// With `twinkle` it comes and goes that many times in its life, each on a beat of its own, as
+// a mote of gold turning in a light does.
 //
 // Laid over what is behind it as every layer is (premultiplied alpha, `cover`), in its
 // effect's three tones.
@@ -22,6 +24,7 @@ uniform vec4 bite_channel = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float bite_tiling = 0.5;
 uniform bool along = false;
 uniform float spends: hint_range(0.0, 1.0) = 1.0;
+uniform float twinkle: hint_range(0.0, 16.0) = 0.0;
 uniform float density: hint_range(0.0, 8.0) = 1.5;
 uniform float heat: hint_range(0.0, 4.0) = 1.0;
 uniform float edge: hint_range(0.01, 1.0) = 0.2;
@@ -73,6 +76,9 @@ void fragment() {
 	float warmth = clamp(shape * heat * (1.0 - 0.5 * eaten), 0.0, 1.0);
 	vec3 colour = effect_tone(warmth, tone_shade.rgb, tone_body.rgb, tone_core.rgb, glow);
 	float solid = left * clamp(shape * density, 0.0, 1.0) * COLOR.a * strength;
+	if (twinkle > 0.0) {
+		solid *= 0.25 + 0.75 * pow(0.5 + 0.5 * sin(spent * twinkle * TAU + own * 47.0), 2.0);
+	}
 	if (soft > 0.0) {
 		solid *= effect_clear(depth_sheet, SCREEN_UV, INV_PROJECTION_MATRIX, -VERTEX.z, soft);
 	}

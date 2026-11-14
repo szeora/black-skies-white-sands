@@ -1,127 +1,150 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://world/effects/effect.gd" id="1_effect"]
-[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="2_layer"]
-[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="3_light"]
-[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="4_surface"]
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="ArrayMesh" path="res://world/effects/meshes/dome.res" id="4_dome"]
 [ext_resource type="Shader" path="res://assets/shaders/effects/effect_sprite.gdshader" id="5_sprite"]
-[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="7_noise"]
-[ext_resource type="Texture2D" path="res://assets/textures/effects/shapes.png" id="8_shapes"]
-[ext_resource type="ArrayMesh" path="res://world/effects/meshes/dome.res" id="9_dome"]
-[ext_resource type="ArrayMesh" path="res://world/effects/meshes/band.res" id="10_band"]
-
-[sub_resource type="ShaderMaterial" id="Paint_dome"]
-render_priority = 1
-shader = ExtResource("4_surface")
-shader_parameter/sheet = ExtResource("7_noise")
-shader_parameter/main_channel = Vector4(0, 0, 0, 1)
-shader_parameter/main_tiling = Vector2(3, 0.75)
-shader_parameter/main_speed = Vector2(0.1, -0.75)
-shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
-shader_parameter/warp_tiling = Vector2(2, 1)
-shader_parameter/warp_speed = Vector2(0, -0.5)
-shader_parameter/warp = 0.25
-shader_parameter/ends = Vector4(0, 0, 0.05, 0.5)
-shader_parameter/sharpen = 1.25
-shader_parameter/density = 6.0
-shader_parameter/heat = 0.6
-shader_parameter/edge = 0.2
-shader_parameter/ember = 0.2
-shader_parameter/cover = 1.0
-shader_parameter/glow = 0.5
-shader_parameter/soft = 0.5
-shader_parameter/inside = 0.5
+[ext_resource type="Texture2D" path="res://assets/textures/effects/shapes.png" id="6_shapes"]
+[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="7_light"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="8_effect"]
 
 [sub_resource type="ShaderMaterial" id="Paint_mark"]
 render_priority = 0
-shader = ExtResource("4_surface")
-shader_parameter/sheet = ExtResource("7_noise")
-shader_parameter/main_channel = Vector4(0, 0, 0, 1)
-shader_parameter/main_tiling = Vector2(2, 0.5)
-shader_parameter/main_speed = Vector2(0.05, -0.5)
-shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
-shader_parameter/warp_tiling = Vector2(3, 0.5)
-shader_parameter/warp = 0.15
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/turned = true
+shader_parameter/main_tiling = Vector2(0.15, 3)
+shader_parameter/main_speed = Vector2(-0.1, 0.01)
 shader_parameter/polar = true
-shader_parameter/ends = Vector4(0, 0, 0.5, 0.1)
-shader_parameter/sharpen = 1.0
-shader_parameter/density = 6.0
-shader_parameter/heat = 0.6
+shader_parameter/ends = Vector4(0, 0, 0.3, 0.06)
+shader_parameter/sharpen = 2.5
+shader_parameter/grain = 0.9
+shader_parameter/glint = 2.5
+shader_parameter/glint_tiling = Vector2(10, 4)
+shader_parameter/glint_speed = Vector2(0.02, 0.12)
+shader_parameter/density = 1.5
+shader_parameter/heat = 0.45
 shader_parameter/edge = 0.2
-shader_parameter/ember = 0.2
-shader_parameter/cover = 0.9
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.4
+shader_parameter/cover = 0.45
 shader_parameter/glow = 0.5
 shader_parameter/nearer = 0.1
-shader_parameter/soft = 0.0
 
 [sub_resource type="QuadMesh" id="Mesh_mark"]
 material = SubResource("Paint_mark")
 size = Vector2(2, 2)
 
-[sub_resource type="ShaderMaterial" id="Paint_band"]
-render_priority = 2
-shader = ExtResource("4_surface")
-shader_parameter/sheet = ExtResource("7_noise")
-shader_parameter/main_channel = Vector4(0, 0, 0, 1)
-shader_parameter/main_tiling = Vector2(3, 0.5)
-shader_parameter/main_speed = Vector2(0, -1.5)
-shader_parameter/warp_channel = Vector4(1, 0, 0, 0)
-shader_parameter/warp = 0.1
-shader_parameter/ends = Vector4(0, 0, 0.1, 0.75)
-shader_parameter/sharpen = 0.75
+[sub_resource type="ShaderMaterial" id="Paint_ring"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/main_tiling = Vector2(0.5, 1)
+shader_parameter/main_speed = Vector2(0.1, 0)
+shader_parameter/polar = true
+shader_parameter/ends = Vector4(0, 0, 0.9, 0.04)
+shader_parameter/grain = 0.0
+shader_parameter/density = 8.0
+shader_parameter/heat = 0.8
+shader_parameter/edge = 0.1
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.3
+shader_parameter/cover = 0.95
+shader_parameter/glow = 0.25
+shader_parameter/nearer = 0.15
+
+[sub_resource type="QuadMesh" id="Mesh_ring"]
+material = SubResource("Paint_ring")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="Paint_dome"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/turned = true
+shader_parameter/main_tiling = Vector2(0.5, 3)
+shader_parameter/main_speed = Vector2(-0.75, 0)
+shader_parameter/ends = Vector4(0, 0, 0.05, 0.4)
+shader_parameter/grain = 0.3
+shader_parameter/rim = 2.0
+shader_parameter/glint = 2.5
+shader_parameter/glint_tiling = Vector2(8, 4)
 shader_parameter/density = 5.0
 shader_parameter/heat = 0.7
 shader_parameter/edge = 0.2
-shader_parameter/ember = 0.2
-shader_parameter/cover = 0.75
-shader_parameter/glow = 1.0
-shader_parameter/soft = 0.25
-shader_parameter/turned = false
+shader_parameter/ember = 0.0
+shader_parameter/cools = 0.4
+shader_parameter/cover = 0.8
+shader_parameter/glow = 0.5
+shader_parameter/soft = 0.5
+shader_parameter/inside = 0.6
 
-[sub_resource type="ShaderMaterial" id="Paint_spark"]
-render_priority = 2
+[sub_resource type="ShaderMaterial" id="Paint_flash"]
+render_priority = 4
 shader = ExtResource("5_sprite")
-shader_parameter/shapes = ExtResource("8_shapes")
-shader_parameter/sheet = ExtResource("7_noise")
-shader_parameter/shape_channel = Vector4(1, 0, 0, 0)
-shader_parameter/along = true
-shader_parameter/spends = 0.75
+shader_parameter/shapes = ExtResource("6_shapes")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/shape_channel = Vector4(0, 0, 1, 0)
+shader_parameter/spends = 0.0
 shader_parameter/density = 4.0
 shader_parameter/heat = 1.0
-shader_parameter/cover = 0.5
-shader_parameter/glow = 1.0
+shader_parameter/cover = 0.9
+shader_parameter/glow = 2.0
+shader_parameter/soft = 0.5
+
+[sub_resource type="QuadMesh" id="Mesh_flash"]
+material = SubResource("Paint_flash")
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="Paint_dust"]
+render_priority = 3
+shader = ExtResource("5_sprite")
+shader_parameter/shapes = ExtResource("6_shapes")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/shape_channel = Vector4(0, 0, 1, 0)
+shader_parameter/spends = 0.5
+shader_parameter/twinkle = 4.0
+shader_parameter/density = 6.0
+shader_parameter/heat = 1.0
+shader_parameter/cover = 0.9
+shader_parameter/glow = 1.5
 shader_parameter/soft = 0.0
 
-[sub_resource type="QuadMesh" id="Mesh_spark"]
-material = SubResource("Paint_spark")
-size = Vector2(0.05, 0.5)
+[sub_resource type="QuadMesh" id="Mesh_dust"]
+material = SubResource("Paint_dust")
+size = Vector2(0.3, 0.3)
 
-[sub_resource type="ParticleProcessMaterial" id="Process_sparks"]
-particle_flag_align_y = true
+[sub_resource type="ParticleProcessMaterial" id="Process_dust"]
 emission_shape = 6
 emission_ring_axis = Vector3(0, 1, 0)
 emission_ring_height = 0.1
 emission_ring_radius = 0.75
-emission_ring_inner_radius = 0.25
+emission_ring_inner_radius = 0.2
 direction = Vector3(0, 1, 0)
-spread = 30.0
-initial_velocity_min = 3.0
-initial_velocity_max = 8.0
-radial_velocity_min = 1.0
-radial_velocity_max = 3.0
-gravity = Vector3(0, -6, 0)
-scale_min = 0.5
-scale_max = 1.25
+spread = 35.0
+initial_velocity_min = 1.0
+initial_velocity_max = 3.5
+radial_velocity_min = 0.5
+radial_velocity_max = 2.0
+gravity = Vector3(0, -1, 0)
+damping_min = 2.0
+damping_max = 4.0
+scale_min = 0.4
+scale_max = 1.0
 
 [node name="Burst" type="Node3D"]
-script = ExtResource("1_effect")
+script = ExtResource("8_effect")
 time = 1.0
 grounded = true
 
 [node name="Mark" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.05, 0)
 mesh = SubResource("Mesh_mark")
-script = ExtResource("2_layer")
+script = ExtResource("3_layer")
 time = 1.0
 from_size = Vector3(0.25, 0.25, 0.25)
 to_size = Vector3(1, 1, 1)
@@ -129,40 +152,50 @@ size_ease = 0.2
 from_gone = 0.05
 gone_ease = 2.0
 
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.07, 0)
+mesh = SubResource("Mesh_ring")
+script = ExtResource("3_layer")
+time = 0.9
+from_size = Vector3(0.25, 0.25, 0.25)
+to_size = Vector3(1.05, 1.05, 1.05)
+size_ease = 0.2
+from_gone = 0.0
+gone_ease = 2.0
+
 [node name="Dome" type="MeshInstance3D" parent="."]
-mesh = ExtResource("9_dome")
+mesh = ExtResource("4_dome")
 surface_material_override/0 = SubResource("Paint_dome")
-script = ExtResource("2_layer")
+script = ExtResource("3_layer")
 time = 0.75
 from_size = Vector3(0.25, 0.25, 0.25)
 to_size = Vector3(1, 0.75, 1)
 size_ease = 0.2
-from_gone = 0.15
+from_gone = 0.1
 gone_ease = 1.5
 
-[node name="Band" type="MeshInstance3D" parent="."]
-mesh = ExtResource("10_band")
-surface_material_override/0 = SubResource("Paint_band")
-script = ExtResource("2_layer")
-time = 0.5
-from_size = Vector3(0.25, 0.5, 0.25)
-to_size = Vector3(1.1, 0.25, 1.1)
-size_ease = 0.2
-gone_ease = 1.5
+[node name="Flash" type="MeshInstance3D" parent="." groups=["heart"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("Mesh_flash")
+script = ExtResource("3_layer")
+time = 0.25
+from_size = Vector3(0.5, 0.5, 0.5)
+to_size = Vector3(2, 2, 2)
+size_ease = 0.25
+gone_ease = 1.0
 
-[node name="Sparks" type="GPUParticles3D" parent="."]
-amount = 48
-lifetime = 0.75
+[node name="Dust" type="GPUParticles3D" parent="." groups=["heart"]]
+amount = 56
+lifetime = 1.0
 one_shot = true
 explosiveness = 1.0
 local_coords = false
-transform_align = 2
-process_material = SubResource("Process_sparks")
-draw_pass_1 = SubResource("Mesh_spark")
+process_material = SubResource("Process_dust")
+draw_pass_1 = SubResource("Mesh_dust")
 
 [node name="Light" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 omni_range = 3.0
-script = ExtResource("3_light")
+script = ExtResource("7_light")
 time = 0.75
 from_energy = 3.0

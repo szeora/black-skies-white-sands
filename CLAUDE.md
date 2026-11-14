@@ -146,6 +146,11 @@ fiction as display text.
   first time it shows. **`tests/look.sh effects`** shoots an effect (`SHOT_EFFECTS`) or a real
   cast (`SHOT_SPELLS`, `SHOT_RING`) through its life on one sheet: judge an effect there, over
   the sand, before calling it done. Every look and colour is a placeholder for Roberto.
+  **Gold is the core of every spell, and Rún is never drawn as fire**: a look's heart, glint
+  and motes stand in the group `heart` and keep Rún's gold under any aspect
+  (`Effect.heart()`); Rún is shells with a rim, clean rings, rays, glints and twinkling
+  motes (the shaders' `grain`, `rim`, `glint`, `twinkle`), not smoke with embers, and a large
+  surface is kept thin or it goes pale.
 - **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
   architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
   the Grimoire's words and the cast both come from that plan. What a Principium does is its

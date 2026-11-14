@@ -11,7 +11,13 @@ render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shado
 // sand and not white on it. With `polar` the mesh is a square read as a ring: U round its
 // middle, V out from it; with `turned` the main picture is read on its side, so the sheet's
 // streaks run up the mesh instead of along it.
-
+//
+// A layer need not be all picture. `grain` is how much of the picture shows in its body (1,
+// all of it: smoke, a flame; near 0, a clean sheet of light that only dies by the picture);
+// `rim` thins it to where its mesh turns away from the eye, so a ball is a shell of light and
+// not a lump; and `glint` scatters points of its core over it that come and go, as dust of
+// gold catches a light. Rún is drawn with little grain, a rim and glints: it is particles of
+// light, and what is drawn all grain reads as fire.
 //
 // It is laid over what is behind it and not added to it (premultiplied alpha): `cover` is how
 // much of the background its body hides, from 0, pure light, to 1. Light added to the white
@@ -33,6 +39,12 @@ uniform bool polar = false;
 uniform bool turned = false;
 uniform vec4 ends = vec4(0.0, 0.0, 0.0, 0.0);
 uniform float sharpen: hint_range(0.25, 8.0) = 1.0;
+uniform float grain: hint_range(0.0, 1.0) = 1.0;
+uniform float rim: hint_range(0.0, 8.0) = 0.0;
+uniform float glint: hint_range(0.0, 4.0) = 0.0;
+uniform vec2 glint_tiling = vec2(6.0, 6.0);
+uniform vec2 glint_speed = vec2(0.1, 0.25);
+uniform float glint_fine: hint_range(1.0, 32.0) = 8.0;
 uniform float density: hint_range(0.0, 8.0) = 2.0;
 uniform float heat: hint_range(0.0, 4.0) = 1.0;
 uniform float edge: hint_range(0.01, 1.0) = 0.15;
@@ -78,20 +90,32 @@ void fragment() {
 			* (1.0 - smoothstep(1.0 - max(ends.y, 0.0001), 1.0, at.x))
 			* smoothstep(0.0, max(ends.z, 0.0001), at.y)
 			* (1.0 - smoothstep(1.0 - max(ends.w, 0.0001), 1.0, at.y));
-	float shape = value * mask;
-	float within = effect_depth_in(shape, gone, edge);
+	if (rim > 0.0) {
+		mask *= pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), rim);
+	}
+	float shape = mask * mix(1.0, value, grain);
+	float within = effect_depth_in(mask * value, gone, edge);
 	float left = smoothstep(0.0, edge, within);
 	float burning = left * (1.0 - smoothstep(edge, edge * 3.0, within))
 			* smoothstep(0.0, 0.1, gone);
-	float warmth = clamp(shape * heat * (1.0 - cools * gone) + burning * ember, 0.0, 1.0);
+	float sparkle = 0.0;
+	if (glint > 0.0) {
+		float one = effect_pick(texture(sheet, read * glint_tiling + age * glint_speed + seed),
+				vec4(0.0, 1.0, 0.0, 0.0));
+		float other = effect_pick(texture(sheet, read * glint_tiling * 1.37
+				- age * glint_speed * 0.61 + seed * 2.0), vec4(0.0, 1.0, 0.0, 0.0));
+		sparkle = pow(one * other, glint_fine) * glint * mask;
+	}
+	float warmth = clamp(shape * heat * (1.0 - cools * gone) + burning * ember + sparkle, 0.0,
+			1.0);
 	vec3 colour = effect_tone(warmth, tone_shade.rgb, tone_body.rgb, tone_core.rgb, glow);
 	if (!FRONT_FACING) {
 		colour *= inside;
 	}
-	float solid = left * clamp(shape * density, 0.0, 1.0) * COLOR.a * strength;
+	float solid = left * clamp(shape * density + sparkle, 0.0, 1.0) * COLOR.a * strength;
 	if (soft > 0.0) {
 		solid *= effect_clear(depth_sheet, SCREEN_UV, INV_PROJECTION_MATRIX, -VERTEX.z, soft);
 	}
 	ALBEDO = colour * solid;
-	ALPHA = solid * cover;
+	ALPHA = solid * mix(cover, 1.0, clamp(sparkle, 0.0, 1.0));
 }
