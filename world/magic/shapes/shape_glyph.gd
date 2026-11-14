@@ -30,12 +30,16 @@ func arrange(part: SpellPart, index: int, origin: Transform3D, aim: Node3D) -> T
 	var across: float = (float(index) - float(part.count - 1) * 0.5) * part.radius() * APART
 	return Transform3D(origin.basis, point + origin.basis.x * across)
 
+# Its look is drawn as wide as the glyph reaches.
+func form_size(part: SpellPart) -> Vector3:
+	return Vector3.ONE * part.radius()
+
 # Sets the seal.
 func begin(body: Node3D) -> void:
 	var seal: SpellBody = body as SpellBody
 	seal.clock = 0.0
-	seal.girth = Vector3.ONE
-	seal.take_form(look, seal.part.radius())
+	seal.girth = form_size(seal.part)
+	seal.take_form(look)
 	pass
 
 # Waits its moment, then strikes all that stands on it.

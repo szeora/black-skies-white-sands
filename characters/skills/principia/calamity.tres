@@ -5,10 +5,12 @@
 [ext_resource type="Resource" path="res://characters/skills/library/calamity/slam.tres" id="k0"]
 [ext_resource type="Resource" path="res://characters/skills/library/calamity/ruin.tres" id="k1"]
 [ext_resource type="Resource" path="res://characters/skills/library/calamity/aftershock.tres" id="k2"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/calamity.svg" id="mark"]
 
 [resource]
 script = ExtResource("e2")
 key = &"calamity"
+mark = ExtResource("mark")
 display_name = "Calamity"
 olrun = "Panthos"
 blurb = "All things end: finishing blows, harm to the whole line, power drawn from one's own wounds."

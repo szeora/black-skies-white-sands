@@ -18,6 +18,11 @@ extends Node
 # `SHOT_ELEMENT` names the element every spell shot is made of (`fire`), in the file's name too;
 # `SHOT_RING` names a ring of items/library/ the leader wears for it (`lightning_ring`).
 #
+# `SHOT_ICONS` (spells written the same way, an element before a "/" if it has one, as
+# "circle:divergence;fire/bolt;bolt:calamity+divergence") has the studio draw each spell's
+# picture as the leader would cast it (SpellStudio) and lays them side by side as
+# SHOTS/icons.png, in the order given.
+#
 # `SHOT_SWINGS` (a number) has the leader swing their sword so many times at a foe standing
 # before them, seen as the game's camera sees it, as SHOTS/swings.png.
 #
@@ -80,6 +85,8 @@ func _ready() -> void:
 		await _shoot(world, called, spot)
 	if OS.has_environment("SHOT_SPELLS"):
 		await _shoot_spells(world, spot, eye, back)
+	if OS.has_environment("SHOT_ICONS"):
+		await _shoot_icons()
 	if OS.has_environment("SHOT_SWINGS"):
 		await _shoot_swings(world, spot, eye)
 	SaveManager.delete_journey(GameState.save_data.journey)
@@ -149,12 +156,7 @@ func _shoot_spells(world: Overworld, spot: Vector3, eye: Camera3D, back: float) 
 		eye.look_at(middle)
 	var band: EnemyGroup = await _band(world, hero, spot + Vector3.FORWARD * FOES_AHEAD)
 	for written: String in OS.get_environment("SHOT_SPELLS").split(";", false):
-		var halves: PackedStringArray = written.split(":")
-		var steps: Array[StringName] = []
-		for step: String in (halves[1] if halves.size() > 1 else "").split("+", false):
-			steps.append(StringName(step))
-		var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, steps, StringName(halves[0]))
-		spell.element = StringName(OS.get_environment("SHOT_ELEMENT"))
+		var spell: Spell = _spell_of(written)
 		for round_of: int in range(2):
 			hero.heading = Vector3.FORWARD
 			hero.spell_book.learn(mage, [spell, null, null, null])
@@ -176,6 +178,44 @@ func _shoot_spells(world: Overworld, spot: Vector3, eye: Camera3D, back: float) 
 			await _frames(SETTLE)
 	band.queue_free()
 	pass
+
+# Has the studio draw the picture of every spell asked for, as the leader would cast it, and
+# saves them side by side on one sheet.
+func _shoot_icons() -> void:
+	var mage: Character = GameState.save_data.leader()
+	var pictures: Array[Texture2D] = []
+	for written: String in OS.get_environment("SHOT_ICONS").split(";", false):
+		pictures.append(SpellStudio.picture_of(mage.plan_of(_spell_of(written))))
+	await _frames(4)
+	while SpellStudio.standing().pending() > 0:
+		await get_tree().process_frame
+	await _frames(SpellStudio.SETTLE + 8)
+	var side: int = SpellStudio.SIDE
+	var sheet: Image = Image.create(side * pictures.size(), side, false, Image.FORMAT_RGBA8)
+	for index: int in range(pictures.size()):
+		if pictures[index] != null:
+			sheet.blit_rect(pictures[index].get_image(), Rect2i(0, 0, side, side),
+					Vector2i(side * index, 0))
+	var path: String = OS.get_environment("SHOTS").path_join("icons.png")
+	sheet.save_png(path)
+	print("SHOT icons of %d spells: %s" % [pictures.size(), path])
+	pass
+
+# A spell as it is written for a look: its shape, its Principia after a ":" and split by "+",
+# and before a "/" its element, or else the one `SHOT_ELEMENT` names.
+func _spell_of(written: String) -> Spell:
+	var made_of: String = OS.get_environment("SHOT_ELEMENT")
+	var recipe: String = written
+	if written.contains("/"):
+		made_of = written.get_slice("/", 0)
+		recipe = written.get_slice("/", 1)
+	var halves: PackedStringArray = recipe.split(":")
+	var steps: Array[StringName] = []
+	for step: String in (halves[1] if halves.size() > 1 else "").split("+", false):
+		steps.append(StringName(step))
+	var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, steps, StringName(halves[0]))
+	spell.element = StringName(made_of)
+	return spell
 
 # Has the leader swing their sword at a foe standing still before them, as many times as
 # asked, seen from behind and above as the game's camera sees it, and saves the sheet.

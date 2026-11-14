@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
 [ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
 [ext_resource type="PackedScene" path="res://world/magic/looks/crackle.tscn" id="3_flourish"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/bolt_element.svg" id="mark"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("2_modifier")
@@ -16,6 +17,7 @@ arc_share = 0.5
 [resource]
 script = ExtResource("1_element")
 key = &"bolt"
+mark = ExtResource("mark")
 display_name = "Bolt"
 line = "Each strike arcs to a foe nearby for half its damage."
 core = Color(0.92, 0.97, 1, 1)

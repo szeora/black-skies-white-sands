@@ -7,10 +7,12 @@
 [ext_resource type="Resource" path="res://characters/skills/library/domination/overbear.tres" id="k2"]
 [ext_resource type="Resource" path="res://characters/skills/library/domination/beast.tres" id="b0"]
 [ext_resource type="Resource" path="res://characters/skills/library/domination/mounted.tres" id="m0"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/domination.svg" id="mark"]
 
 [resource]
 script = ExtResource("e2")
 key = &"domination"
+mark = ExtResource("mark")
 display_name = "Domination"
 olrun = "Lugalách"
 blurb = "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."

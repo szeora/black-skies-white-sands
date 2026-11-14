@@ -89,6 +89,9 @@ is a placeholder of mine for him to restyle.
   rots on, Bramble roots, Blood gives Life back, Dark curses, Light dazzles. A foe bears what
   is left on it in a `FoeStatus`, shown as pips under its bar. **All of it placeholders of
   mine**, and Dark and Light simpler than planned (a curse and a dazzle, not a band's sight).
+- **Marks, and a spell's picture** (architecture §17): a mark for every Principium, element
+  and shape (Lucide's, and five drawn here; placeholders), and `SpellStudio`, which draws a
+  spell's picture from the spell itself as the faces are drawn from the models.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

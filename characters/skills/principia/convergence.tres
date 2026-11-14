@@ -5,10 +5,12 @@
 [ext_resource type="Resource" path="res://characters/skills/library/convergence/water_stride.tres" id="k0"]
 [ext_resource type="Resource" path="res://characters/skills/library/convergence/gather.tres" id="k1"]
 [ext_resource type="Resource" path="res://characters/skills/library/convergence/spellblade.tres" id="k2"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/convergence.svg" id="mark"]
 
 [resource]
 script = ExtResource("e2")
 key = &"convergence"
+mark = ExtResource("mark")
 display_name = "Convergence"
 olrun = "Calathea"
 blurb = "All things flow together: stacks drawn together, bursts chained, the party striking as one."

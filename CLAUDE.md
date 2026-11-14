@@ -154,7 +154,11 @@ fiction as display text.
   and motes stand in the group `heart` and keep Rún's gold under any element
   (`Effect.heart()`); Rún is shells with a rim, clean rings, rays, glints and twinkling
   motes (the shaders' `grain`, `rim`, `glint`, `twinkle`), not smoke with embers, and a large
-  surface is kept thin or it goes pale.
+  surface is kept thin or it goes pale. **A spell's picture is drawn from the spell**
+  (`SpellStudio.picture_of(plan)`, shown by `SpellIcon`): the studio stages the plan with the
+  cast's own looks, so a new shape that says how several of it stand and how large its look
+  is (`arrange()`, `form_size()`, `form_reach()`) is drawn rightly without touching the
+  studio. `tests/look.sh effects` with `SHOT_ICONS` shoots them.
 - **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
   architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
   the Grimoire's words and the cast both come from that plan. **A spell is a base the player

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
 [ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/dark.svg" id="mark"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("2_modifier")
@@ -14,6 +15,7 @@ status_time = 6.0
 [resource]
 script = ExtResource("1_element")
 key = &"dark"
+mark = ExtResource("mark")
 display_name = "Dark"
 line = "What it strikes is cursed, and takes more from every blow for a while."
 core = Color(0.8, 0.7, 1, 1)

@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _check_lives()
 	await _check_warmup()
 	await _check_cast()
+	await _check_studio()
 	print("EFFECTS done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 	pass
@@ -215,7 +216,66 @@ func _check_cast() -> void:
 			% [laid.scale if laid != null else Vector3.ZERO])
 	pass
 
+# A spell's picture is drawn from the spell: the studio stages a plan with the looks the cast
+# would use, one for each thing the plan makes, and keeps one picture a plan. Every
+# Principium, shape and element has the mark it is known by.
+func _check_studio() -> void:
+	var studio: SpellStudio = SpellStudio.standing()
+	await _process_frames(3)
+	var none: Array[SpellModifier] = []
+	var circle: SpellPlan = SpellCompiler.compile(_written([], &"circle"), none, 0, 0)
+	var three: SpellPlan = SpellCompiler.compile(_written([&"divergence"], &"circle"), none,
+			0, 0)
+	var bursting: SpellPlan = SpellCompiler.compile(_written([&"divergence", &"calamity"],
+			&"circle"), none, 0, 0)
+	var staying: SpellPlan = SpellCompiler.compile(_written([&"perpetuity"], &"circle"), none,
+			0, 0)
+	var forked: SpellPlan = SpellCompiler.compile(_written([], &"bolt", &"bolt"), none, 0, 0)
+	var counts: Array[int] = [studio.stage_plan(circle), studio.stage_plan(three),
+			studio.stage_plan(bursting), studio.stage_plan(staying), studio.stage_plan(forked)]
+	var fiery: SpellPlan = SpellCompiler.compile(_written([], &"bolt", &"fire"), none, 0, 0)
+	studio.stage_plan(fiery)
+	var staged: Effect = studio.stage.get_child(0) as Effect
+	var gold: bool = staged != null and staged.body == fiery.element.body
+	for part: Node in staged.find_children("*", "GeometryInstance3D", true, false):
+		if part.is_in_group(Effect.HEART):
+			gold = gold and (part as GeometryInstance3D).get_instance_shader_parameter(
+					Effect.TONE_BODY) == SpellPlan.RUNE.body
+	studio.clear_stage()
+	_expect(counts == [1, 3, 6, 2, 2] and gold,
+			"the studio stages what a plan makes: a circle, three with Divergence, a burst "
+			+ "on each with Calamity, a field under one that stays, lightning's forks over a "
+			+ "bolt of it, and fire round a heart left gold: %s" % [counts])
+	var first: Texture2D = SpellStudio.picture_of(circle)
+	_expect(first != null and SpellStudio.picture_of(circle) == first
+			and SpellStudio.picture_of(SpellCompiler.compile(_written([], &"circle"), none, 0,
+			0)) == first and SpellStudio.picture_of(three) != first
+			and SpellStudio.picture_of(fiery) != SpellStudio.picture_of(forked)
+			and SpellStudio.picture_of(SpellPlan.new()) == null,
+			"a plan has one picture, the same for whoever asks, another plan another, and "
+			+ "one that is not sound none")
+	var bare: PackedStringArray = []
+	for home: Principium in SkillTree.listed():
+		if home.mark == null:
+			bare.append(String(home.key))
+	for cast_as: SpellShape in SpellShape.listed():
+		if cast_as.mark == null:
+			bare.append(String(cast_as.key))
+	for made_of: SpellElement in SpellElement.listed():
+		if made_of.mark == null:
+			bare.append(String(made_of.key))
+	_expect(bare.is_empty(), "every Principium, shape and element has its mark: none bare %s"
+			% [bare])
+	pass
+
 # -------------------------------------------------------------------------------------------------
+
+# An Offensive spell of a shape and steps, made of an element or of none.
+func _written(steps: Array[StringName], cast_as: StringName,
+		made_of: StringName = &"") -> Spell:
+	var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, steps, cast_as)
+	spell.element = made_of
+	return spell
 
 # Stands a solid box in the yard.
 func _block(at: Vector3, size: Vector3, layer: int) -> StaticBody3D:

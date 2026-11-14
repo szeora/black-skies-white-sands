@@ -1,10 +1,12 @@
 [gd_resource type="Resource" script_class="ShapeWave" format=3]
 
 [ext_resource type="Script" path="res://world/magic/shapes/shape_wave.gd" id="1_shape"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/wave.svg" id="mark"]
 
 [resource]
 script = ExtResource("1_shape")
 key = &"wave"
+mark = ExtResource("mark")
 display_name = "Wave"
 line = "A wave sweeps ahead through everything in its way."
 look = &"wave"

@@ -21,12 +21,16 @@ func arrange(part: SpellPart, index: int, origin: Transform3D, aim: Node3D) -> T
 	var turned: Basis = origin.basis.rotated(Vector3.UP, TAU * float(index) / float(part.count))
 	return Transform3D(turned, middle - turned.z * part.radius())
 
+# Its look is drawn as wide as the circle reaches.
+func form_size(part: SpellPart) -> Vector3:
+	return Vector3.ONE * part.radius()
+
 # Stands the circle and strikes all round it.
 func begin(body: Node3D) -> void:
 	var ring: SpellBody = body as SpellBody
 	ring.clock = 0.0
-	ring.girth = Vector3.ONE
-	ring.take_form(look, ring.part.radius())
+	ring.girth = form_size(ring.part)
+	ring.take_form(look)
 	ring.strike_round(ring.part.share, ring.part.radius())
 	pass
 

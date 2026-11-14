@@ -70,6 +70,20 @@ static func listed() -> Array[SpellShape]:
 func arrange(_part: SpellPart, _index: int, origin: Transform3D, _aim: Node3D) -> Transform3D:
 	return origin
 
+# How large the look of one of it is drawn, for a part: the scale its form is given, out in
+# the world and in the spell's picture alike.
+func form_size(part: SpellPart) -> Vector3:
+	return Vector3.ONE * part.size
+
+# How far the look of one of it reaches from its middle, each way of its own, for a part:
+# what a picture of the spell must hold of it.
+func form_reach(part: SpellPart) -> Vector3:
+	return form_size(part)
+
+# Where the middle of the look of one of it lies, from where it stands, for a part.
+func form_middle(_part: SpellPart) -> Vector3:
+	return Vector3.ZERO
+
 # One of it begins, on its body, where it was arranged.
 func begin(_body: Node3D) -> void:
 	pass

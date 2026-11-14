@@ -17,6 +17,10 @@ func arrange(part: SpellPart, index: int, origin: Transform3D, _aim: Node3D) -> 
 	var turned: Basis = origin.basis.rotated(Vector3.UP, TAU * float(index) / float(part.count))
 	return Transform3D(turned, origin.origin - turned.z * part.radius())
 
+# Its look is drawn as wide as the burst reaches.
+func form_size(part: SpellPart) -> Vector3:
+	return Vector3.ONE * part.radius()
+
 # Breaks out.
 func begin(body: Node3D) -> void:
 	var blast: SpellBody = body as SpellBody

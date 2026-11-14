@@ -5,10 +5,12 @@
 [ext_resource type="Resource" path="res://characters/skills/library/divergence/blink.tres" id="k0"]
 [ext_resource type="Resource" path="res://characters/skills/library/divergence/fork.tres" id="k1"]
 [ext_resource type="Resource" path="res://characters/skills/library/divergence/twin_cut.tres" id="k2"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/divergence.svg" id="mark"]
 
 [resource]
 script = ExtResource("e2")
 key = &"divergence"
+mark = ExtResource("mark")
 display_name = "Divergence"
 olrun = "Ouros"
 blurb = "One becomes many: blows split across enemies, criticals, images of oneself."

@@ -2991,6 +2991,35 @@ the new-game page's two bodies show faces. **The portrait pictures are no longer
 `Character.portrait` and its files stay, since New Game still chooses a body by one and a save keeps
 it, and are Roberto's to delete. The studio's framing and light are placeholders for him to set.
 
+**A spell's picture is drawn from the spell** (Roberto, November 2026: "snippets of the actual
+effects, similarly to how hero portraits are now", reflecting "every modification on a spell").
+`SpellStudio` (`interface/widgets/spell_studio.gd` and its scene) is built as the portrait studio is: a
+small viewport with a world of its own under the tree's root, a picture given at once by
+`SpellStudio.picture_of(plan)` and filled a few frames later, one picture a plan for whoever asks.
+It **stages the plan in miniature with the looks the cast itself uses** (`SpellLookSet`), in the
+plan's element with the heart left gold: every one of the first part where its shape stands it
+(`SpellShape.arrange()`: three circles are three circles round a middle), as large as that part is
+(`form_size()`), what flies shown a little way out; under each, the field of a part that stays and
+the vortex of one that draws foes in; on each, lesser, what the part ends in; and behind it,
+lesser, what it is made again as. The effects run a third of a second and one frame is kept. The
+lens is set to hold what was staged, by what each shape says its look reaches (`form_reach()`,
+`form_middle()`). **A plan is known by its signature** (`SpellPlan.signature()`: its parts, its
+element and what its modifiers add), so a ring put on or a step moved is another picture; the
+studio keeps the last 64. What has no look of its own (a quicker spell, an even blow, a spell that
+comes back) changes the signature and not what is seen. `SpellIcon`
+(`interface/widgets/spell_icon.gd`) is that picture, square, on the spell bar's well. As with
+faces, a headless run draws nothing: the probe checks what is staged (`stage_plan()` says how
+many effects) and that a plan has one picture, and the pictures themselves are judged in a look
+(`SHOT_ICONS`, §22). The framing is a placeholder for him to set.
+
+**Every Principium, shape and element has a mark** (`Principium.mark`, `SpellShape.mark`,
+`SpellElement.mark`): a white line drawing in `interface/marks/spells/`, 24 units a side, that a
+control tints with the theme's ink, imported at three times its size to stay crisp. He asked for
+simple available ones for now ("a sprout for Creation, a skull for Calamity and so on"): the ten
+Principia's and the eleven elements' are from the Lucide set, under the ISC licence, and the five
+shapes' were drawn here in the same line; `SOURCE.md` beside them says which is which and carries
+the licence. All are placeholders for his own, replaced file for file.
+
 **The pause menu is Elden Ring's** (Roberto, September 2026; docked pages October 2026; the three
 panels November 2026). Escape (Start) opens an **overlay** over the world, **whose air goes on
 moving** beneath it — the sky, the water, the wind, everyone's idling — while the party is held
@@ -4351,8 +4380,12 @@ any change to a look and judge the pictures: a layout check that passes is not o
   the ages asked (`SHOT_AGES`): `SHOT_EFFECTS` sets scenes off by themselves (a sustained one
   carried across the view, `SHOT_REACH` for its size, `SHOT_TINT` for the element), and
   `SHOT_SPELLS` has the leader cast real spells at two foes standing still
-  (`"creation;creation+calamity"`), `SHOT_RING` naming a ring worn for it. `Trail3D` grows
-  only on drawn frames, so this look, not a probe, is where a trail is judged.
+  (each its shape, then its Principia: `"bolt;circle:divergence;bolt:calamity+divergence"`),
+  `SHOT_RING` naming a ring worn for it, `SHOT_ELEMENT` the element they are made of and
+  `SHOT_ABOVE` looking down on them. `SHOT_ICONS` has the studio draw spells' pictures
+  (`"circle:divergence;fire/bolt"`, an element before a `/`) side by side on one sheet,
+  which is where a spell's picture is judged. `Trail3D` grows only on drawn frames, so this
+  look, not a probe, is where a trail is judged.
 
 The fight of turns took its looks with it: there is no battle plain, loaded or aiming, and no
 result screen to shoot.
@@ -4371,6 +4404,9 @@ became skills and the kits probe roster.
   than its body and a contrast tone darker;
   a look in the set for every key a shape, the book or the body names; every effect taking
   the colours given on every part and ending (at its time, or only once stopped); the
+  studio staging what a plan makes (a circle, three with Divergence, a burst on each with
+  Calamity) with fire round a heart left gold, one picture a plan, and a mark for every
+  Principium, shape and element; the
   warm-up keeping one hidden, still copy of each; a cast bolt carried by its body in the
   plan's colours, left in the world to die away when the body ends, with the crackle over it
   under the ring; a burst laid on the ground as wide as it reaches.
@@ -4618,8 +4654,10 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
                           library/  second.tres  third.tres  fourth.tres
 interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  layout.gd (the one plan of the
              panels)  widgets.gd  focus_keeper.gd  hover_focus.gd  pad_pointer.gd
-             silhouette.gdshader  colour_vision.gdshader  marks/ (the theme's SVG shapes)
+             silhouette.gdshader  colour_vision.gdshader  marks/ (the theme's SVG shapes;
+             spells/ the marks of the Principia, the elements and the shapes, SOURCE.md)
              widgets/ (PanelLayout, PanZoom, SkillChart, SkyChart, PortraitStudio, Face,
+                      SpellStudio, SpellIcon,
                       LifeBar, ChargeBar, SoraCounter, Badge, MarkLine, PromptButton, KeyCap,
                       Hairline, SideLabel, FitLine, TwinMoons, SectionHead, FallingStar,
                       WordGlow, Headline, CharacterProfile, RulesText, Glossary, ConfirmBox)

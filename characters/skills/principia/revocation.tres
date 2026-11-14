@@ -5,10 +5,12 @@
 [ext_resource type="Resource" path="res://characters/skills/library/revocation/flight.tres" id="k0"]
 [ext_resource type="Resource" path="res://characters/skills/library/revocation/sunder.tres" id="k1"]
 [ext_resource type="Resource" path="res://characters/skills/library/revocation/silence.tres" id="k2"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/revocation.svg" id="mark"]
 
 [resource]
 script = ExtResource("e2")
 key = &"revocation"
+mark = ExtResource("mark")
 display_name = "Revocation"
 olrun = "Helmorá"
 blurb = "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."

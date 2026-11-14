@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
 [ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/poison.svg" id="mark"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("2_modifier")
@@ -16,6 +17,7 @@ status_share = 0.12
 [resource]
 script = ExtResource("1_element")
 key = &"poison"
+mark = ExtResource("mark")
 display_name = "Poison"
 line = "What it strikes is poisoned, and rots on for long."
 core = Color(0.9, 1, 0.6, 1)

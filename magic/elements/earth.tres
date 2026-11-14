@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://magic/spell_element.gd" id="1_element"]
 [ext_resource type="Script" path="res://magic/spell_modifier.gd" id="2_modifier"]
+[ext_resource type="Texture2D" path="res://interface/marks/spells/earth.svg" id="mark"]
 
 [sub_resource type="Resource" id="effect"]
 script = ExtResource("2_modifier")
@@ -13,6 +14,7 @@ staggers = true
 [resource]
 script = ExtResource("1_element")
 key = &"earth"
+mark = ExtResource("mark")
 display_name = "Earth"
 line = "It staggers what it strikes, even through a wind-up."
 core = Color(1, 0.9, 0.7, 1)
