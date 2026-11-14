@@ -1,32 +1,9 @@
-[gd_resource type="Resource" script_class="StepRule" format=3]
+[gd_resource type="Resource" script_class="RuleEcho" format=3]
 
-[ext_resource type="Script" path="res://magic/step_rule.gd" id="1"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_flight.gd" id="flight"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_form.gd" id="form"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_spawn.gd" id="spawn"]
-
-[sub_resource type="Resource" id="sent"]
-script = ExtResource("flight")
-aimed = true
-
-[sub_resource type="Resource" id="first"]
-script = ExtResource("form")
-
-[sub_resource type="Resource" id="later"]
-script = ExtResource("spawn")
-share = 0.7
-sent = SubResource("sent")
-
-[sub_resource type="Resource" id="loosed"]
-script = ExtResource("flight")
+[ext_resource type="Script" path="res://magic/rules/rule_echo.gd" id="1_rule"]
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("1_rule")
 principium = &"creation"
 weight = 1.0
-first = SubResource("first")
-first_line = "A bolt is made at the hand."
-later = SubResource("later")
-later_line = "Another bolt is made where the spell is and flies at the nearest foe."
-loosed = SubResource("loosed")
-loosed_line = "Unsent, it flies straight ahead."
+line = "It is made again a moment later, as it is so far, lesser."

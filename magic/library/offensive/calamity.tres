@@ -1,23 +1,9 @@
-[gd_resource type="Resource" script_class="StepRule" format=3]
+[gd_resource type="Resource" script_class="RuleBurst" format=3]
 
-[ext_resource type="Script" path="res://magic/step_rule.gd" id="1"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_burst.gd" id="burst"]
-
-[sub_resource type="Resource" id="first"]
-script = ExtResource("burst")
-share = 0.8
-radius = 4.0
-
-[sub_resource type="Resource" id="later"]
-script = ExtResource("burst")
-share = 0.8
-radius = 4.0
+[ext_resource type="Script" path="res://magic/rules/rule_burst.gd" id="1_rule"]
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("1_rule")
 principium = &"calamity"
 weight = 2.0
-first = SubResource("first")
-first_line = "A burst breaks out round the caster."
-later = SubResource("later")
-later_line = "It bursts where it is."
+line = "It ends in a burst."

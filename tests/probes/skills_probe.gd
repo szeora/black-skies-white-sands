@@ -326,16 +326,16 @@ func _check_spell_plans() -> void:
 			"each of the %d spell skills changes the plan of a spell and says so: unchanged %s"
 			% [count, ", ".join(same)])
 	var sown: SpellPlan = SpellCompiler.compile(spell, [_skill(&"seed").spell_modifier], 0, 0)
-	_expect(sown.phases.size() == plain.phases.size() + 1 and sown.phases.back() is PhaseField
-			and sown.cooldown > plain.cooldown,
-			"Seed adds a field after the spell's own phases, and its weight to the cooldown")
+	_expect(sown.root.echoes[0].linger <= 0.0 and sown.root.linger > 0.0
+			and plain.root.linger <= 0.0 and sown.cooldown > plain.cooldown,
+			"Seed has the spell stay a moment where it ends, and adds its weight to the cooldown")
 	pass
 
 # Everything of a plan a spell skill may change, as one string to compare two plans by.
 func _signature(plan: SpellPlan) -> String:
 	return str([plan.copies, plan.arcs, plan.siphon, plan.per_foe, plan.silence, plan.homing,
 			plan.splits, plan.draw_scale, plan.field_scale, plan.burst_repeats, plan.pierces,
-			plan.refund, plan.phases.size()])
+			plan.refund, plan.signature()])
 
 # -------------------------------------------------------------------------------------------------
 
@@ -510,10 +510,11 @@ func _check_swings() -> void:
 			"Charged Swing follows a swing with the heavy one when attack is held through it")
 	pass
 
-# The spells the sword's skills loose: a burst on the combo's last swing, a wave on every
+# The spells the sword's skills loose: a circle that bursts on the combo's last swing (one
+# body out at a time: its burst comes after it), a wave on every
 # swing, and the Down slot's spell on the last, at no cooldown.
 func _check_swing_spells() -> void:
-	_hero.spell_book.learn(_mage, [Spell.of(Spell.Nature.OFFENSIVE, [&"creation"])])
+	_hero.spell_book.learn(_mage, [Spell.of(Spell.Nature.OFFENSIVE, [])])
 	_know([])
 	var none: Array[int] = await _spells_by_swing()
 	_know([&"ruin"])
@@ -546,18 +547,19 @@ func _check_poise() -> void:
 			% [reeled, stood, felled])
 	pass
 
-# The spell skills out in the yard, cast at a band: a burst breaking out twice, Life back
+# The spell skills out in the yard, cast at a band: a circle's burst breaking out twice (the
+# circle's own blow before it both times), Life back
 # for what a blow takes, a foe's blows held back, a field left where a bolt ends, and a
 # cooldown given back when the spell struck.
 func _check_spells_cast() -> void:
 	await _place(HOME)
 	var band: EnemyGroup = await _band(HOME + Vector3(0.0, 0.0, -3.0), 1)
 	var foe: Foe = band.foes[0]
-	var burst: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity"])
-	var bolt: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"creation"])
+	var burst: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity"], &"circle")
+	var bolt: Spell = Spell.of(Spell.Nature.OFFENSIVE, [])
 	var once: int = await _cast(burst, [])
 	var twice: int = await _cast(burst, [&"aftershock"])
-	_expect(once == 1 and twice == 2,
+	_expect(once == 2 and twice == 3,
 			"Aftershock has a burst break out a second time: %d blows against %d"
 			% [twice, once])
 	_mage.life_lost = 10

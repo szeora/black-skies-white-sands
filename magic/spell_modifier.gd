@@ -11,8 +11,11 @@ extends Resource
 # the struck foe's blows held back (`silence`, in seconds), flights that seek (`homing`), one
 # more part to every split (`splits`), draws that reach further (`draw_scale`), fields that
 # last longer (`field_scale`), bursts that break out again (`burst_repeats`), spells that pass
-# through what they strike (`pierces`), a phase more at the spell's end (`ending`), and a
-# share of the cooldown given back when the spell struck (`refund`). It may also change what
+# through what they strike (`pierces`), a spell that stays a while where it ends and strikes
+# on (`linger`, in seconds, at `linger_share` a beat), and a share of the cooldown given back
+# when the spell struck (`refund`). They are written on the plan before its steps are read, so
+# a step's rule may read them, and the compiler lays on the parts what is every part's. It may
+# also change what
 # the spell looks like (`aspect`: gold is what magic is until one does; the last modifier to
 # name one has it). One with a rule of its own extends this and overrides `shape()`.
 # `only_first` keeps it to spells begun with one Principium; `weight` is the seconds it adds to
@@ -45,7 +48,8 @@ extends Resource
 @export var burst_repeats: int = 0
 @export var burst_repeat_share: float = 0.5
 @export var pierces: bool = false
-@export var ending: SpellPhase = null
+@export var linger: float = 0.0
+@export var linger_share: float = 0.25
 @export var refund: float = 0.0
 @export var aspect: SpellAspect = null
 
@@ -62,8 +66,8 @@ func applies(spell: Spell) -> bool:
 # =================================================================================================
 
 # Changes a plan being compiled: the most arcs and copies any modifier gives, its potency
-# over the others', its numbers added to or multiplied over theirs, its ending phase after
-# the spell's own, and its aspect in place of the one the plan had.
+# over the others', its numbers added to or multiplied over theirs, the longest stay any gives
+# the spell's end, and its aspect in place of the one the plan had.
 func shape(plan: SpellPlan) -> void:
 	plan.potency *= potency
 	if arcs > plan.arcs:
@@ -85,8 +89,9 @@ func shape(plan: SpellPlan) -> void:
 		plan.burst_repeat_share = burst_repeat_share
 	plan.pierces = plan.pierces or pierces
 	plan.refund = minf(plan.refund + refund, SpellPlan.REFUND_MOST)
-	if ending != null:
-		plan.phases.append(ending)
+	if linger > plan.linger:
+		plan.linger = linger
+		plan.linger_share = linger_share
 	if aspect != null:
 		plan.aspect = aspect
 	pass

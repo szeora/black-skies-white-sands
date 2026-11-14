@@ -5,8 +5,9 @@ extends Node
 # spells on the D-pad's Down, Up, Right and Left, each with a cooldown of its own). It is a
 # node of the walker who casts; it keeps no spell of its own, only which the run has equipped
 # (`learn()`), and compiles one as it is cast, with what its mage wears and holds at that
-# moment, so the cast is always the plan the Grimoire shows. Casting sets the spell's bodies
-# off at the hand (the body, then the lesser copies a modifier gives) and starts the slot's
+# moment, so the cast is always the plan the Grimoire shows. Casting has the plan's first
+# part cast from the mage (`SpellBody.cast()`: as many bodies as it has of itself, where its
+# shape stands them), then the lesser copies a modifier gives beside it, and starts the slot's
 # cooldown.
 
 # =================================================================================================
@@ -19,11 +20,11 @@ signal changed()
 # -------------------------------------------------------------------------------------------------
 
 const SLOTS: int = 4
-const BODY: PackedScene = preload("res://world/magic/spell_body.tscn")
 const AIM_REACH: float = 30.0
 const AIM_CONE: float = 0.5
 const COPY_ASIDE: float = 0.7
 const CAST: StringName = &"cast"
+const HAND: Vector3 = Vector3(0.0, 0.1, -0.7)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -84,7 +85,7 @@ func loose(slot: int, caster: Walker) -> Array[SpellBody]:
 	if not rested(slot) or caster == null:
 		return made
 	var plan: SpellPlan = plan_at(slot)
-	if plan == null or not plan.sound or plan.phases.is_empty():
+	if plan == null or not plan.sound or plan.root == null:
 		return made
 	made = _launch(plan, caster, 1.0)
 	_whole[slot] = plan.cooldown
@@ -105,7 +106,7 @@ func loose_from_swing(spell: Spell, caster: Walker, share: float) -> Array[Spell
 	if spell == null or mage == null or caster == null:
 		return none
 	var plan: SpellPlan = mage.plan_of(spell)
-	if not plan.sound or plan.phases.is_empty():
+	if not plan.sound or plan.root == null:
 		return none
 	return _launch(plan, caster, share)
 
@@ -129,25 +130,22 @@ func _physics_process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Sets a plan's bodies off at a walker's hand, heading the way they face and aimed at what
-# they are locked on or the foe most nearly ahead: the spell and the copies its plan has
-# beside it, each landing a share of what it does. The cast is shown at the hand (`CAST`).
+# Casts a plan from a walker, heading the way they face and aimed at what they are locked on
+# or the foe most nearly ahead: the spell and the copies its plan has beside it, each landing
+# a share of what it does. The cast is shown at the hand (`CAST`).
 func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
 	var made: Array[SpellBody] = []
 	var room: Node = caster.get_parent()
 	var at: Node3D = _aim(caster)
-	var from: Vector3 = SpellBody.hand_of(caster)
-	var aside: Vector3 = caster.heading.cross(Vector3.UP).normalized()
 	for copy: int in range(plan.copies + 1):
-		var body: SpellBody = BODY.instantiate() as SpellBody
-		room.add_child(body)
 		var off: float = 0.0
 		if copy > 0:
 			off = COPY_ASIDE * ceilf(float(copy) / 2.0) * (1.0 if copy % 2 == 1 else -1.0)
-		body.launch(plan, caster, at, from + aside * off, caster.heading,
-				share * (1.0 if copy == 0 else plan.copy_share))
-		made.append(body)
-	made[0].display(CAST)
+		made.append_array(SpellBody.cast(plan, plan.root, caster, at,
+				SpellBody.origin_of(caster, off), true,
+				share * (1.0 if copy == 0 else plan.copy_share), room, off))
+	if not made.is_empty():
+		made[0].displayed.emit(CAST, 1.0, SpellBody.origin_of(caster) * HAND)
 	return made
 
 # A body of a spell that gives cooldown back is gone (asked as it leaves the tree, after its

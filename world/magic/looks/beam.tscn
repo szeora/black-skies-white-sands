@@ -1,0 +1,170 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_surface.gdshader" id="1_surface"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/noise.png" id="2_noise"]
+[ext_resource type="Script" path="res://world/effects/effect_layer.gd" id="3_layer"]
+[ext_resource type="Shader" path="res://assets/shaders/effects/effect_sprite.gdshader" id="4_sprite"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/shapes.png" id="5_shapes"]
+[ext_resource type="Script" path="res://world/effects/effect_light.gd" id="6_light"]
+[ext_resource type="Script" path="res://world/effects/effect.gd" id="7_effect"]
+
+[sub_resource type="ShaderMaterial" id="Paint_shaft"]
+render_priority = 1
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/turned = true
+shader_parameter/main_tiling = Vector2(1, 0.5)
+shader_parameter/main_speed = Vector2(0, -3)
+shader_parameter/ends = Vector4(0.25, 0.25, 0.02, 0.1)
+shader_parameter/grain = 0.4
+shader_parameter/glint = 1.5
+shader_parameter/glint_tiling = Vector2(3, 6)
+shader_parameter/density = 3.0
+shader_parameter/heat = 0.45
+shader_parameter/edge = 0.2
+shader_parameter/ember = 0.0
+shader_parameter/cover = 0.75
+shader_parameter/glow = 0.5
+
+[sub_resource type="ShaderMaterial" id="Paint_line"]
+render_priority = 2
+shader = ExtResource("1_surface")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/main_channel = Vector4(0, 0, 1, 0)
+shader_parameter/turned = true
+shader_parameter/main_tiling = Vector2(1, 0.5)
+shader_parameter/main_speed = Vector2(0, -4)
+shader_parameter/ends = Vector4(0.3, 0.3, 0.01, 0.05)
+shader_parameter/grain = 0.0
+shader_parameter/density = 8.0
+shader_parameter/heat = 0.9
+shader_parameter/edge = 0.15
+shader_parameter/ember = 0.0
+shader_parameter/cover = 0.95
+shader_parameter/glow = 0.5
+
+[sub_resource type="QuadMesh" id="Mesh_level"]
+material = SubResource("Paint_shaft")
+size = Vector2(0.7, 1)
+
+[sub_resource type="QuadMesh" id="Mesh_upright"]
+material = SubResource("Paint_shaft")
+size = Vector2(0.7, 1)
+
+[sub_resource type="QuadMesh" id="Mesh_line"]
+material = SubResource("Paint_line")
+size = Vector2(0.25, 1)
+
+[sub_resource type="QuadMesh" id="Mesh_spine"]
+material = SubResource("Paint_line")
+size = Vector2(0.25, 1)
+
+[sub_resource type="ShaderMaterial" id="Paint_mouth"]
+render_priority = 3
+shader = ExtResource("4_sprite")
+shader_parameter/shapes = ExtResource("5_shapes")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/shape_channel = Vector4(1, 0, 0, 0)
+shader_parameter/spends = 0.0
+shader_parameter/density = 4.0
+shader_parameter/heat = 1.2
+shader_parameter/cover = 1.0
+shader_parameter/glow = 2.0
+shader_parameter/soft = 0.25
+
+[sub_resource type="QuadMesh" id="Mesh_mouth"]
+material = SubResource("Paint_mouth")
+size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="Paint_motes"]
+render_priority = 3
+shader = ExtResource("4_sprite")
+shader_parameter/shapes = ExtResource("5_shapes")
+shader_parameter/sheet = ExtResource("2_noise")
+shader_parameter/shape_channel = Vector4(0, 0, 1, 0)
+shader_parameter/spends = 0.5
+shader_parameter/twinkle = 3.0
+shader_parameter/density = 6.0
+shader_parameter/heat = 1.0
+shader_parameter/cover = 0.9
+shader_parameter/glow = 1.5
+shader_parameter/soft = 0.0
+
+[sub_resource type="QuadMesh" id="Mesh_motes"]
+material = SubResource("Paint_motes")
+size = Vector2(0.25, 0.25)
+
+[sub_resource type="ParticleProcessMaterial" id="Process_motes"]
+emission_shape = 3
+emission_box_extents = Vector3(0.15, 0.15, 0.5)
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.1
+initial_velocity_max = 0.6
+gravity = Vector3(0, -0.3, 0)
+scale_min = 0.4
+scale_max = 1.0
+
+[node name="Beam" type="Node3D"]
+script = ExtResource("7_effect")
+sustained = true
+fade = 0.2
+
+[node name="Level" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.5)
+mesh = SubResource("Mesh_level")
+script = ExtResource("3_layer")
+time = 0.15
+from_size = Vector3(0.1, 1, 1)
+to_size = Vector3(1, 1, 1)
+from_gone = 0.0
+
+[node name="Upright" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0, -0.5)
+mesh = SubResource("Mesh_upright")
+script = ExtResource("3_layer")
+time = 0.15
+from_size = Vector3(0.1, 1, 1)
+to_size = Vector3(1, 1, 1)
+from_gone = 0.0
+
+[node name="Line" type="MeshInstance3D" parent="." groups=["heart"]]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.5)
+mesh = SubResource("Mesh_line")
+script = ExtResource("3_layer")
+time = 0.15
+from_size = Vector3(0.1, 1, 1)
+to_size = Vector3(1, 1, 1)
+from_gone = 0.0
+
+[node name="Spine" type="MeshInstance3D" parent="." groups=["heart"]]
+transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0, -0.5)
+mesh = SubResource("Mesh_spine")
+script = ExtResource("3_layer")
+time = 0.15
+from_size = Vector3(0.1, 1, 1)
+to_size = Vector3(1, 1, 1)
+from_gone = 0.0
+
+[node name="Mouth" type="MeshInstance3D" parent="." groups=["heart"]]
+mesh = SubResource("Mesh_mouth")
+script = ExtResource("3_layer")
+time = 0.15
+from_size = Vector3(0.1, 0.1, 0.1)
+to_size = Vector3(0.5, 0.5, 0.5)
+
+[node name="Motes" type="GPUParticles3D" parent="." groups=["heart"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+amount = 32
+lifetime = 0.6
+local_coords = false
+process_material = SubResource("Process_motes")
+draw_pass_1 = SubResource("Mesh_motes")
+
+[node name="Light" type="OmniLight3D" parent="."]
+omni_range = 5.0
+script = ExtResource("6_light")
+time = 0.15
+from_energy = 0.0
+to_energy = 1.5

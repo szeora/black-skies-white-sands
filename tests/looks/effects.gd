@@ -11,9 +11,10 @@ extends Node
 # dies; `SHOT_REACH` scales it (a burst's reach); `SHOT_TINT` names the aspect whose colours it
 # is given (a file of magic/aspects/, `rune` by default; `plain` for the scene's own).
 #
-# `SHOT_SPELLS` (spells split by ";", each its Principia split by "+", as
-# "creation;creation+calamity") has the leader cast each for real at a band of two foes that
-# stand still, seen whole from beside the spell's way, as SHOTS/spell_<steps>.png;
+# `SHOT_SPELLS` (spells split by ";", each its shape, then its Principia after a ":" and
+# split by "+", as "bolt;circle:divergence;bolt:calamity+divergence") has the leader cast each
+# for real at a band of two foes that stand still, seen whole from beside the spell's way, as
+# SHOTS/spell_<shape>_<steps>.png; `SHOT_ABOVE` (metres) looks down on it from so high instead;
 # `SHOT_RING` names a ring of items/library/ the leader wears for it (`lightning_ring`).
 #
 # `SHOT_SWINGS` (a number) has the leader swing their sword so many times at a foe standing
@@ -142,12 +143,17 @@ func _shoot_spells(world: Overworld, spot: Vector3, eye: Camera3D, back: float) 
 	var middle: Vector3 = spot + Vector3.FORWARD * FOES_AHEAD * 0.5
 	eye.global_position = middle + Vector3(back, EYE_HIGH + 1.0, 0.0)
 	eye.look_at(middle + Vector3.UP * HIGH)
+	if OS.has_environment("SHOT_ABOVE"):
+		eye.global_position = middle + Vector3(0.0, float(OS.get_environment("SHOT_ABOVE")),
+				back * 0.5)
+		eye.look_at(middle)
 	var band: EnemyGroup = await _band(world, hero, spot + Vector3.FORWARD * FOES_AHEAD)
 	for written: String in OS.get_environment("SHOT_SPELLS").split(";", false):
+		var halves: PackedStringArray = written.split(":")
 		var steps: Array[StringName] = []
-		for step: String in written.split("+", false):
+		for step: String in (halves[1] if halves.size() > 1 else "").split("+", false):
 			steps.append(StringName(step))
-		var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, steps)
+		var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, steps, StringName(halves[0]))
 		for round_of: int in range(2):
 			hero.heading = Vector3.FORWARD
 			hero.spell_book.learn(mage, [spell, null, null, null])
@@ -161,7 +167,7 @@ func _shoot_spells(world: Overworld, spot: Vector3, eye: Camera3D, back: float) 
 					clock += get_process_delta_time()
 				tiles.append(_whole())
 			if round_of == 1:
-				_save(tiles, "spell_%s" % written.replace("+", "_"))
+				_save(tiles, "spell_%s" % written.replace("+", "_").replace(":", "_"))
 			while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty():
 				await get_tree().process_frame
 			await _frames(SETTLE)

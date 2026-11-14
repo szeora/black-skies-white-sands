@@ -21,6 +21,7 @@ extends Node3D
 const LOOKS: SpellLookSet = preload("res://world/magic/looks/set.tres")
 const IMPACT: StringName = &"impact"
 const ARC: StringName = &"arc"
+const VORTEX: StringName = &"vortex"
 const GROUND_REACH: float = 6.0
 
 # -------------------------------------------------------------------------------------------------
@@ -28,6 +29,7 @@ const GROUND_REACH: float = 6.0
 var _body: SpellBody = null
 var _form: Effect = null
 var _flourish: Effect = null
+var _pull: Effect = null
 var _form_key: StringName = &""
 var _form_size: float = 1.0
 
@@ -77,6 +79,16 @@ func _on_displayed(key: StringName, size: float, at: Vector3) -> void:
 	made.scale = Vector3.ONE * size
 	pass
 
+# The body draws foes toward itself from so far: a vortex that wide is carried under it for
+# as long as it lasts.
+func _on_drew(reach: float) -> void:
+	var scene: PackedScene = LOOKS.find(VORTEX)
+	if scene == null or is_instance_valid(_pull):
+		return
+	_pull = _carry(scene)
+	_pull.scale = Vector3.ONE * reach
+	pass
+
 # A blow of the body's landed somewhere.
 func _on_landed(at: Vector3) -> void:
 	var scene: PackedScene = LOOKS.find(IMPACT)
@@ -97,9 +109,12 @@ func _on_arced(from: Vector3, to: Vector3) -> void:
 	made.scale = Vector3(1.0, 1.0, way.length())
 	pass
 
-# The body ended: its form is left in the world to die away.
+# The body ended: its form, and what showed it drawing foes in, are left in the world to die
+# away.
 func _on_ended(_bolt: SpellBody) -> void:
 	_leave_form()
+	_leave(_pull)
+	_pull = null
 	pass
 
 # An effect carried with the body, in the spell's colours, on the ground under it if it is

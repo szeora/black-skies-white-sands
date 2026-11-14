@@ -443,7 +443,7 @@ func write_spell(spell: Spell) -> int:
 			return page
 	if spells.size() >= SPELLS_MOST:
 		return NO_SPELL
-	spells.append(Spell.of(spell.nature, spell.steps))
+	spells.append(spell.copied())
 	spells_changed.emit()
 	return spells.size() - 1
 

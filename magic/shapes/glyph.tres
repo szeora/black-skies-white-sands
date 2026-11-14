@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShapeGlyph" format=3]
+
+[ext_resource type="Script" path="res://world/magic/shapes/shape_glyph.gd" id="1_shape"]
+
+[resource]
+script = ExtResource("1_shape")
+key = &"glyph"
+display_name = "Glyph"
+line = "A glyph is set on the ground at the aim, and strikes a moment later."
+look = &"glyph"
+weight = 1.5
+share = 1.2
+radius = 2.5
+reach = 8.0
+speed = 0.0
+time = 0.6
+spread = 0.0

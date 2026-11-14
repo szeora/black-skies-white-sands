@@ -1,18 +1,11 @@
 [gd_resource type="Resource" script_class="SpellModifier" format=3]
 
 [ext_resource type="Script" path="res://magic/spell_modifier.gd" id="1"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_field.gd" id="2"]
-
-[sub_resource type="Resource" id="s1"]
-script = ExtResource("2")
-share = 0.25
-radius = 2.5
-time = 2.0
-beat = 0.5
 
 [resource]
 script = ExtResource("1")
 display_name = "Seed"
-line = "Where it ends it leaves a small field, striking on for a moment."
+line = "Where it ends it stays a moment, striking on."
 weight = 0.5
-ending = SubResource("s1")
+linger = 2.0
+linger_share = 0.25

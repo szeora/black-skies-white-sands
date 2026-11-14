@@ -1,19 +1,27 @@
 class_name SpellBody
 extends Node3D
 
-# A spell out in the world: the thing that was made, wherever it is. It runs the phases of its
-# plan one after another (SpellPhase), each beginning where the last one left it, which is all
-# that makes the order of a spell's steps matter; a phase moves it, opens its hit box, splits
-# it, and says when it is over. It strikes through the game's own HitBox on the layer the foes
-# are hurt on, so a spell's blow is taken like any other. What the plan's modifiers add is done
-# here for every phase alike: a strike arcs on to the foes near the one struck (`SpellPlan.arcs`).
-# After its last phase it is gone. The body knows nothing of Principia: only phases.
+# A spell out in the world: one of the things a part of its plan makes (SpellPart), wherever
+# it is. `cast()` makes them: as many bodies as the part has of itself, each stood where its
+# shape stands the nth of several (SpellShape.arrange()), and after them the bodies of what
+# the part is made again as (its echoes), which wait their moment.
 #
-# Nor does it know what it looks like. It says what happens to it, and its Look draws it
-# (SpellLook, wired in the scene): the form it takes (`take_form()`: a bolt, a wave, a field,
-# by the key the phase names), what it shows once where it is (`display()`: a burst, a split),
-# a blow landed (`landed`), a strike arcing on (`arced`); `girth` is how large its form is,
-# and `form` the key of the one it has.
+# A body lives through what its part says, and its shape says how. It **acts**: the shape
+# moves it, opens its hit box and says when it is done. If its part comes back it **returns**,
+# the shape's own way or, for a shape with none, by striking once more where it is. If its
+# part stays it **lingers**, striking on in beats. Then it is over, and what its part ends in
+# (`after`) is cast where it ended. All the while it draws foes in, if its part does. So the
+# steps of a spell are never things of their own set off one after another: they are what
+# this one body does, which is why they blend.
+#
+# It strikes through the game's own HitBox on the layer the foes are hurt on, so a spell's
+# blow is taken like any other, and what the plan's modifiers add is done here for every
+# shape alike (a strike arcs on, gives Life back, holds a foe's blows back). The body knows
+# nothing of Principia, and nothing of what it looks like: it says what happens to it, and
+# its Look draws it (SpellLook, wired in the scene): the form it takes (`take_form()`), what
+# it shows once where it is (`display()`), that it draws foes in (`drew`), a blow landed
+# (`landed`), a strike arcing on (`arced`). `girth` is how large its form is. Where a part
+# is several, the first of them shows the spell coming apart where it came from (`SPLIT`).
 
 # =================================================================================================
 # ELEMENTS
@@ -22,40 +30,63 @@ extends Node3D
 signal ended(body: SpellBody)
 signal formed(key: StringName, size: float)
 signal displayed(key: StringName, size: float, at: Vector3)
+signal drew(reach: float)
 signal landed(at: Vector3)
 signal arced(from: Vector3, to: Vector3)
 
 # -------------------------------------------------------------------------------------------------
 
+enum Stage { WAITING, ACTING, RETURNING, LINGERING }
+
+const SCENE: String = "res://world/magic/spell_body.tscn"
 const GROUP: StringName = &"spells"
-const SPEED: float = 20.0
-const BOX: Vector3 = Vector3(0.8, 0.8, 0.8)
-const HAND: Vector3 = Vector3(0.0, 1.2, -0.7)
+const FIELD: StringName = &"field"
+const BEAT: StringName = &"beat"
+const SPLIT: StringName = &"split"
 const HIGH: float = 1.1
 const GROUND_REACH: float = 3.0
 const GROUND_GRIP: float = 10.0
 const ROUND_HIGH: float = 2.5
-const AGE_MOST: float = 20.0
-const TWIN_APART: float = 0.5
+const AGE_MOST: float = 30.0
 const GIRTH_LEAST: float = 0.6
+const RETURN_BEAT: float = 0.4
 
 # -------------------------------------------------------------------------------------------------
 
 var plan: SpellPlan = null
+var part: SpellPart = null
 var caster: Walker = null
 var target: Node3D = null
+var origin: Transform3D = Transform3D.IDENTITY
+var held: bool = false
+var aside: float = 0.0
+var place: int = 0
+var stage: Stage = Stage.WAITING
+
+# -------------------------------------------------------------------------------------------------
+
 var way: Vector3 = Vector3.FORWARD
-var speed: float = SPEED
-var box: Vector3 = BOX
+var speed: float = 0.0
+var box: Vector3 = Vector3.ONE
 var girth: Vector3 = Vector3.ONE
 var form: StringName = &""
 var lesser: float = 1.0
 var breaks: bool = false
 var pierces: bool = false
 var struck: Array[Node3D] = []
-var phases: Array[SpellPhase] = []
-var index: int = -1
+
+# -------------------------------------------------------------------------------------------------
+
+var wait: float = 0.0
+var clock: float = 0.0
+var flown: float = 0.0
+var beat_at: float = 0.0
+var landed_once: bool = false
+var goal: Node3D = null
+var again: int = 0
 var age: float = 0.0
+
+var _own_way: bool = false
 
 @onready var hit_box: HitBox = %Hit
 @onready var arc_box: HitBox = %Arc
@@ -64,24 +95,21 @@ var age: float = 0.0
 # METHODS
 # =================================================================================================
 
-# Sets the body off: a plan's phases from one of them on, cast by a walker at a foe (or at
-# none), from a place and going a way, landing a share of the plan's damage.
-func launch(of: SpellPlan, by: Walker, at: Node3D, from: Vector3, toward: Vector3,
-		share: float = 1.0, first: int = 0) -> void:
-	plan = of
-	caster = by
-	target = at
-	lesser = share
-	phases = of.fresh_phases(first)
-	pierces = of.pierces
-	global_position = from
-	head(toward)
-	girth = Vector3.ONE * lerpf(GIRTH_LEAST, 1.0, clampf(share, 0.0, 1.0))
-	pass
+# Casts a part of a plan for a walker at a foe (or at none), from where the spell comes
+# (`from`: a point at the caster's middle facing as they face, or where the part before it
+# ended), landing a share of the plan's damage. `rooted` is for what leaves the caster: it is
+# stood anew by where they are when its moment comes; `beside` sets it that far to their
+# right. The bodies made: the part's own, then its echoes'.
+static func cast(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D, from: Transform3D,
+		rooted: bool, share: float, room: Node, beside: float = 0.0) -> Array[SpellBody]:
+	var tally: Array[Node3D] = []
+	return _cast_part(of, what, by, at, from, rooted, share, room, beside, tally, 0.0)
 
-# Where a spell cast by a walker comes to be: at its hand, in front of it.
-static func hand_of(by: Walker) -> Vector3:
-	return by.global_position + Basis.looking_at(by.heading) * HAND
+# Where a spell cast by a walker comes from: a point at their middle, facing the way they
+# head, so far to their right.
+static func origin_of(by: Walker, beside: float = 0.0) -> Transform3D:
+	var facing: Basis = Basis.looking_at(by.heading)
+	return Transform3D(facing, by.global_position + Vector3.UP * HIGH + facing.x * beside)
 
 # Turns the body to go a way; nothing for no way at all.
 func head(toward: Vector3) -> void:
@@ -101,6 +129,15 @@ func aim_at(point: Vector3) -> void:
 func middle_of(one: Node3D) -> Vector3:
 	return one.global_position + Vector3.UP * HIGH
 
+# Stands the body anew where its shape stands it, by where its caster is now: for what stays
+# with the caster while it lasts (a beam held from the hand).
+func reseat() -> void:
+	if held and is_instance_valid(caster):
+		origin = origin_of(caster, aside)
+	global_transform = part.shape.arrange(part, place, origin, target)
+	way = -global_basis.z.normalized()
+	pass
+
 # Goes on the way it heads for a tick, keeping its height over level ground when asked to;
 # false when something solid stands in the way, where it stops.
 func fly(delta: float, hugging: bool) -> bool:
@@ -117,13 +154,15 @@ func fly(delta: float, hugging: bool) -> bool:
 	global_position = to
 	return true
 
-# Opens the hit box round the body for a blow of a share of the spell's damage, as large as
-# the body is or as asked; `once` for a single look (a burst), else until `disarm()`. Opening
-# it anew lets it strike again whoever it struck before.
-func arm(share: float, size: Vector3 = Vector3.ZERO, once: bool = false) -> void:
+# Opens the hit box for a blow of a share of the spell's damage, as large as the body is or
+# as asked, about the body or about a point of its own (`at`, as the body is turned); `once`
+# for a single look (a burst), else until `disarm()`. Opening it anew lets it strike again
+# whoever it struck before.
+func arm(share: float, size: Vector3 = Vector3.ZERO, once: bool = false,
+		at: Vector3 = Vector3.ZERO) -> void:
 	hit_box.open(plan.blow(share * lesser), size if size != Vector3.ZERO else box, self,
 			breaks)
-	hit_box.position = Vector3.ZERO
+	hit_box.position = at
 	if once:
 		hit_box.close()
 	pass
@@ -133,9 +172,22 @@ func disarm() -> void:
 	hit_box.close()
 	pass
 
+# One blow all round the body, reaching so far on every side, at a share of the spell's
+# damage: each foe takes it, or, for a part whose blow is shared, they divide it evenly.
+func strike_round(share: float, reach: float) -> void:
+	var each: float = share
+	if part.even:
+		each /= float(maxi(foes_near(global_position, reach).size(), 1))
+	arm(each, round_box(reach), true)
+	pass
+
 # The box of a blow that reaches so far round the body on every side.
-static func round_box(radius: float) -> Vector3:
-	return Vector3(radius * 2.0, ROUND_HIGH, radius * 2.0)
+static func round_box(reach: float) -> Vector3:
+	return Vector3(reach * 2.0, ROUND_HIGH, reach * 2.0)
+
+# How much of its full girth a body of a lesser share has.
+func slimness() -> float:
+	return lerpf(GIRTH_LEAST, 1.0, clampf(lesser, 0.0, 1.0))
 
 # Every foe on its feet within a reach of a point, the nearest first.
 func foes_near(point: Vector3, reach: float) -> Array[Foe]:
@@ -150,39 +202,12 @@ func foes_near(point: Vector3, reach: float) -> Array[Foe]:
 					< other.global_position.distance_squared_to(point))
 	return found
 
-# The nearest foe within a reach of the body that it has not struck yet, or none.
+# The nearest foe within a reach of the body that the spell has not struck yet, or none.
 func fresh_foe(reach: float) -> Foe:
 	for foe: Foe in foes_near(global_position, reach):
 		if not struck.has(foe):
 			return foe
 	return null
-
-# Another body of the same spell where this one is, heading a way turned so many degrees from
-# its own, landing a share of what this one lands, and running first a phase of its own (or
-# none) and then the phases this one has still to run, or none of them.
-func twin(turned: float, share: float, first: SpellPhase = null,
-		carrying: bool = true) -> SpellBody:
-	var made: SpellBody = (load(scene_file_path) as PackedScene).instantiate() as SpellBody
-	get_parent().add_child(made)
-	var toward: Vector3 = way.rotated(Vector3.UP, deg_to_rad(turned))
-	made.launch(plan, caster, target, global_position + toward * TWIN_APART, toward,
-			lesser * share, plan.phases.size())
-	if first != null:
-		made.phases.append(first.duplicate() as SpellPhase)
-	if carrying:
-		for later: int in range(index + 1, phases.size()):
-			made.phases.append(phases[later].duplicate() as SpellPhase)
-	made.speed = speed
-	made.box = box
-	made.girth = girth
-	made.breaks = breaks
-	made.pierces = pierces
-	return made
-
-# Puts a phase in to run right after the one under way.
-func run_next(phase: SpellPhase) -> void:
-	phases.insert(index + 1, phase.duplicate() as SpellPhase)
-	pass
 
 # Has the spell take a form from now on, by the key of its look and as large as asked: what it
 # is until it takes another or ends (a bolt, a wave, a field). No key is no form at all.
@@ -192,7 +217,7 @@ func take_form(key: StringName, size: float = 1.0) -> void:
 	pass
 
 # Shows something once where the spell is, by the key of its look and as large as asked: a
-# burst, a split.
+# burst, a beat.
 func display(key: StringName, size: float = 1.0) -> void:
 	displayed.emit(key, size, global_position)
 	pass
@@ -203,12 +228,13 @@ func mend_caster(amount: int) -> void:
 		caster.mend(amount)
 	pass
 
-# Ends the body: whatever phase is under way is told, and it is gone.
+# Ends the body: its shape is told if it was in the middle of what it does, and it is gone.
+# What its part ends in is not cast: that is for a body that came to its own end.
 func finish() -> void:
 	if is_queued_for_deletion():
 		return
-	if index >= 0 and index < phases.size():
-		phases[index].end(self)
+	if stage == Stage.ACTING or stage == Stage.RETURNING:
+		part.shape.end(self)
 	hit_box.close()
 	ended.emit(self)
 	queue_free()
@@ -224,37 +250,158 @@ func _ready() -> void:
 	hit_box.struck.connect(_on_struck)
 	pass
 
-# Runs the phase under way for a tick, and begins the next when it is over; ends after the
-# last, when its caster is gone, or when it has gone on far too long.
+# Lives a tick of whatever it is doing; ends when its caster is gone, or when it has gone on
+# far too long.
 func _physics_process(delta: float) -> void:
 	age += delta
-	if plan == null or not is_instance_valid(caster) or age > AGE_MOST:
+	if plan == null or part == null or not is_instance_valid(caster) or age > AGE_MOST:
 		finish()
 		return
-	if index < 0:
-		_begin(0)
-	elif phases[index].tick(self, delta):
-		phases[index].end(self)
-		_begin(index + 1)
+	match stage:
+		Stage.WAITING:
+			wait -= delta
+			if wait <= 0.0:
+				_begin()
+		Stage.ACTING:
+			_pull()
+			if part.shape.advance(self, delta):
+				part.shape.end(self)
+				_acted()
+		Stage.RETURNING:
+			_pull()
+			if part.shape.come_back(self, delta) if _own_way else _strike_back(delta):
+				if _own_way:
+					part.shape.end(self)
+				_stay()
+		Stage.LINGERING:
+			_pull()
+			_linger(delta)
 	pass
 
 # =================================================================================================
 # OPERATIONS
 # =================================================================================================
 
-# Begins one of its phases, or ends when there is none left.
-func _begin(which: int) -> void:
-	index = which
-	if index >= phases.size():
-		index = phases.size()
-		finish()
+# Casts one part: a body for each of it, then its echoes after their own waits.
+static func _cast_part(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D,
+		from: Transform3D, rooted: bool, share: float, room: Node, beside: float,
+		tally: Array[Node3D], waited: float) -> Array[SpellBody]:
+	var made: Array[SpellBody] = []
+	var due: float = waited + what.delay
+	for index: int in range(what.count):
+		var body: SpellBody = (load(SCENE) as PackedScene).instantiate() as SpellBody
+		room.add_child(body)
+		body._set_up(of, what, by, at, from, rooted, share, beside, tally, due, index)
+		made.append(body)
+	for echo: SpellPart in what.echoes:
+		made.append_array(_cast_part(of, echo, by, at, from, rooted, share, room, beside, tally,
+				due))
+	return made
+
+# Takes what a body is cast with, and stands it where its shape stands it.
+func _set_up(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D, from: Transform3D,
+		rooted: bool, share: float, beside: float, tally: Array[Node3D], due: float,
+		index: int) -> void:
+	plan = of
+	part = what
+	caster = by
+	target = at
+	origin = from
+	held = rooted
+	aside = beside
+	lesser = share
+	struck = tally
+	wait = due
+	place = index
+	speed = what.pace()
+	pierces = what.pierces
+	breaks = what.breaks
+	global_transform = what.shape.arrange(what, index, from, at)
+	way = -global_basis.z.normalized()
+	reset_physics_interpolation()
+	pass
+
+# Its moment has come: it is stood where its shape stands it now, and its shape begins.
+func _begin() -> void:
+	reseat()
+	reset_physics_interpolation()
+	stage = Stage.ACTING
+	clock = 0.0
+	if part.draw > 0.0:
+		drew.emit(part.draw_reach)
+	if part.count > 1 and place == 0:
+		displayed.emit(SPLIT, 1.0, origin.origin)
+	part.shape.begin(self)
+	pass
+
+# What it does is done: it comes back, if its part does, or goes on to stay or to end.
+func _acted() -> void:
+	if not part.returns:
+		_stay()
 		return
-	phases[index].begin(self)
+	stage = Stage.RETURNING
+	clock = 0.0
+	landed_once = false
+	_own_way = part.shape.turn_back(self)
+	pass
+
+# The way back of a shape with none of its own: a moment, then one more blow where it is.
+func _strike_back(delta: float) -> bool:
+	clock += delta
+	if clock < RETURN_BEAT:
+		return false
+	strike_round(part.share, part.radius())
+	display(BEAT, part.radius())
+	return true
+
+# It stays where it is to strike on, if its part does, or ends.
+func _stay() -> void:
+	disarm()
+	if part.linger <= 0.0:
+		_close()
+		return
+	stage = Stage.LINGERING
+	clock = 0.0
+	beat_at = 0.0
+	girth = Vector3.ONE
+	take_form(FIELD, part.linger_radius())
+	pass
+
+# Strikes on every beat while it stays, the first at once; over when its time is.
+func _linger(delta: float) -> void:
+	if clock >= beat_at:
+		beat_at += part.linger_beat
+		strike_round(part.linger_share, part.linger_radius())
+		display(BEAT, part.linger_radius())
+	clock += delta
+	if clock >= part.linger:
+		_close()
+	pass
+
+# It came to its end: what its part ends in is cast where it is, facing as it went, and it
+# is gone.
+func _close() -> void:
+	var level: Vector3 = Walker.flat(way)
+	var facing: Basis = Basis.looking_at(level.normalized()) if level.length() > 0.01 \
+			else Basis.IDENTITY
+	for next: SpellPart in part.after:
+		_cast_part(plan, next, caster, target, Transform3D(facing, global_position), false,
+				lesser, get_parent(), 0.0, struck, 0.0)
+	stage = Stage.WAITING
+	finish()
+	pass
+
+# Draws every foe within its part's reach toward itself for the tick.
+func _pull() -> void:
+	if part.draw <= 0.0:
+		return
+	for foe: Foe in foes_near(global_position, part.draw_reach):
+		foe.draw_toward(global_position, part.draw)
 	pass
 
 # A blow landed on a hurt box: the foe is remembered (and every blow after lands more, for a plan
 # that grows with the foes struck, the rest of the opening that struck it too), the caster is given
-# Life back and the foe's blows are held back where the plan has them be, the phase under way is
+# Life back and the foe's blows are held back where the plan or the part has them be, the shape is
 # told, and the strike arcs on to the foes near it when the plan has it arc.
 func _on_struck(hurt: HurtBox) -> void:
 	var foe: Foe = hurt.get_parent() as Foe
@@ -264,12 +411,12 @@ func _on_struck(hurt: HurtBox) -> void:
 		struck.append(foe)
 		lesser *= 1.0 + plan.per_foe
 		hit_box.damage = maxi(roundi(float(hit_box.damage) * (1.0 + plan.per_foe)), 1)
-	if plan.siphon > 0.0:
-		mend_caster(maxi(roundi(float(took) * plan.siphon), 1))
+	if plan.siphon + part.drain > 0.0:
+		mend_caster(maxi(roundi(float(took) * (plan.siphon + part.drain)), 1))
 	if foe != null and plan.silence > 0.0:
 		foe.tire(plan.silence)
-	if index >= 0 and index < phases.size():
-		phases[index].on_hit(self, hurt)
+	if stage == Stage.ACTING or stage == Stage.RETURNING:
+		part.shape.on_hit(self, hurt)
 	if foe == null or plan.arcs <= 0:
 		return
 	var reached: int = 0

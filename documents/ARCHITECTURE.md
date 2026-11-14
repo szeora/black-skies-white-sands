@@ -104,7 +104,7 @@ recruits' spots and the mist a body leaves in are all labelled so where they are
   world       Terrain · PartyRiding · Scatter · Walker (PlayerBody, Follower) · FollowerGroup
               motion: MotionState (legs) · ActionState (torso) · MotionInput · InputBuffer · Stamina
               damage: HitBox ──▶ HurtBox · AttackMove · HitStop
-              magic: SpellBook ──▶ SpellBody · the phases (PhaseForm, PhaseFlight, …)
+              magic: SpellBook ──▶ SpellBody · the shapes (ShapeBolt, ShapeCircle, …)
                      SpellBody ──signals──▶ SpellLook ──▶ Effect (the looks, in the aspect's colours)
               effects: Effect · EffectLayer · EffectLight · EffectWarmup
               EnemyGroup (Foe, FoeTemper) · Encounter · AggroWatch · SoraCache
@@ -116,7 +116,8 @@ recruits' spots and the mist a body leaves in are all labelled so where they are
       |
   items       Article → Consumable, General, Mystic, KeyItem, Ring, Weapon · Item · Inventory
       |
-  magic       Spell ──▶ SpellCompiler (StepRule, SpellModifier) ──▶ SpellPlan · SpellPhase
+  magic       Spell ──▶ SpellCompiler (SpellShape, StepRule, SpellModifier) ──▶ SpellPlan
+              (its parts: SpellPart)
               SpellAspect (what a spell looks like: Rún's gold, unless a modifier turns it)
 ```
 
@@ -225,7 +226,7 @@ made in the same millisecond list in no fixed order), with a picture of the mome
 the world without the menu). The kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all
 kept), **QUICK** (the quick save key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests
 and New Game, the last `AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`).
-`VERSION = 15`, the action game's; a save from `OLDEST` (10) on still loads.
+`VERSION = 16`, which gives a spell its base; a save from `OLDEST` (10) on still loads.
 
 `save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
 `load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its backup
@@ -1018,40 +1019,100 @@ the Grimoire and set in its four slots (`GameState.START_SPELLS`, §13a).
 ## 13a. Spells — `magic/`, `world/magic/`
 
 **The leader is a mage, and writes their own spells** (Roberto, November 2026; SOURCE.md does
-not hold this yet and is his to write). A spell is a nature (Offensive, Defensive, Control,
-Summon) and **the ten Principia of Thaumaturgy applied in succession, none twice, as many of
-them as the journey has steps open for: two at first, ten at most** (`Spell.STEPS_FIRST`,
-`Spell.STEPS_MOST`); what it does depends on the order, the nature, the rings worn and the
-skills held. The ten are always listed Creation, Calamity, Regression, Perpetuity, Change,
-Equilibrium, Revocation, Domination, Divergence, Convergence (`Principium.order`,
-`SkillTree.listed()`), which is not where they stand round the tree's ring (`place`, each across
-from its duality; left as it was). Power and Essence are gone with this: a spell costs nothing
-but its cooldown.
+not hold this yet and is his to write). **A spell is a base the mage sets and the Principia
+applied to it.** The base is its name (theirs to give), its nature (Offensive, Defensive,
+Control, Summon), its **Shape**, which is how it is cast (a bolt, a beam, a wave, a circle
+round the caster, a glyph set on the ground; after the forms of his prototype,
+`vanquish-all-evil`), and its element, when it has one. On that base **the ten Principia of
+Thaumaturgy are applied in succession, none twice, as many of them as the journey has steps
+open for: two at first, ten at most** (`Spell.STEPS_FIRST`, `Spell.STEPS_MOST`); a spell of no
+step is its shape alone and can be cast. What it does depends on the shape, the steps and
+their order, the rings worn and the skills held. The ten are always listed Creation, Calamity,
+Regression, Perpetuity, Change, Equilibrium, Revocation, Domination, Divergence, Convergence
+(`Principium.order`, `SkillTree.listed()`), which is not where they stand round the tree's
+ring (`place`, each across from its duality; left as it was). Power and Essence are gone with
+this: a spell costs nothing but its cooldown.
 
 ```
-Spell (saved)        nature + its Principia in order        magic/spell.gd
+Spell (saved)        name, nature, shape, element, steps    magic/spell.gd
+SpellShape           how it is cast, one a shape            magic/shapes/<key>.tres
 StepRule             one a nature and Principium            magic/library/<nature>/<key>.tres
 SpellModifier        what a ring or a skill changes         magic/modifiers/*.tres
 SpellCompiler        Spell + modifiers + Intellect + Psyche ──▶ SpellPlan      (pure)
-SpellPlan            the phases, the damage of a blow, the cooldown, the lines, the aspect
+SpellPlan            its parts (SpellPart), the damage of a blow, the cooldown, the lines
 SpellAspect          the colours a spell is drawn in        magic/aspects/<key>.tres
-SpellBook ──▶ SpellBody ──▶ SpellPhase.begin / tick / on_hit / end           world/magic/
+SpellBook ──▶ SpellBody.cast() ──▶ SpellShape.arrange / begin / advance      world/magic/
 SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key ▶ a scene)  world/magic/looks/
 ```
 
 - **Compute, preview, apply.** `SpellCompiler.compile()` is the only place a spell's behaviour is
   decided, and it is pure (the magic probe compiles twice and compares). The Grimoire prints the
-  plan's lines and the cast runs the plan's phases (`Character.plan_of()` gives both), so what is
+  plan's lines and the cast runs the plan's parts (`Character.plan_of()` gives both), so what is
   read is what is cast; and since only the recipe is saved, a rule rewritten or a ring put on
   changes every spell already written.
-- **Order is meaning.** A `StepRule` says what its Principium does when the spell begins with it
-  (`first`: how the spell comes to be) and what it does applied after another (`later`: what
-  then happens to the spell), each with its line. A first step that makes a bolt names what the
-  bolt does when no later step sends it (`loosed`: it flies straight ahead), and the compiler
-  puts that right after the first step, so whatever follows happens where the bolt lands and
-  **no spell is written that does nothing** (`SpellPhase.travels()`; a flight that only brings
-  the spell back does not count as sending it). The probe casts every Principium alone and
-  after Creation at a foe and counts a blow from each.
+- **A step changes the spell as it stands, which is why steps blend and their order
+  matters** (Roberto, November 2026, on the model before this one, where each Principium
+  appended a phase of its own and the first decided the spell's form: "each modifier should
+  talk with one another and blend together, not just spawn different compositions"; his
+  example, a circle with Divergence, was "a field, then a shot that splits"). The plan is
+  **parts**: a `SpellPart` (`magic/spell_part.gd`) is one stage of the spell, in numbers every
+  shape reads (its shape, how many of it, and shares of that shape's own size, reach and
+  speed; what a blow lands; whether it passes through, seeks, draws foes in, comes back,
+  stays; what is made again after it, `echoes`; what is made where it ends, `after`). The
+  compiler gives the plan a first part from the spell's shape and hands it to each step's rule
+  in turn: `StepRule.apply(plan, part)` changes that part and **hands back the part the next
+  step is to change**. Most hand back the one they were given. One that gives the spell a new
+  stage hands that stage on: after Calamity, what follows changes the burst and not what
+  burst. So:
+
+  | Spell | What is cast |
+  | --- | --- |
+  | Circle, Divergence | Three circles standing round the caster at its radius |
+  | Circle, Divergence, Calamity | Those three, each ending in a burst |
+  | Circle, Calamity, Divergence | One circle, whose burst is three bursts round it |
+  | Bolt, Creation, Divergence | Three bolts, and one more after them |
+  | Bolt, Divergence, Creation | Three bolts, and three more after them |
+
+  A rule is a script of its own (`magic/rules/`, ten today) named by its nature's file, its
+  numbers as exports there; none knows a shape, and nothing branches on a Principium's key.
+  What the ten mean is a placeholder of mine, a file each, for Roberto to rewrite:
+
+  | Principium | Rule | What it does to the part |
+  | --- | --- | --- |
+  | Creation | `RuleEcho` | It is made again a moment later, as it is so far, lesser |
+  | Calamity | `RuleBurst` | It ends in a burst, and the burst is handed on |
+  | Regression | `RuleReturn` | It comes back, striking again, and gives Life back |
+  | Perpetuity | `RuleLinger` | It stays where it is or ends and strikes on in beats |
+  | Change | `RuleWiden` | It widens, and passes through what it strikes |
+  | Equilibrium | `RuleEven` | Its blow is shared evenly among all it reaches, greater in sum |
+  | Revocation | `RuleQuicken` | It is quicker, and cuts a wind-up short |
+  | Domination | `RuleWeigh` | It is larger, heavier and slower, and seeks |
+  | Divergence | `RuleMultiply` | It is three, set as its shape sets several of itself |
+  | Convergence | `RuleDraw` | It draws foes toward itself, and several of it close on one point |
+
+  The probe compiles all fifty of a shape and one Principium and refuses any that left the
+  plan as the bare shape's, casts each at a foe and counts a blow from it, and asserts the
+  table above and his example out in a yard.
+- **Shapes.** A `SpellShape` (`magic/spell_shape.gd`; a file a shape in `magic/shapes/`, its
+  script in `world/magic/shapes/`) says three things, each a hook its script overrides.
+  **How several of it stand** (`arrange()`): bolts and beams fan from the hand, circles stand
+  round the caster, glyphs lie in a row across the aim, bursts stand round the point; this is
+  all Divergence is to each. **What one of it does** (`begin()`, `advance()`, `on_hit()`,
+  `end()`). **How it comes back** when a step has it do so (`turn_back()`, `come_back()`); a
+  shape with no way of its own strikes once more where it is. Five a mage may choose
+  (`SpellShape.ORDER`) and one a spell ends in:
+
+  | Shape | Script | By itself |
+  | --- | --- | --- |
+  | Bolt | `ShapeBolt` | Flies from the hand and stops at the first foe it strikes |
+  | Beam | `ShapeBeam` | Held from the hand for its time, striking on along its length, as far as the first wall |
+  | Wave | `ShapeWave` | A wide crescent that sweeps ahead through everything |
+  | Circle | `ShapeCircle` | Strikes all round the caster at once, and stands a moment |
+  | Glyph | `ShapeGlyph` | Set on the ground at the aim, strikes a moment later |
+  | Burst | `ShapeBurst` | A blow all round where the spell is; what Calamity ends a spell in |
+
+  **A new shape is a file, its script and a line of `ORDER`; nothing in the body, the
+  compiler or a rule is edited for it.** Every shape and number is a placeholder of mine.
 - **Steps are opened, a journey at a time.** `SaveData.steps_open` is how many steps a spell of
   this journey may have, and `SaveData.open_step(grant)` opens one more (Roberto, November 2026:
   two at first, the rest unlocked by exploring, quests and bosses). A grant is a name, given
@@ -1071,42 +1132,38 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   A quest's stage has the same call to make once a quest exists: none does yet, so none is
   wired. A journey saved before steps were opened has as many open as its longest written
   spell, and keeps every spell (§14, the save file).
-- **Phases.** What a spell does is a list of `SpellPhase`s run one after another on its body,
-  each beginning where the last left it. A kind of phase is a script of its own under
-  `world/magic/phases/` with its numbers as exports set on the rule that names it; a new kind is
-  a new file and nothing is edited for it. Seven today: `PhaseForm` (a bolt made at the hand:
-  its speed, size and width, whether it cuts wind-ups short or passes through, alone or as a
-  fan), `PhaseFlight` (straight, aimed at the foe cast at, at the nearest foe not yet struck,
-  homing, or back to the caster; it can turn the spell into a wave), `PhaseBurst` (a blow round
-  the spell, each struck in full or one blow shared evenly, in front of the caster, draining),
-  `PhaseField` (stays and strikes on every beat), `PhaseSpawn` (another bolt made where the spell
-  is), `PhaseSplit` (the spell in three, each going on), `PhaseDraw` (foes pulled toward it,
-  `Foe.draw_toward()`).
-- **The body.** `SpellBody` (`world/magic/spell_body.tscn`) is the spell out in the world: it
-  runs its phases, and **strikes through the game's own `HitBox`** on the layer the foes are
-  hurt on, so a spell's blow is taken like any other (`Foe.take_hit()`). Two things were added
-  to the hit box for it: a blow that `breaks` cuts a wind-up short whatever its weight, and
-  `pass_over()` has an opening skip a hurt box (a spell going for a fresh foe passes those it
-  struck). A body can make another like itself (`twin()`: a fan, a split, a spawned bolt),
-  carrying the phases still to run. The body knows nothing of Principia, and nothing of what
-  it looks like (next).
-- **Looks.** A body says what happens to it and draws nothing. A phase names what the spell
-  looks like by key, through two calls of the body's: `take_form()` for what the spell is from
-  then on (`bolt`, `wave`, `field`, `vortex`; no key for none, as a burst spends the bolt it
-  was), and `display()` for what happens once where it is (`burst`, `beat`, `split`, `cast`).
-  The body emits these (`formed`, `displayed`) and two of its own: `landed`, wherever a blow
-  of its lands, and `arced`, from a foe struck to each the strike arcs on to. `SpellLook`
-  (`world/magic/spell_look.gd`, a node of the body's scene, wired there by its signals) is the
-  one reader: it finds each key's scene in the set (`SpellLookSet`,
-  `world/magic/looks/set.tres`) and draws it as an `Effect` (§18) in the colours of the plan's
-  aspect. A form is carried with the body, as large as its `girth` (which the phases that
-  scaled the placeholder ball now scale), and **is left in the world to die away when the body
-  takes another form or ends, never cut off with it**; what is displayed is the world's from
-  the start. An effect that is `grounded` (a burst, a field) is laid on the ground under the
-  body. **A new look is a scene and a line of the set; a new kind of phase names its keys;
-  nothing in the body or the compiler branches on either.** A key with no scene shows
-  nothing, so a look can be missing without anything breaking. Every look is a placeholder
-  of mine for Roberto to restyle, scene by scene.
+- **The body.** `SpellBody` (`world/magic/spell_body.tscn`) is one of the things a part makes,
+  out in the world. `SpellBody.cast()` makes them: as many bodies as the part has of itself,
+  each stood where its shape stands the nth of several, then the bodies of its echoes, which
+  wait their moment. A body lives through what its part says: it **acts** (its shape moves
+  it, opens its hit box and says when it is done), **returns** if its part comes back,
+  **lingers** if its part stays, striking on in beats, and is over, when what its part ends
+  in is cast where it ended; all the while it draws foes in, if its part does
+  (`Foe.draw_toward()`). The steps of a spell are therefore what one body does, never things
+  set off one after another. What leaves the caster is stood anew by where they are when its
+  moment comes (`reseat()`), so an echo leaves the hand where the hand then is and a beam
+  stays with it. It **strikes through the game's own `HitBox`** on the layer the foes are
+  hurt on, so a spell's blow is taken like any other (`Foe.take_hit()`); a blow that `breaks`
+  cuts a wind-up short whatever its weight. Every body of one cast shares one tally of the
+  foes struck. The body knows nothing of Principia, and nothing of what it looks like (next).
+- **Looks.** A body says what happens to it and draws nothing. A shape names what the spell
+  looks like by key (its `look`), through two calls of the body's: `take_form()` for what the
+  spell is from then on (`bolt`, `beam`, `wave`, `field`, `glyph`; no key for none, as a
+  burst spends what burst), and `display()` for what happens once where it is (`burst`,
+  `beat`). The body emits these (`formed`, `displayed`) and four of its own: `drew`, when it
+  draws foes in (a `vortex` is carried under it), `landed`, wherever a blow of its lands,
+  `arced`, from a foe struck to each the strike arcs on to, and a `split` shown where a part
+  of several comes from. `SpellLook` (`world/magic/spell_look.gd`, a node of the body's
+  scene, wired there by its signals) is the one reader: it finds each key's scene in the set
+  (`SpellLookSet`, `world/magic/looks/set.tres`) and draws it as an `Effect` (§18) in the
+  colours of the plan's aspect. A form is carried with the body, as large as its `girth`
+  (which a shape sets: a beam's is as long as the beam), and **is left in the world to die
+  away when the body takes another form or ends, never cut off with it**; what is displayed
+  is the world's from the start. An effect that is `grounded` (a burst, a field, a glyph) is
+  laid on the ground under the body. **A new look is a scene and a line of the set; a shape
+  names its key; nothing in the body or the compiler branches on either.** A key with no
+  scene shows nothing, so a look can be missing without anything breaking. Every look is a
+  placeholder of mine for Roberto to restyle, scene by scene.
 - **Aspects: magic is gold.** What a spell looks like is a `SpellAspect`
   (`magic/spell_aspect.gd`, files in `magic/aspects/`): three tones (a core that goes past
   white, a body, and a contrast tone darker than the ground), the light it throws, and an
@@ -1145,8 +1202,10 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   twenty-first (`arcing.tres`). The plain kind is numbers set on the resource, each off unless
   set, with `only_first` to keep it to spells begun with one Principium; one with a rule of its
   own overrides `shape()`. **A modifier never branches the compiler or the body**: `shape()`
-  writes a field of the same name on the `SpellPlan`, and one reader out in the world asks the
-  plan for it.
+  writes a field of the same name on the `SpellPlan`, and one reader asks the plan for it.
+  They are written **before the steps are read**, so a step's rule may read them (one part
+  more to a split), and the compiler lays on the parts what is every part's and on the last
+  part what is the spell's end's (`SpellCompiler._lay_on()`).
 
   | Field | What it does | How several merge | Read by |
   | --- | --- | --- | --- |
@@ -1156,22 +1215,21 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   | `siphon` | a share of what a blow takes comes back as Life | added | `SpellBody` |
   | `per_foe` | every foe newly struck raises what lands after | added | `SpellBody` |
   | `silence` | seconds the struck foe makes no blow | added | `SpellBody` |
-  | `homing` | every flight turns toward its foe, radians a second | the largest | `PhaseFlight` |
-  | `splits` | one part more to every split | added | `PhaseSplit` |
-  | `draw_scale` | draws reach further | multiplied | `PhaseDraw` |
-  | `field_scale` | fields last longer | multiplied | `PhaseField` |
-  | `burst_repeats`, `burst_repeat_share` | bursts break out again | the most | `PhaseBurst` |
-  | `pierces` | the spell passes through what it strikes | any | `SpellBody`, `PhaseFlight` |
-  | `ending` | a phase more, after the spell's own | each appended | run as any phase is |
+  | `homing` | every part that moves turns toward its foe, radians a second | the largest | the compiler, onto every part's `seeks` |
+  | `splits` | one part more to every split | added | `RuleMultiply` |
+  | `draw_scale` | draws reach further | multiplied | `RuleDraw` |
+  | `field_scale` | what stays, stays longer | multiplied | `RuleLinger`, the compiler |
+  | `burst_repeats`, `burst_repeat_share` | bursts break out again | the most | `ShapeBurst` |
+  | `pierces` | the spell passes through what it strikes | any | the compiler, onto every part |
+  | `linger`, `linger_share` | the spell stays a while where it ends, striking on | the longest | the compiler, onto the last part |
   | `refund` | a share of the cooldown left comes back if it struck | added | `SpellBook` |
   | `aspect` | what the spell looks like | the last to name one | `SpellLook` |
 
-  What the body does for a modifier it does for every phase alike, as each blow lands (the
+  What the body does for a modifier it does for every shape alike, as each blow lands (the
   Life back through `Walker.mend()`, the blows held back through `Foe.tire()`), which is why an
-  arc, a siphon or a silence follows a burst as it follows a bolt; the copies are made by the
-  book as it launches, and a body is told it passes through as it is launched. A flight turns
-  as hard as the harder of its own number and the plan's, so one that homes of itself still
-  does. `refund` never passes `SpellPlan.REFUND_MOST` (half). The skills, their names, their
+  arc, a siphon or a silence follows a burst as it follows a bolt; the copies are cast by the
+  book beside the spell. A part seeks as hard as the harder of its own number and the plan's,
+  so one a step has seek still does. `refund` never passes `SpellPlan.REFUND_MOST` (half). The skills, their names, their
   lines and every number on them are **placeholders, Roberto's to rewrite**; the first two
   were written after his own examples (a ring that has a spell arc, a passive that has created
   magic followed by copies: `arcing.tres`, `echoes.tres`).
@@ -1325,7 +1383,7 @@ tower, resting and a defeat clear `in_world`, which brings the party back at the
 
 ### The save file
 
-`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 15` (10 to 11 names resources by their
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 16` (10 to 11 names resources by their
 keys rather than their paths, and adds the story's flags and quests; 11 to 12 carried a Character
 from a class and archetypes to the web of that time; 12 to 13 adds a Character's `weapon`,
 which a save of 12 simply lacks; 13 to 14 adds the Grimoire's `spells`, each its nature and its
@@ -1380,7 +1438,7 @@ file renames its key; an item says how it is kept
 tree's nodes by their keys (§13).
 
 **A save of another version is refused, never half-read.** `readable()` takes a version from
-`OLDEST` (10) to `VERSION` (15): the steps that once carried saves up from version 2 (the renames,
+`OLDEST` (10) to `VERSION` (16): the steps that once carried saves up from version 2 (the renames,
 the regroup's moved paths, the gear the rework dropped, the three slots of before the journeys)
 were taken out in October 2026, when no save older than 10 was left to carry. `_migrate()` raises
 a copy a version at a time: 10 to 11 turns every path into its key
@@ -1388,8 +1446,14 @@ a copy a version at a time: 10 to 11 turns every path into its key
 what that web replaced (`carried_to_identities()`: the class, the archetypes and their points
 gone, the level one lower since levels begin at 0, nothing taken on the tree, the Life still
 down kept as Life lost), 12 to 13 only raises the number (nobody held a weapon), 13 to 14
-starts the Grimoire empty and 14 to 15 only raises the number again; the sheet probe loads a
-version-10 save through them all and a version-13 one with no spell.
+starts the Grimoire empty, and 14 to 15 and 15 to 16 only raise the number again; the sheet
+probe loads a version-10 save through them all and a version-13 one with no spell.
+
+**Version 16 gives a spell its base** (November 2026): its `title`, its `shape` and its
+`element` beside its nature and steps (`Spell.packed()`). A spell of 15 has none of them and
+is read as the shape its first Principium made then (`Spell.SHAPES_BEFORE`: a bolt for
+Creation, a circle for Calamity, and so on), its steps kept, so a save of 15 too is carried
+by its number alone; the magic probe reads one.
 
 **Version 15 is carried by its number alone, because what it adds has a default and what it
 dropped is not read.**
@@ -3948,7 +4012,7 @@ Roberto to rewrite.
 | Movement skills | Flight after jump is held 0.5 s in the air, lifting at 3 m/s and carried at 1.25 times the pace, for 0.75 of a charge a second (a quarter of one to begin); Glide after 0.25 s held, falling no faster than 2 m/s, free; Slam a dive at 32 m/s for a charge, bursting for 16 in a box 8 m wide and deep, standing 0.25 s; Wall Run from 8 m/s within 0.75 m of a wall, at 9 m/s for 1 s sinking 1 m/s, once the leap rises under 3 m/s; Water Stride at a run of 4 m/s or more over water deeper than 0.5 m, for half a charge a second; Overbear a dash that shoves for 4; Blink a dash in the air at 24 m/s that no blow reaches; Momentum a slide that runs on for half a charge a second |
 | Sword skills | Fourth Swing a fourth of 12; Charged Swing 16 in 1 s, heavy; Twin Cut a second strike at 0.4; Riposte a swing out of a dash at 1.5 times; Poise a swing no blow under 6 stops; Unbroken the combo's count kept through a dash; Sunder the last swing breaking a wind-up; Ruin a Calamity burst loosed by the last swing at half; Shifting Edge a Change spell loosed by every swing at a quarter; Spellblade the first slot's spell loosed by the last swing at half; the bridges Dominion (poise 4 and the count kept) and Reckoning (a second strike at 0.25 and the last swing breaking); a second strike 0.125 s after the first |
 | Spell skills | Each 0.5 s on the cooldown but Echoes (1 s) and Rewind (none): Siphon a fifth of what a blow takes back as Life; Balance 0.15 more for every foe struck; Silence a struck foe's blows held back 2 s; Homing flights that seek (6); Fork one more part to every split; Gather draws reaching 1.5 times as far; Linger fields lasting 1.5 times as long; Aftershock a burst breaking out again at half; Transmute passing through what it strikes; Seed a field left at the spell's end (2.5 m round for 2 s, a quarter every 0.5 s); Rewind a quarter of the cooldown back when the spell struck; Echoes 2 copies at 0.35 after Creation; the bridges Embers, Hunt, Mutation, Prism, Renewal, Reversal, Tide and Undertow blending their neighbours' at lower numbers |
-| Spells | Up to 10 steps, 2 open at first and one more a grant; a blow of 12 at a whole share, times 1 + 0.08 a point of Psyche; a cooldown of 2 s and what the steps weigh (1 to 2.5 s each) and each modifier (up to 1 s), less 4% a point of Intellect (60% at most, never under 0.5 s); bolts at 20 m/s over 28 m in a box 0.8 m a side; a burst 4 m round at 0.8; a field 3 to 3.5 m round for 4 s, 0.4 every 0.8 s; an even blow of 2.0 within 5 m; a draining blow of 1.2 giving half back; a draw of 6 to 7 m at 7 m/s for 1.2 to 1.5 s; an arc to 2 foes within 6 m for half; 2 copies at 0.35; a cast of 0.45 s, loosed at 0.15 s, the legs at 0.8 of their pace; 24 pages, 4 slots |
+| Spells | Up to 10 steps, 2 open at first and one more a grant; a blow of 12 at a whole share, times 1 + 0.08 a point of Psyche; a cooldown of 2 s and what the steps weigh (1 to 2.5 s each) and each modifier (up to 1 s), less 4% a point of Intellect (60% at most, never under 0.5 s); a bolt at 20 m/s over 28 m in a box 0.8 m a side; a beam 14 m long for 1.2 s, 0.25 every 0.2 s; a wave 4 m wide at 14 m/s over 12 m, 0.8; a circle 4 m round at 0.8, standing 0.6 s; a glyph 2.5 m round set up to 8 m off, 1.2 after 0.6 s; a burst 4 m round at 0.8; Creation again after 0.4 s at 0.7; Regression half back as Life; Perpetuity 4 s, 0.4 every 0.8 s; Change 1.6 times as large at 0.8; Equilibrium an even blow of twice; Revocation 1.6 times as quick at 0.8; Domination 1.8 at 0.7 the speed and 1.3 the size; Divergence three at half each; Convergence a draw of 6 m at 7 m/s; an arc to 2 foes within 6 m for half; 2 copies at 0.35; a cast of 0.45 s, loosed at 0.15 s, the legs at 0.8 of their pace; 24 pages, 4 slots |
 | The sword's swings | The combo 4, 4 and 8 in 0.5, 0.5 and 0.75 s, the legs at a quarter of their pace; a lunge out of a dash 8; a running and a sliding attack 4; a jump attack 8, open until it lands; the count kept 1 s; bare hands half the damage and three quarters of the reach; the Iron Sword 32 Sora |
 | Energy | 3 charges, one back every 4.5 s; a dash, a jump in the air, a dash in the air and a jump out of a dash a charge each |
 | Nightmares | Wisp 32 Life, Wraith 48, Husk 64, Golem 96, Behemoth 200, the Great Golem and the Leviathan 480; poise 1, 3, 3, 4, 6, 8, 8; leaving 2, 4, 4, 10, 8, 48 and 32 Sora as they fall; the Wisp 0.8 of a body's size, the Golem 1.4, the Behemoth 2, the Great Golem 2.4, the Leviathan 3 |
@@ -4109,12 +4173,14 @@ probe.
 on a `Face`. A look that changes says so (`Character.look_changed`) and the studio draws the
 face again into the picture already given out.
 
-**A spell rule, a nature, a kind of phase, a modifier.** A rule is rewritten in its file
-(`magic/library/<nature>/<principium>.tres`: the phases for coming first and later, their
-numbers, their lines, its weight). A nature is written by adding its folder with the ten rules;
-the Grimoire then lets it be chosen. A kind of phase is a script under `world/magic/phases/`
-extending `SpellPhase`. A modifier is a `SpellModifier` `.tres` named on a `Ring` or a
-`Skill` (`spell_modifier`). Run `python3 tests/strings.py` after changing a line.
+**A spell rule, a nature, a shape, a modifier.** A rule is rewritten in its file
+(`magic/library/<nature>/<principium>.tres`: its numbers, its line, its weight; what it does
+is its script in `magic/rules/`, which changes the part it is handed and hands on the part
+the next step changes). A nature is written by adding its folder with the ten rules; the
+Grimoire then lets it be chosen. A shape is a file in `magic/shapes/`, its script under
+`world/magic/shapes/` extending `SpellShape`, a look in the set under its key, and a line of
+`SpellShape.ORDER`. A modifier is a `SpellModifier` `.tres` named on a `Ring` or a `Skill`
+(`spell_modifier`). Run `python3 tests/strings.py` after changing a line.
 
 **A relic.** An article `.tres` in `items/library/`, then a `Pickup` node in `overworld.tscn` with a
 unique `key` pointing at it.
@@ -4261,7 +4327,7 @@ became skills and the kits probe roster.
   back after; a foe locked on left alone while level and tilted after when high overhead.
 - **effects** — a plan's aspect: Rún's gold by default, lightning under the arcing ring's
   modifier, the same every time it is compiled, and untouched by a modifier that names none;
-  a look in the set for every key a phase, the book or the body names; every effect taking
+  a look in the set for every key a shape, the book or the body names; every effect taking
   the colours given on every part and ending (at its time, or only once stopped); the
   warm-up keeping one hidden, still copy of each; a cast bolt carried by its body in the
   plan's colours, left in the world to die away when the body ends, with the crackle over it
@@ -4300,13 +4366,19 @@ became skills and the kits probe roster.
   who does: the ways of moving in a yard built for them, the sword's on the Base Attack, the
   spells' on the plans compiled and on spells cast at a band; and the hit box closed only by
   whoever opened it.
-- **magic** — the ten Principia listed in the order given; a spell of them in the order
-  written, none twice, kept by a save as its nature and its steps; compiling pure and priced by
-  the steps; a ring's and a skill's modifiers shaping the plan, each where it applies; his
-  example cast in a yard, made, sent at the foe and back, striking going and coming; every
-  Principium, first and after Creation, landing on a foe and gone again; what each kind of
-  phase does, measured on the foes it meets; and the four slots: a press casting on the move, a
-  slot on cooldown refusing, an empty one too.
+- **magic** — the ten Principia listed in the order given; a spell as a name, a shape and
+  steps in the order written, none twice, a step moved earlier or later, kept by a save with
+  all of it, and one saved before shapes read as the shape its first step made; compiling
+  pure and priced by the shape and the steps; **a step changing the spell as it stands**: his
+  example (a circle with Divergence is three circles and nothing beside them), two orders of
+  the same steps giving different plans, Creation making again what the spell is so far, and
+  all fifty of a shape and one Principium differing from the bare shape; a ring's and a
+  skill's modifiers shaping the plan, a rule reading what they give; his example cast in a
+  yard, three circles round the caster and nothing shot; every Principium on every shape
+  landing on a foe and gone again; what each shape and each step does, measured on the foes it
+  meets (a beam stopping at a wall, a glyph set on the foe aimed at, a bolt come back, a burst
+  that is three); and the four slots: a press casting on the move, a slot on cooldown
+  refusing, an empty one too.
 - **roster** — the roster and the Nightmares as authored: the twenty and the Dreamer, two of
   each race, each race starting on its Olrún's principium, starting attributes of eight points
   over a base of 1, every Nightmare with Life and a temper to fight by; one picture of a face a
@@ -4439,8 +4511,10 @@ items/       article.gd  consumable.gd  general.gd  mystic.gd  key_item.gd  ring
              library/     life_potion, rebirth_tonic, moon_shard, sealed_letter, ring_of_might,
                           ring_of_vigor, hourglass_ring, lightning_ring, eagle_talisman,
                           beloved_nightsbane, elk_signet, iron_sword (.tres)
-magic/       spell.gd  step_rule.gd  spell_phase.gd  spell_modifier.gd  spell_plan.gd
-             spell_compiler.gd  spell_aspect.gd
+magic/       spell.gd  spell_shape.gd  spell_part.gd  step_rule.gd  spell_modifier.gd
+             spell_plan.gd  spell_compiler.gd  spell_aspect.gd
+             shapes/      bolt  beam  wave  circle  glyph  burst (.tres)
+             rules/       rule_<what it does>.gd, one a kind of rule
              aspects/     rune (Rún's gold, every plan's)  lightning (.tres)
              library/     offensive/  <principium>.tres (the ten rules of a nature)
              modifiers/   arcing (a ring's) and the spell skills' (.tres)
@@ -4455,7 +4529,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
                           actions/  ready  attack  cast  stagger (.gd)
              damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
                           library/  <the swings and the foes' blows>.tres
-             magic/       spell_book.gd  spell_body.gd/.tscn  phases/  phase_<kind>.gd
+             magic/       spell_book.gd  spell_body.gd/.tscn  shapes/  shape_<key>.gd
                           spell_look.gd  spell_look_set.gd
                           looks/    set.tres (a key ▶ a scene)  bolt  wave  field  beat  vortex
                                     burst  split  cast  impact  arc  crackle (.tscn)

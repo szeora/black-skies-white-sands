@@ -137,20 +137,16 @@ msgstr ""
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
-#: magic/library/offensive/regression.tres:25
-msgid "A blow in front of the caster gives back Life for what it takes."
+#: magic/shapes/beam.tres:9
+msgid "A beam is held from the hand, striking on along its length."
 msgstr ""
 
-#: magic/library/offensive/equilibrium.tres:23
-msgid "A blow round the caster is shared evenly among all it reaches."
+#: magic/shapes/bolt.tres:9
+msgid "A bolt flies from the hand."
 msgstr ""
 
-#: magic/library/offensive/creation.tres:28
-msgid "A bolt is made at the hand."
-msgstr ""
-
-#: magic/library/offensive/calamity.tres:21
-msgid "A burst breaks out round the caster."
+#: magic/shapes/burst.tres:9
+msgid "A burst breaks out where it is."
 msgstr ""
 
 #: characters/roster/astraros.tres:19
@@ -159,6 +155,10 @@ msgstr ""
 
 #: characters/roster/qinoa.tres:18
 msgid "A celestial weaver of mirages, who lets enemies strike at what they think they see."
+msgstr ""
+
+#: magic/shapes/circle.tres:9
+msgid "A circle strikes round the caster."
 msgstr ""
 
 #: characters/roster/ur.tres:18
@@ -197,10 +197,6 @@ msgstr ""
 msgid "A faerie healer who walks the battlefields mending what the night breaks."
 msgstr ""
 
-#: magic/library/offensive/perpetuity.tres:21
-msgid "A field stands round the caster and strikes on for a while."
-msgstr ""
-
 #: characters/skills/library/regression/siphon.tres:10
 msgid "A fifth of what a spell's blows take comes back to you as Life."
 msgstr ""
@@ -221,8 +217,8 @@ msgstr ""
 msgid "A foe it strikes can make no blow for 2 seconds."
 msgstr ""
 
-#: magic/library/offensive/domination.tres:27
-msgid "A heavy bolt is made that strikes hard."
+#: magic/shapes/glyph.tres:9
+msgid "A glyph is set on the ground at the aim, and strikes a moment later."
 msgstr ""
 
 #: characters/skills/library/equilibrium/poise.tres:14
@@ -255,10 +251,6 @@ msgstr ""
 
 #: interface/settings/looks.tscn:71
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
-msgstr ""
-
-#: magic/library/offensive/revocation.tres:27
-msgid "A quick bolt is made that cuts a wind-up short."
 msgstr ""
 
 #: characters/roster/amphelise.tres:18
@@ -333,8 +325,8 @@ msgstr ""
 msgid "A triton tide-singer whose song moves the party as one current."
 msgstr ""
 
-#: magic/library/offensive/change.tres:29
-msgid "A wave is made that sweeps through everything in its way."
+#: magic/shapes/wave.tres:9
+msgid "A wave sweeps ahead through everything in its way."
 msgstr ""
 
 #: characters/roster/neserettia.tres:18
@@ -441,10 +433,6 @@ msgstr ""
 msgid "Anisotropic 8x"
 msgstr ""
 
-#: magic/library/offensive/creation.tres:30
-msgid "Another bolt is made where the spell is and flies at the nearest foe."
-msgstr ""
-
 #: interface/pause/tabs/skills.gd:220
 msgid "Another form of it is held: %s."
 msgstr ""
@@ -521,6 +509,10 @@ msgstr ""
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
+#: magic/shapes/beam.tres:8
+msgid "Beam"
+msgstr ""
+
 #: characters/skills/library/domination/beast.tres:15 characters/skills/library/domination/beast.tres:9
 msgid "Beast"
 msgstr ""
@@ -553,12 +545,16 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:230
+#: interface/pause/tabs/grimoire.gd:231
 msgid "Blow"
 msgstr ""
 
 #: interface/panels/new_game.tscn:79
 msgid "Body"
+msgstr ""
+
+#: magic/shapes/bolt.tres:8
+msgid "Bolt"
 msgstr ""
 
 #: world/terrain/scatter/boulders.tres:9
@@ -571,6 +567,10 @@ msgstr ""
 
 #: core/graphics.gd:29
 msgid "Brushwork"
+msgstr ""
+
+#: magic/shapes/burst.tres:8
+msgid "Burst"
 msgstr ""
 
 #: interface/panels/service.gd:107
@@ -653,7 +653,7 @@ msgstr ""
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:49
+#: core/settings.gd:49 magic/shapes/circle.tres:8
 msgid "Circle"
 msgstr ""
 
@@ -681,7 +681,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: magic/spell.gd:21
+#: magic/spell.gd:25
 msgid "Control"
 msgstr ""
 
@@ -697,7 +697,7 @@ msgstr ""
 msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:227 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:228 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -765,7 +765,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: magic/spell.gd:21
+#: magic/spell.gd:25
 msgid "Defensive"
 msgstr ""
 
@@ -997,6 +997,10 @@ msgstr ""
 msgid "Global Illumination"
 msgstr ""
 
+#: magic/shapes/glyph.tres:8
+msgid "Glyph"
+msgstr ""
+
 #: interface/pause/tabs/system.gd:131
 msgid "Go up to the tabs to turn them"
 msgstr ""
@@ -1205,16 +1209,16 @@ msgstr ""
 msgid "It arcs to a foe near the one it strikes, and splits into one part more."
 msgstr ""
 
-#: magic/library/offensive/calamity.tres:23
-msgid "It bursts where it is."
+#: magic/library/offensive/divergence.tres:9
+msgid "It becomes three lesser ones, set as its shape sets them."
 msgstr ""
 
 #: interface/saves/save_browser.gd:394
 msgid "It cannot be brought back."
 msgstr ""
 
-#: magic/library/offensive/regression.tres:27
-msgid "It comes back to the caster, striking again on its way."
+#: magic/library/offensive/regression.tres:9
+msgid "It comes back the way it went, striking again, and gives back Life for what it takes."
 msgstr ""
 
 #: magic/modifiers/undertow.tres:8
@@ -1225,12 +1229,24 @@ msgstr ""
 msgid "It draws foes in from half again as far."
 msgstr ""
 
-#: magic/library/offensive/convergence.tres:25
-msgid "It draws the foes near it toward itself."
+#: magic/library/offensive/convergence.tres:9
+msgid "It draws foes toward itself, and several of it close on one point."
 msgstr ""
 
-#: magic/library/offensive/revocation.tres:29
-msgid "It is sent at the foe, and cuts a wind-up short."
+#: magic/library/offensive/calamity.tres:9
+msgid "It ends in a burst."
+msgstr ""
+
+#: magic/library/offensive/domination.tres:9
+msgid "It is larger, heavier and slower, and seeks its foe."
+msgstr ""
+
+#: magic/library/offensive/creation.tres:9
+msgid "It is made again a moment later, as it is so far, lesser."
+msgstr ""
+
+#: magic/library/offensive/revocation.tres:9
+msgid "It is quicker, and cuts a wind-up short."
 msgstr ""
 
 #: magic/modifiers/tide.tres:8
@@ -1249,28 +1265,16 @@ msgstr ""
 msgid "It passes through what it strikes and goes on."
 msgstr ""
 
-#: magic/library/offensive/domination.tres:29
-msgid "It seeks the nearest foe it has not struck."
-msgstr ""
-
-#: magic/library/offensive/divergence.tres:32
-msgid "It splits in three."
-msgstr ""
-
 #: magic/modifiers/fork.tres:8
 msgid "It splits into one part more."
 msgstr ""
 
-#: magic/library/offensive/perpetuity.tres:23
+#: magic/library/offensive/perpetuity.tres:9
 msgid "It stays where it is and strikes on for a while."
 msgstr ""
 
 #: magic/modifiers/mutation.tres:8
 msgid "It travels with a lesser copy of itself, and passes through what it strikes."
-msgstr ""
-
-#: magic/library/offensive/change.tres:31
-msgid "It turns into a wave that sweeps through everything in its way."
 msgstr ""
 
 #: interface/pause/pause.gd:530
@@ -1285,8 +1289,16 @@ msgstr ""
 msgid "It was saved moments ago."
 msgstr ""
 
+#: magic/library/offensive/change.tres:9
+msgid "It widens, and passes through what it strikes."
+msgstr ""
+
 #: interface/panels/tower.tscn:20
 msgid "Its Floors"
+msgstr ""
+
+#: magic/library/offensive/equilibrium.tres:9
+msgid "Its blow is shared evenly among all it reaches, and is greater in sum."
 msgstr ""
 
 #: magic/modifiers/aftershock.tres:8
@@ -1645,7 +1657,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: magic/spell.gd:21
+#: magic/spell.gd:25
 msgid "Offensive"
 msgstr ""
 
@@ -2125,7 +2137,7 @@ msgstr ""
 msgid "Riposte"
 msgstr ""
 
-#: characters/skills/library/calamity/ruin.tres:19
+#: characters/skills/library/calamity/ruin.tres:20
 msgid "Ruin"
 msgstr ""
 
@@ -2185,7 +2197,7 @@ msgstr ""
 msgid "Second Floor"
 msgstr ""
 
-#: characters/skills/library/creation/seed.tres:9 magic/modifiers/seed.tres:15
+#: characters/skills/library/creation/seed.tres:9 magic/modifiers/seed.tres:7
 msgid "Seed"
 msgstr ""
 
@@ -2353,7 +2365,7 @@ msgstr ""
 msgid "Strength"
 msgstr ""
 
-#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:21
+#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:25
 msgid "Summon"
 msgstr ""
 
@@ -2377,7 +2389,7 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:202
+#: interface/pause/tabs/grimoire.gd:203
 msgid "Take Back"
 msgstr ""
 
@@ -2405,7 +2417,7 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:240
+#: interface/pause/tabs/grimoire.gd:241
 msgid "Tear Out"
 msgstr ""
 
@@ -2473,10 +2485,6 @@ msgstr ""
 msgid "The fields a spell leaves last half again as long."
 msgstr ""
 
-#: magic/library/offensive/convergence.tres:23
-msgid "The foes ahead are drawn to one point."
-msgstr ""
-
 #: core/graphics.gd:69
 msgid "The glow around what is bright."
 msgstr ""
@@ -2501,7 +2509,7 @@ msgstr ""
 msgid "The last swing of the combo cuts a foe's wind-up short."
 msgstr ""
 
-#: characters/skills/library/calamity/ruin.tres:20
+#: characters/skills/library/calamity/ruin.tres:21
 msgid "The last swing of the combo looses a burst of Calamity round you, at half what the spell does."
 msgstr ""
 
@@ -2571,10 +2579,6 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:258
 msgid "This save could not be read"
-msgstr ""
-
-#: magic/library/offensive/divergence.tres:30
-msgid "Three lesser bolts are made, spread apart."
 msgstr ""
 
 #: characters/skills/library/bridges/tide.tres:9 magic/modifiers/tide.tres:7
@@ -2653,10 +2657,6 @@ msgstr ""
 msgid "Unlimited"
 msgstr ""
 
-#: magic/library/offensive/change.tres:33 magic/library/offensive/creation.tres:32 magic/library/offensive/divergence.tres:34 magic/library/offensive/domination.tres:31 magic/library/offensive/revocation.tres:31
-msgid "Unsent, it flies straight ahead."
-msgstr ""
-
 #: interface/pause/tabs/grimoire.gd:19
 msgid "Up"
 msgstr ""
@@ -2725,6 +2725,10 @@ msgstr ""
 msgid "Water Stride"
 msgstr ""
 
+#: magic/shapes/wave.tres:8
+msgid "Wave"
+msgstr ""
+
 #: dialogue/library/lift_small_talk.tres:15
 msgid "We are in a lift, {name}."
 msgstr ""
@@ -2757,12 +2761,8 @@ msgstr ""
 msgid "Where %s starts."
 msgstr ""
 
-#: magic/modifiers/seed.tres:16
-msgid "Where it ends it leaves a small field, striking on for a moment."
-msgstr ""
-
-#: magic/library/offensive/equilibrium.tres:25
-msgid "Where it is, a blow is shared evenly among all it reaches."
+#: magic/modifiers/seed.tres:8
+msgid "Where it ends it stays a moment, striking on."
 msgstr ""
 
 #: world/terrain/scatter/boulders_pale.tres:9

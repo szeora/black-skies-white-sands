@@ -72,6 +72,18 @@ is a placeholder of mine for him to restyle.
   the Mac was made of as well (§7a, "The frame under the Elden Ring camera"); it has not been
   measured there.
 
+- **Gold that is gold, at the heart of every spell** (architecture §13a, §18): Roberto judged
+  the first gold too orange and drawn as fire. Rún is now yellow gold drawn as particles of
+  light (shells with a rim, clean rings and rays, glints, motes that twinkle), and every look
+  has a heart that stays gold under any aspect (`Effect.heart()`).
+- **Spells that compose** (architecture §13a): a spell is a base the player sets (a name, a
+  Shape, an element) and Principia that each change the spell as it stands, in place of each
+  Principium appending a phase of its own. A circle with Divergence is three circles round
+  the caster, his example. Five shapes after his prototype's forms (bolt, beam, wave, circle,
+  glyph), ten rules written against any shape, the phases deleted, saves at version 16.
+  **Every shape, rule and number is a placeholder of mine**; the element is kept by a spell
+  and does nothing yet, and the Grimoire still shows a spell as text (both are next).
+
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
 past 120, low latency, a surface shader with stand-in brushed maps); sound events, reverb and

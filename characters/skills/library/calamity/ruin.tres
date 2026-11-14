@@ -6,6 +6,7 @@
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("e3")
+shape = &"circle"
 steps = Array[StringName]([&"calamity"])
 
 [sub_resource type="Resource" id="s1"]

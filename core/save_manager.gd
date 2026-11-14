@@ -14,7 +14,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 15
+const VERSION: int = 16
 const OLDEST: int = 10
 const QUICK_KEPT: int = 3
 const AUTO_KEPT: int = 3
@@ -344,7 +344,9 @@ func _pack_items(roll: Array[Item]) -> Array:
 # game's (Roberto, November 2026): the Sora a fall left behind and where, and nothing of the fight
 # of turns, the difficulty, scars, experience or a journey ended for good. What 15 adds reads as
 # its default where a save lacks it, and what it dropped is not read, so a save of 14 is carried by
-# its number alone.
+# its number alone. 16 gives a spell its base (Roberto, November 2026): a name, a Shape and
+# an element. A spell of 15 has none of them and is read as the shape its first Principium
+# made then (`Spell.unpacked()`), so a save of 15 too is carried by its number alone.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -372,6 +374,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 		carried["version"] = 14
 	if int(carried.get("version", 0)) == 14:
 		carried["version"] = 15
+	if int(carried.get("version", 0)) == 15:
+		carried["version"] = 16
 	return carried
 
 # -------------------------------------------------------------------------------------------------

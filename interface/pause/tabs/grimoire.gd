@@ -60,7 +60,8 @@ func page_of_draft() -> int:
 
 # What a spell is called: its Principia in the order applied.
 func title_of(spell: Spell) -> String:
-	var called: PackedStringArray = []
+	var cast_as: SpellShape = SpellShape.find(spell.shape)
+	var called: PackedStringArray = [tr(cast_as.display_name) if cast_as != null else ""]
 	for step: StringName in spell.steps:
 		called.append(tr(_names.get(step, String(step))))
 	return ", ".join(called)
@@ -68,13 +69,13 @@ func title_of(spell: Spell) -> String:
 # Takes a written spell in hand.
 func take_page(page: int) -> void:
 	var kept: Spell = _save_data.spells[page]
-	draft = Spell.of(kept.nature, kept.steps)
+	draft = kept.copied()
 	_show_desk()
 	pass
 
 # Begins a new spell of the nature in hand.
 func begin_new() -> void:
-	draft = Spell.of(draft.nature, [])
+	draft = Spell.of(draft.nature, [], draft.shape)
 	_show_desk()
 	pass
 
@@ -124,7 +125,7 @@ func _ready() -> void:
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
 	if draft.steps.is_empty() and not save_data.spells.is_empty():
-		draft = Spell.of(save_data.spells[0].nature, save_data.spells[0].steps)
+		draft = save_data.spells[0].copied()
 	_show_all()
 	pass
 
@@ -244,7 +245,8 @@ func _show_plan() -> void:
 func _turn_nature(nature: Spell.Nature) -> void:
 	if nature == draft.nature or not StepRule.written(nature):
 		return
-	draft = Spell.of(nature, draft.steps)
+	draft = draft.copied()
+	draft.nature = nature
 	_show_desk()
 	pass
 

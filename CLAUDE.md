@@ -135,7 +135,7 @@ fiction as display text.
   November 2026; architecture §13a and §18, the reasoning in `documents/EFFECTS.md`). A
   spell's look is its plan's `SpellAspect`: Rún's gold unless a modifier names another
   (`SpellModifier.aspect`, as `arcing.tres` names lightning). The spell's body draws nothing:
-  a phase names a look by key (`SpellBody.take_form()`, `display()`), `SpellLook` finds its
+  a shape names a look by key (`SpellBody.take_form()`, `display()`), `SpellLook` finds its
   scene in `world/magic/looks/set.tres` and draws it in the aspect's colours. **A new look is
   a scene and a line of the set, never a branch.** Every effect is an `Effect`
   (`world/effects/`) of layers drawn by the three effect shaders from the generated sheets
@@ -153,10 +153,17 @@ fiction as display text.
   surface is kept thin or it goes pale.
 - **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
   architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
-  the Grimoire's words and the cast both come from that plan. What a Principium does is its
-  rule's file (`magic/library/<nature>/<principium>.tres`, first and later), a new behaviour is
-  a new phase script (`world/magic/phases/`), a ring's or a skill's effect a `SpellModifier`:
-  never a branch in the compiler or the body. The rules, their lines and numbers are
+  the Grimoire's words and the cast both come from that plan. **A spell is a base the player
+  sets (a name, a Shape, an element) and Principia that each change the spell as it stands**
+  (the `[Effects]` branch, November 2026): the shape gives the plan its first part
+  (`SpellShape`, `SpellPart`), and each step's rule changes the part it is handed and hands
+  on the part the next step changes (`StepRule.apply()`), so a circle with Divergence is three
+  circles, never a circle and a shot, and order is meaning. **A step never adds a thing of its
+  own beside what was there.** What a Principium does is its rule's file
+  (`magic/library/<nature>/<principium>.tres`, its script in `magic/rules/`), written against
+  any shape; how a spell is cast is its shape's file and script (`magic/shapes/`,
+  `world/magic/shapes/`: how several of it stand, what one does, how it comes back); a ring's
+  or a skill's effect is a `SpellModifier`: never a branch in the compiler or the body. The rules, their lines and numbers are
   placeholders of mine for Roberto to rewrite; only Offensive is written. The ten Principia are
   listed in `Principium.order`, his order, wherever they are listed. A spell takes up to ten
   steps, as many as the journey has open (`SaveData.steps_open`, two at first; `open_step()`

@@ -244,7 +244,9 @@ func _check_versions() -> void:
 	for page: int in range(run.spells.size() if same else 0):
 		same = same and back.spells[page].same_as(run.spells[page])
 	_expect(same and back.equipped_spells()[3].steps == [&"change", &"equilibrium"]
-			and back.equipped_spells()[0].steps == [&"creation", &"revocation"]
+			and back.equipped_spells()[0].steps == [&"revocation"]
+			and back.equipped_spells()[0].shape == &"bolt"
+			and back.equipped_spells()[1].shape == &"circle"
 			and back.steps_open == run.steps_open and back.step_grants == run.step_grants
 			and back.step_grants == [&"probe/step"] and back.steps_open == 3,
 			"the Grimoire's spells and the four slots they are set in come back from a save "

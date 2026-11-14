@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="s0"]
 script = ExtResource("e3")
-steps = Array[StringName]([&"change"])
+shape = &"wave"
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("e2")

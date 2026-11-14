@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShapeCircle" format=3]
+
+[ext_resource type="Script" path="res://world/magic/shapes/shape_circle.gd" id="1_shape"]
+
+[resource]
+script = ExtResource("1_shape")
+key = &"circle"
+display_name = "Circle"
+line = "A circle strikes round the caster."
+look = &"field"
+weight = 1.5
+share = 0.8
+radius = 4.0
+reach = 0.0
+speed = 0.0
+time = 0.6
+spread = 0.0

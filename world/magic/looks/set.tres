@@ -11,16 +11,20 @@
 [ext_resource type="PackedScene" path="res://world/magic/looks/split.tscn" id="9_split"]
 [ext_resource type="PackedScene" path="res://world/magic/looks/cast.tscn" id="10_cast"]
 [ext_resource type="PackedScene" path="res://world/magic/looks/arc.tscn" id="11_arc"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/beam.tscn" id="12_beam"]
+[ext_resource type="PackedScene" path="res://world/magic/looks/glyph.tscn" id="13_glyph"]
 
 [resource]
 script = ExtResource("1_set")
 looks = Dictionary[StringName, PackedScene]({
 &"arc": ExtResource("11_arc"),
+&"beam": ExtResource("12_beam"),
 &"beat": ExtResource("7_beat"),
 &"bolt": ExtResource("2_bolt"),
 &"burst": ExtResource("3_burst"),
 &"cast": ExtResource("10_cast"),
 &"field": ExtResource("6_field"),
+&"glyph": ExtResource("13_glyph"),
 &"impact": ExtResource("4_impact"),
 &"split": ExtResource("9_split"),
 &"vortex": ExtResource("8_vortex"),

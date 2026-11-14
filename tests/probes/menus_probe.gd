@@ -457,8 +457,8 @@ func _check_grimoire(run: SaveData) -> void:
 		barred += 1 if (pip as Button).disabled else 0
 	_expect(book != null and get_tree().paused and PauseMenu.heading.text == "Grimoire"
 			and book.written.get_child_count() == before + 1 and before == 4
-			and cells == PackedStringArray(["1  Creation", "Calamity", "Regression",
-			"Perpetuity", "Change", "Equilibrium", "2  Revocation", "Domination", "Divergence",
+			and cells == PackedStringArray(["Creation", "Calamity", "Regression",
+			"Perpetuity", "Change", "Equilibrium", "1  Revocation", "Domination", "Divergence",
 			"Convergence"])
 			and book.natures.get_child_count() == 4 and barred == 3
 			and book.draft.same_as(run.spells[0])
@@ -467,9 +467,9 @@ func _check_grimoire(run: SaveData) -> void:
 			+ "the ten Principia in their order, Offensive alone to write in: %s" % cells)
 	(book.written.get_child(0) as Button).pressed.emit()
 	await _frames(1)
-	_expect(book.draft.steps.is_empty() and book.deeds.get_child_count() == 0
-			and (book.does.get_child(0) as Label).text == GrimoireTab.BLANK,
-			"New Spell clears the desk, with nothing to set until a Principium is applied")
+	_expect(book.draft.steps.is_empty() and book.deeds.get_child_count() == 4
+			and (book.does.get_child(0) as Label).text == SpellShape.find(book.draft.shape).line,
+			"New Spell clears the desk to its shape alone, which can already be set in a slot")
 	for key: String in ["Calamity", "Change", "Calamity"]:
 		(book.principia.get_node(key) as Button).pressed.emit()
 		await _frames(1)
@@ -508,8 +508,8 @@ func _check_grimoire(run: SaveData) -> void:
 			+ "spell that was there: %s" % (book.written.get_child(page + 1) as Button).text)
 	(book.steps.get_node("TakeBack") as Button).pressed.emit()
 	await _frames(1)
-	_expect(book.draft.steps == [&"calamity"] and book.page_of_draft() == 1,
-			"taking a step back leaves the spell before it in hand: page %d"
+	_expect(book.draft.steps == [&"calamity"] and book.page_of_draft() == SaveData.NO_SPELL,
+			"taking a step back leaves the spell before it in hand, written nowhere: page %d"
 			% book.page_of_draft())
 	book.take_page(page)
 	await _frames(1)

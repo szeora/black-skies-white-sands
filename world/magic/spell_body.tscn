@@ -22,6 +22,7 @@ script = ExtResource("3_look")
 
 [connection signal="formed" from="." to="Look" method="_on_formed"]
 [connection signal="displayed" from="." to="Look" method="_on_displayed"]
+[connection signal="drew" from="." to="Look" method="_on_drew"]
 [connection signal="landed" from="." to="Look" method="_on_landed"]
 [connection signal="arced" from="." to="Look" method="_on_arced"]
 [connection signal="ended" from="." to="Look" method="_on_ended"]

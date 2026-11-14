@@ -1,25 +1,9 @@
-[gd_resource type="Resource" script_class="StepRule" format=3]
+[gd_resource type="Resource" script_class="RuleEven" format=3]
 
-[ext_resource type="Script" path="res://magic/step_rule.gd" id="1"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_burst.gd" id="burst"]
-
-[sub_resource type="Resource" id="first"]
-script = ExtResource("burst")
-share = 2.0
-radius = 5.0
-even = true
-
-[sub_resource type="Resource" id="later"]
-script = ExtResource("burst")
-share = 2.0
-radius = 5.0
-even = true
+[ext_resource type="Script" path="res://magic/rules/rule_even.gd" id="1_rule"]
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("1_rule")
 principium = &"equilibrium"
 weight = 1.5
-first = SubResource("first")
-first_line = "A blow round the caster is shared evenly among all it reaches."
-later = SubResource("later")
-later_line = "Where it is, a blow is shared evenly among all it reaches."
+line = "Its blow is shared evenly among all it reaches, and is greater in sum."

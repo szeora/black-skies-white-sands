@@ -6,8 +6,13 @@ extends Node
 
 const ORDER: Array[StringName] = [&"creation", &"calamity", &"regression", &"perpetuity",
 		&"change", &"equilibrium", &"revocation", &"domination", &"divergence", &"convergence"]
+const SHAPES: Array[StringName] = [&"bolt", &"beam", &"wave", &"circle", &"glyph"]
+const LOOKS: SpellLookSet = preload("res://world/magic/looks/set.tres")
 const ARCING: SpellModifier = preload("res://magic/modifiers/arcing.tres")
 const ECHOES: SpellModifier = preload("res://magic/modifiers/echoes.tres")
+const FORK: SpellModifier = preload("res://magic/modifiers/fork.tres")
+const TRANSMUTE: SpellModifier = preload("res://magic/modifiers/transmute.tres")
+const SEED: SpellModifier = preload("res://magic/modifiers/seed.tres")
 const LIGHTNING_RING: String = "res://items/library/lightning_ring.tres"
 const PLAYER: PackedScene = preload("res://world/player_body.tscn")
 const BEAST: String = "res://characters/nightmares/husk.tres"
@@ -25,8 +30,10 @@ var _blows: Array[Array] = []
 # HOOKS
 # =================================================================================================
 
-# Checks the spells' core: what a spell is, that compiling one is pure and reads it in the
-# order written, and what modifiers and attributes do to the plan.
+# Checks the spells' core: what a spell is (a base and its steps), that compiling one is pure
+# and that every step changes the spell as it stands, so that steps blend and their order
+# matters; what modifiers and attributes do to the plan; and that what is cast is what was
+# compiled.
 func _ready() -> void:
 	await get_tree().process_frame
 	_check_recipes()
@@ -44,7 +51,8 @@ func _ready() -> void:
 	await _frames(20)
 	await _check_example()
 	await _check_every_step()
-	await _check_kinds()
+	await _check_shapes()
+	await _check_steps()
 	await _check_modified_casts()
 	await _check_casting()
 	print("MAGIC done fails=%d" % _fails)
@@ -55,8 +63,8 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# The ten Principia are listed in the order given, and a spell is up to four of them, none
-# twice, kept by a save as its nature and its steps.
+# The ten Principia are listed in the order given; a spell is a name, a shape and up to ten of
+# them, none twice, kept by a save as all of that.
 func _check_recipes() -> void:
 	var listed: Array[StringName] = []
 	for home: Principium in SkillTree.listed():
@@ -67,19 +75,26 @@ func _check_recipes() -> void:
 	_expect(listed == ORDER and ring == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
 			"the ten principia are listed Creation to Convergence in the order given, the "
 			+ "tree's ring left as it was: %s" % [listed])
-	var spell: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"creation"])
+	var spell: Spell = _spell([&"creation"])
 	var taken: Array[bool] = [spell.take(&"revocation", 2), spell.take(&"regression", 2),
 			spell.take(&"creation"), spell.take(&"regression")]
 	_expect(taken == [true, false, false, true] and spell.steps.size() == 3 and spell.sound(),
 			"a spell takes a Principium only while a step is open for it, and none twice: %s"
 			% [spell.steps])
-	var whole: Spell = Spell.of(Spell.Nature.OFFENSIVE, ORDER)
+	var moved: Spell = spell.copied()
+	var goes: Array[bool] = [moved.move_step(0, true), moved.move_step(2, true),
+			moved.move_step(0, false)]
+	_expect(goes == [true, false, false] and moved.steps == [&"revocation", &"creation",
+			&"regression"] and not moved.same_as(spell),
+			"a step is moved one earlier or later, never off the spell's ends, and the spell "
+			+ "is then another: %s" % [moved.steps])
+	var whole: Spell = _spell(ORDER)
 	var widest: SpellPlan = SpellCompiler.compile(whole, [], 2, 2)
 	_expect(Spell.STEPS_MOST == 10 and Spell.STEPS_FIRST == 2 and whole.sound()
 			and not whole.can_take(&"creation") and widest.sound
-			and widest.describe().size() == 10,
-			"a spell of all ten Principia is sound and compiles, a line a step: %.1f s"
-			% widest.cooldown)
+			and widest.describe().size() == 11,
+			"a spell of all ten Principia is sound and compiles, a line for its shape and one "
+			+ "a step: %.1f s" % widest.cooldown)
 	var run: SaveData = SaveData.new()
 	var heard: Array[int] = []
 	run.step_opened.connect(func(now: int) -> void: heard.append(now))
@@ -95,74 +110,113 @@ func _check_recipes() -> void:
 		run.open_step(StringName("probe/%d" % index))
 	_expect(run.steps_open == Spell.STEPS_MOST and not run.open_step(&"probe/last"),
 			"and no more than ten are ever open: %d" % run.steps_open)
-	var empty: Spell = Spell.of(Spell.Nature.OFFENSIVE, [])
-	var twice: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity", &"calamity"])
-	var unknown: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"nothing"])
+	var bare: Spell = _spell([], &"circle")
+	var shapeless: Spell = _spell([&"creation"], &"nothing")
+	var twice: Spell = _spell([&"calamity", &"calamity"])
+	var unknown: Spell = _spell([&"nothing"])
 	var unwritten: Spell = Spell.of(Spell.Nature.SUMMON, [&"creation"])
-	_expect(not empty.sound() and not twice.sound() and not unknown.sound()
+	_expect(bare.sound() and SpellCompiler.compile(bare, [], 1, 1).root != null
+			and not shapeless.sound() and not twice.sound() and not unknown.sound()
 			and not unwritten.sound() and StepRule.written(Spell.Nature.OFFENSIVE)
 			and not StepRule.written(Spell.Nature.SUMMON)
 			and not SpellCompiler.compile(twice, [], 1, 1).sound
-			and SpellCompiler.compile(twice, [], 1, 1).phases.is_empty(),
-			"one with no step, a step twice, an unknown step or a nature not written yet is "
-			+ "not sound, and compiles to nothing")
+			and SpellCompiler.compile(twice, [], 1, 1).root == null,
+			"a spell of no step is its shape alone and can be cast; one of no shape, a step "
+			+ "twice, an unknown step or a nature not written yet is not sound, and compiles "
+			+ "to nothing")
 	var every: bool = true
 	for key: StringName in ORDER:
 		var rule: StepRule = StepRule.find(Spell.Nature.OFFENSIVE, key)
 		every = every and rule != null and rule.principium == key \
-				and not rule.first_line.is_empty() and not rule.later_line.is_empty() \
-				and rule.weight > 0.0
-	_expect(every, "every Principium has an Offensive rule, with a line for coming first and "
-			+ "one for coming later")
-	var kept: Spell = Spell.unpacked(JSON.parse_string(JSON.stringify(spell.packed())))
-	_expect(kept != null and kept.same_as(spell) and Spell.unpacked({"nature": "offensive",
-			"steps": ["calamity", "calamity"]}) == null and Spell.unpacked("nothing") == null,
-			"a spell comes back from a save as it was written, and one that is not sound "
-			+ "comes back as none")
+				and not rule.line.is_empty() and rule.weight > 0.0
+	var shaped: bool = SpellShape.ORDER == SHAPES and SpellShape.listed().size() == SHAPES.size()
+	for cast_as: SpellShape in SpellShape.listed():
+		shaped = shaped and not cast_as.line.is_empty() and not cast_as.display_name.is_empty() \
+				and LOOKS.find(cast_as.look) != null and cast_as.weight > 0.0
+	_expect(every and shaped, "every Principium has an Offensive rule with its line, and "
+			+ "every shape its line and a look in the set")
+	var named: Spell = _spell([&"divergence"], &"circle")
+	named.title = "Ring of Three"
+	named.element = &"fire"
+	var kept: Spell = Spell.unpacked(JSON.parse_string(JSON.stringify(named.packed())))
+	var old: Spell = Spell.unpacked({"nature": "offensive", "steps": ["calamity", "creation"]})
+	_expect(kept != null and kept.same_as(named) and kept.title == "Ring of Three"
+			and kept.shape == &"circle" and kept.element == &"fire"
+			and old != null and old.shape == &"circle" and old.steps.size() == 2
+			and Spell.unpacked({"nature": "offensive", "steps": ["calamity", "calamity"]}) == null
+			and Spell.unpacked("nothing") == null,
+			"a spell comes back from a save with its name, its shape and its element; one "
+			+ "saved before spells had a shape is given the one its first step made; one that "
+			+ "is not sound comes back as none")
+	var book: SaveData = SaveData.new()
+	var page: int = book.write_spell(named)
+	_expect(page == 0 and book.spells[0].title == "Ring of Three"
+			and book.spells[0] != named and book.write_spell(named.copied()) == 0,
+			"the Grimoire keeps a copy of a spell written in it, name and all, and finds the "
+			+ "same recipe again rather than write it twice")
 	pass
 
-# Compiling is pure, reads the steps in the order written, and prices the spell by them.
+# Compiling is pure, changes the spell as it stands step by step, and prices it by its parts.
 func _check_compiling() -> void:
-	var example: Spell = Spell.of(Spell.Nature.OFFENSIVE,
-			[&"creation", &"revocation", &"regression"])
+	var example: Spell = _spell([&"creation", &"revocation", &"regression"])
 	var once: SpellPlan = SpellCompiler.compile(example, [], 2, 2)
 	var again: SpellPlan = SpellCompiler.compile(example, [], 2, 2)
 	_expect(once.sound and once.describe() == again.describe()
 			and is_equal_approx(once.cooldown, again.cooldown) and once.damage == again.damage
-			and once.phases.size() == again.phases.size() and once.describe().size() == 3,
+			and once.signature() == again.signature() and once.describe().size() == 4,
 			"the same spell, modifiers and scores compile to the same plan: %s"
 			% " ".join(once.describe()))
+	var three: SpellPlan = SpellCompiler.compile(_spell([&"divergence"], &"circle"), [], 2, 2)
+	_expect(three.root.shape.key == &"circle" and three.root.count == 3
+			and three.parts().size() == 1,
+			"his example: a circle with Divergence is three circles and nothing beside them, "
+			+ "never a shot: %d of %s, %d parts" % [three.root.count, three.root.shape.key,
+			three.parts().size()])
+	var split_first: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"calamity"],
+			&"circle"), [], 2, 2)
+	var burst_first: SpellPlan = SpellCompiler.compile(_spell([&"calamity", &"divergence"],
+			&"circle"), [], 2, 2)
+	_expect(split_first.root.count == 3 and split_first.root.after.size() == 1
+			and split_first.root.after[0].count == 1 and burst_first.root.count == 1
+			and burst_first.root.after.size() == 1 and burst_first.root.after[0].count == 3
+			and split_first.signature() != burst_first.signature()
+			and is_equal_approx(split_first.cooldown, burst_first.cooldown),
+			"order is meaning: Divergence then Calamity is three circles that each burst, "
+			+ "Calamity then Divergence one circle whose burst is three, at the same price")
+	var echo_first: SpellPlan = SpellCompiler.compile(_spell([&"creation", &"divergence"]), [],
+			2, 2)
+	var echo_last: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"creation"]), [],
+			2, 2)
+	_expect(echo_first.root.count == 3 and echo_first.root.echoes[0].count == 1
+			and echo_last.root.count == 3 and echo_last.root.echoes[0].count == 3,
+			"Creation makes again what the spell is so far: before Divergence one more bolt "
+			+ "follows the three, after it three more do")
+	var blends: PackedStringArray = []
+	for cast_as: StringName in SHAPES:
+		var plain: SpellPlan = SpellCompiler.compile(_spell([], cast_as), [], 2, 2)
+		for key: StringName in ORDER:
+			var plan: SpellPlan = SpellCompiler.compile(_spell([key], cast_as), [], 2, 2)
+			if not plan.sound or plan.root.shape.key != cast_as \
+					or plan.signature() == plain.signature():
+				blends.append("%s+%s" % [cast_as, key])
+	_expect(blends.is_empty(), "every Principium changes every shape and leaves it that "
+			+ "shape: none unchanged %s" % [blends])
 	var creation: StepRule = StepRule.find(Spell.Nature.OFFENSIVE, &"creation")
 	var revocation: StepRule = StepRule.find(Spell.Nature.OFFENSIVE, &"revocation")
 	var regression: StepRule = StepRule.find(Spell.Nature.OFFENSIVE, &"regression")
-	_expect(once.lines == PackedStringArray([creation.first_line, revocation.later_line,
-			regression.later_line]),
-			"his example reads made, sent, returning: the first step's rule for coming first, "
-			+ "the others' for coming later")
-	var turned: SpellPlan = SpellCompiler.compile(Spell.of(Spell.Nature.OFFENSIVE,
-			[&"regression", &"revocation", &"creation"]), [], 2, 2)
-	_expect(turned.lines == PackedStringArray([regression.first_line, revocation.later_line,
-			creation.later_line]) and turned.describe() != once.describe()
-			and is_equal_approx(turned.cooldown, once.cooldown),
-			"the same three Principia in another order are another spell, at the same price: "
-			+ "%s" % " ".join(turned.describe()))
-	var alone: SpellPlan = SpellCompiler.compile(Spell.of(Spell.Nature.OFFENSIVE,
-			[&"creation"]), [], 2, 2)
-	var burst: SpellPlan = SpellCompiler.compile(Spell.of(Spell.Nature.OFFENSIVE,
-			[&"creation", &"calamity"]), [], 2, 2)
-	_expect(alone.lines == PackedStringArray([creation.first_line, creation.loosed_line])
-			and burst.lines.size() == 3 and burst.lines[1] == creation.loosed_line
-			and not once.lines.has(creation.loosed_line),
-			"a bolt no later step sends is loosed right after it is made, and one that is "
-			+ "sent is not: %s" % " ".join(burst.lines))
-	var long: SpellPlan = SpellCompiler.compile(Spell.of(Spell.Nature.OFFENSIVE,
-			[&"creation", &"revocation", &"regression", &"calamity"]), [], 2, 2)
-	var whole: float = SpellCompiler.BASE_COOLDOWN + creation.weight + revocation.weight \
-			+ regression.weight
+	var bolt: SpellShape = SpellShape.find(&"bolt")
+	var alone: SpellPlan = SpellCompiler.compile(_spell([]), [], 2, 2)
+	var long: SpellPlan = SpellCompiler.compile(_spell([&"creation", &"revocation",
+			&"regression", &"calamity"]), [], 2, 2)
+	var whole: float = SpellCompiler.BASE_COOLDOWN + bolt.weight + creation.weight \
+			+ revocation.weight + regression.weight
 	_expect(is_equal_approx(once.cooldown, whole * (1.0 - SpellCompiler.haste(2)))
-			and alone.cooldown < once.cooldown and once.cooldown < long.cooldown,
-			"the cooldown is a base and what each step weighs: %.2f s for one step, %.2f for "
-			% [alone.cooldown, once.cooldown] + "three, %.2f for four" % long.cooldown)
+			and alone.cooldown < once.cooldown and once.cooldown < long.cooldown
+			and once.lines == PackedStringArray([bolt.line, creation.line, revocation.line,
+			regression.line]),
+			"the cooldown is a base and what the shape and each step weigh: %.2f s for the "
+			% alone.cooldown + "bolt alone, %.2f for three steps, %.2f for four"
+			% [once.cooldown, long.cooldown])
 	var keen: SpellPlan = SpellCompiler.compile(example, [], 8, 2)
 	var deep: SpellPlan = SpellCompiler.compile(example, [], 2, 8)
 	_expect(keen.cooldown < once.cooldown and keen.damage == once.damage
@@ -174,12 +228,11 @@ func _check_compiling() -> void:
 			% [deep.damage, once.damage])
 	pass
 
-# A ring's and a Trait's modifiers shape the plan, each where it applies, and a Character
-# carries them into the plan of what they cast.
+# A ring's and a skill's modifiers shape the plan, each where it applies, a step's rule reads
+# what they give, and a Character carries them into the plan of what they cast.
 func _check_modifiers() -> void:
-	var example: Spell = Spell.of(Spell.Nature.OFFENSIVE,
-			[&"creation", &"revocation", &"regression"])
-	var other: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity", &"creation"])
+	var example: Spell = _spell([&"creation", &"revocation", &"regression"])
+	var other: Spell = _spell([&"calamity", &"creation"])
 	var plain: SpellPlan = SpellCompiler.compile(example, [], 2, 2)
 	var both: SpellPlan = SpellCompiler.compile(example, [ARCING, ECHOES], 2, 2)
 	_expect(plain.arcs == 0 and plain.copies == 0 and both.arcs == ARCING.arcs
@@ -187,12 +240,22 @@ func _check_modifiers() -> void:
 			ECHOES.line]) and both.describe().size() == plain.describe().size() + 2
 			and is_equal_approx(both.cooldown, plain.cooldown + (ARCING.weight + ECHOES.weight)
 			* (1.0 - SpellCompiler.haste(2))),
-			"the lightning ring's arc and the Creation Trait's copies are in the plan and in "
+			"the lightning ring's arc and the Creation skill's copies are in the plan and in "
 			+ "its words, and each weighs on the cooldown: %s" % " ".join(both.notes))
 	var begun: SpellPlan = SpellCompiler.compile(other, [ARCING, ECHOES], 2, 2)
 	_expect(begun.arcs == ARCING.arcs and begun.copies == 0
 			and begun.notes == PackedStringArray([ARCING.line]),
 			"a modifier kept to spells begun with a Principium leaves the others alone")
+	var forked: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"calamity"]),
+			[FORK, TRANSMUTE, SEED], 2, 2)
+	var through: bool = true
+	for part: SpellPart in forked.parts():
+		through = through and part.pierces
+	_expect(forked.root.count == 4 and through and forked.root.linger <= 0.0
+			and forked.root.after[0].linger > 0.0,
+			"a step's rule reads what the modifiers give (a split of one part more: %d), what "
+			% forked.root.count + "is every part's is laid on every part (passing through), "
+			+ "and what is the spell's end's on the part it came to last (staying)")
 	var run: SaveData = GameState.new_run()
 	var mage: Character = run.leader()
 	var bare: SpellPlan = mage.plan_of(example)
@@ -208,153 +271,249 @@ func _check_modifiers() -> void:
 			and bare.damage == SpellCompiler.compile(example, [], score.intellect,
 			score.psyche).damage,
 			"a Character casts with what they wear and hold: nothing, then the ring, then "
-			+ "the ring and the Trait")
+			+ "the ring and the skill")
 	pass
 
-# His example, cast in a yard: made, sent at the foe, and back, striking going and coming.
+# His example, cast in a yard: a circle round the caster, and with Divergence three circles
+# standing round them at its radius, with no shot anywhere.
 func _check_example() -> void:
-	var band: EnemyGroup = await _band(Vector3(0.0, 0.0, -8.0), 1)
-	var plan: SpellPlan = _mage.plan_of(_spell([&"creation", &"revocation", &"regression"]))
-	var made: Array[SpellBody] = _cast([&"creation", &"revocation", &"regression"])
-	var ends: Array[Vector3] = []
-	if not made.is_empty():
-		made[0].ended.connect(func(body: SpellBody) -> void:
-				ends.append(body.global_position))
+	var band: EnemyGroup = await _band(Vector3(0.0, 0.0, -3.0), 2)
+	band.foes[0].global_position = Vector3(-3.0, 0.0, 0.0)
+	band.foes[1].global_position = Vector3(3.0, 0.0, 0.0)
+	await _frames(2)
+	var plan: SpellPlan = _mage.plan_of(_spell([], &"circle"))
+	var one: Array[SpellBody] = _cast([], &"circle")
+	var stood: float = Walker.flat(one[0].global_position).length() if not one.is_empty() \
+			else -1.0
 	await _spent()
-	_expect(made.size() == 1 and _blows.size() == 2 and _blows[0][0] == band.foes[0]
-			and _blows[1][0] == band.foes[0] and _blows[0][1] == plan.blow(1.0)
-			and _blows[0][2] and ends.size() == 1
-			and Walker.flat(ends[0] - _hero.global_position).length() < 3.0,
-			"his example is made, sent at the foe and comes back, striking going and coming "
-			+ "and ending at the caster: %d blows of %d, ended %.1f m off" % [_blows.size(),
-			plan.blow(1.0), Walker.flat(ends[0] - _hero.global_position).length()
-			if not ends.is_empty() else -1.0])
-	var turned: Array[SpellBody] = _cast([&"regression", &"revocation", &"creation"])
-	var far: Array[Vector3] = []
-	if not turned.is_empty():
-		turned[0].ended.connect(func(body: SpellBody) -> void:
-				far.append(body.global_position))
+	_expect(one.size() == 1 and stood < 0.1 and _blows.size() == 2
+			and _blows[0][0] != _blows[1][0] and _blows[0][1] == plan.blow(0.8),
+			"a circle stands on its caster and strikes a foe either side of them: %d struck "
+			% _blows.size() + "for %d" % plan.blow(0.8))
+	band.foes[0].global_position = Vector3(0.0, 0.0, -4.0)
+	band.foes[1].global_position = Vector3(60.0, 0.0, 0.0)
+	await _frames(2)
+	var three: Array[SpellBody] = _cast([&"divergence"], &"circle")
+	var radius: float = SpellShape.find(&"circle").radius
+	var round_them: bool = three.size() == 3
+	var apart: float = INF
+	for index: int in range(three.size()):
+		round_them = round_them and three[index].part.shape.key == &"circle" \
+				and absf(Walker.flat(three[index].global_position).length() - radius) < 0.1
+		for other: int in range(index):
+			apart = minf(apart, three[index].global_position.distance_to(
+					three[other].global_position))
+	var ahead: bool = three.size() == 3 and three[0].global_position.z < -radius + 0.1
+	await _frames(6)
+	var forms: PackedStringArray = []
+	for node: Node in get_tree().get_nodes_in_group(SpellBody.GROUP):
+		forms.append(String((node as SpellBody).form))
 	await _spent()
-	_expect(turned.size() == 1 and not _blows.is_empty() and far.size() == 1
-			and Walker.flat(far[0] - _hero.global_position).length() > 5.0,
-			"the same three in another order do something else: it ends out at the foe, "
-			+ "%.1f m off" % (Walker.flat(far[0] - _hero.global_position).length()
-			if not far.is_empty() else -1.0))
+	_expect(round_them and ahead and apart > radius and not forms.has("bolt")
+			and forms.count("field") == 3 and _blows.size() == 1
+			and _blows[0][1] == plan.blow(0.4),
+			"with Divergence three circles stand round the caster at its radius, the first "
+			+ "ahead, and nothing is shot: forms %s, %.1f m apart, %d struck" % [forms, apart,
+			_blows.size()])
 	band.queue_free()
 	await _frames(2)
 	pass
 
-# Every Principium does something first and something later: each alone, and each after
-# Creation, lands on a foe three metres ahead and is gone again.
+# Every Principium does something to every shape: each of the fifty, cast at a foe three
+# metres ahead, strikes it and is gone again.
 func _check_every_step() -> void:
 	var band: EnemyGroup = await _band(Vector3(0.0, 0.0, -3.0), 1)
 	var dead: PackedStringArray = []
 	var stuck: PackedStringArray = []
-	for key: StringName in ORDER:
-		var recipes: Array[Array] = [[key]]
-		if key != &"creation":
-			recipes.append([&"creation", key])
-		for steps: Array in recipes:
-			var made: Array[SpellBody] = _cast(Array(steps, TYPE_STRING_NAME, &"", null))
+	for cast_as: StringName in SHAPES:
+		for key: StringName in ORDER:
+			var made: Array[SpellBody] = _cast([key], cast_as)
 			var gone: bool = await _spent()
 			if made.is_empty() or _blows.is_empty():
-				dead.append(str(steps))
+				dead.append("%s+%s" % [cast_as, key])
 			if not gone:
-				stuck.append(str(steps))
+				stuck.append("%s+%s" % [cast_as, key])
 	_expect(dead.is_empty() and stuck.is_empty(),
-			"all ten Principia, first and after Creation, strike a foe ahead and end: none "
-			+ "dead %s, none left over %s" % [dead, stuck])
+			"all ten Principia on all five shapes strike a foe ahead and end: none dead %s, "
+			% [dead] + "none left over %s" % [stuck])
 	band.queue_free()
 	await _frames(2)
 	pass
 
-# What the kinds of phase do, each measured on the foes it meets.
-func _check_kinds() -> void:
+# What each shape is by itself, measured on the foes it meets.
+func _check_shapes() -> void:
+	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -4.0), 2)
+	pair.foes[0].global_position = Vector3(0.0, 0.0, -4.0)
+	pair.foes[1].global_position = Vector3(0.0, 0.0, -8.0)
+	await _frames(2)
+	var plan: SpellPlan = _mage.plan_of(_spell([]))
+	_cast([])
+	await _spent()
+	_expect(_blows.size() == 1 and _blows[0][0] == pair.foes[0] and _blows[0][1] == plan.blow(1.0),
+			"a bolt flies from the hand and stops at the first foe it strikes: %d struck"
+			% _blows.size())
+	_cast([], &"wave")
+	await _spent()
+	_expect(_blows.size() == 2 and _blows[0][0] != _blows[1][0],
+			"a wave passes through a foe to the one behind it: %d struck" % _blows.size())
+	_cast([], &"beam")
+	await _spent()
+	var near: int = 0
+	var far: int = 0
+	for blow: Array in _blows:
+		near += 1 if blow[0] == pair.foes[0] else 0
+		far += 1 if blow[0] == pair.foes[1] else 0
+	_expect(near >= 3 and far >= 3 and _blows[0][1] == plan.blow(0.25),
+			"a beam strikes on along its length: %d blows on the near foe, %d on the far"
+			% [near, far])
+	var wall: StaticBody3D = _block(Vector3(0.0, 1.0, -6.0), Vector3(4.0, 3.0, 0.5),
+			PhysicsLayers.WORLD)
+	await _frames(2)
+	_cast([], &"beam")
+	await _spent()
+	var past: int = 0
+	for blow: Array in _blows:
+		past += 1 if blow[0] == pair.foes[1] else 0
+	_expect(past == 0 and not _blows.is_empty(),
+			"and stops at a wall: %d blows past it" % past)
+	wall.queue_free()
+	pair.foes[0].global_position = Vector3(0.0, 0.0, -6.0)
+	pair.foes[1].global_position = Vector3(60.0, 0.0, 0.0)
+	await _frames(2)
+	var marks: Array[SpellBody] = _cast([], &"glyph")
+	var set_on: float = Walker.flat(marks[0].global_position
+			- pair.foes[0].global_position).length() if not marks.is_empty() else -1.0
+	await _frames(6)
+	var waiting: int = _blows.size()
+	await _spent()
+	_expect(set_on < 0.1 and waiting == 0 and _blows.size() == 1,
+			"a glyph is set on the foe aimed at and strikes a moment later: %.1f m off, %d "
+			% [set_on, waiting] + "struck at once, %d after" % _blows.size())
+	var row: Array[SpellBody] = _cast([&"divergence"], &"glyph")
+	var across: bool = row.size() == 3
+	for index: int in range(1, row.size()):
+		across = across and absf(row[index].global_position.z - row[0].global_position.z) < 0.1 \
+				and row[index].global_position.x > row[index - 1].global_position.x + 1.0
+	await _spent()
+	_expect(across, "with Divergence three glyphs lie in a row across the aim")
+	pair.queue_free()
+	await _frames(2)
+	pass
+
+# What the steps do to a shape, each measured on the foes it meets, and what their order does.
+func _check_steps() -> void:
 	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -3.0), 2)
 	pair.foes[0].global_position = Vector3(-3.0, 0.0, 0.0)
 	pair.foes[1].global_position = Vector3(3.0, 0.0, 0.0)
 	await _frames(2)
-	var burst: SpellPlan = _mage.plan_of(_spell([&"calamity"]))
-	_cast([&"calamity"])
-	await _spent()
-	_expect(_blows.size() == 2 and _blows[0][0] != _blows[1][0]
-			and _blows[0][1] == burst.blow(0.8),
-			"Calamity's burst reaches a foe either side of the caster: %d struck for %d"
-			% [_blows.size(), burst.blow(0.8)])
-	_cast([&"equilibrium"])
+	var plan: SpellPlan = _mage.plan_of(_spell([]))
+	_cast([&"equilibrium"], &"circle")
 	await _spent()
 	var shared: int = _blows[0][1] if not _blows.is_empty() else 0
 	pair.foes[1].global_position = Vector3(60.0, 0.0, 0.0)
 	await _frames(2)
-	_cast([&"equilibrium"])
+	_cast([&"equilibrium"], &"circle")
 	await _spent()
-	_expect(_blows.size() == 1 and shared == burst.blow(1.0) and _blows[0][1] == burst.blow(2.0),
-			"Equilibrium's blow is shared evenly: %d each between two, %d on one alone"
+	_expect(_blows.size() == 1 and shared == plan.blow(0.8) and _blows[0][1] == plan.blow(1.6),
+			"Equilibrium shares a circle's blow evenly: %d each between two, %d on one alone"
 			% [shared, _blows[0][1] if not _blows.is_empty() else 0])
-	_cast([&"perpetuity"])
+	_cast([&"perpetuity"], &"circle")
 	await _spent()
-	_expect(_blows.size() >= 4, "Perpetuity's field strikes on: %d blows" % _blows.size())
-	pair.foes[0].global_position = Vector3(0.0, 0.0, -2.0)
+	_expect(_blows.size() >= 4, "Perpetuity has a circle stay and strike on: %d blows"
+			% _blows.size())
+	_cast([&"regression"], &"circle")
+	await _spent()
+	_expect(_blows.size() == 2, "Regression has a circle strike again as it closes: %d blows"
+			% _blows.size())
+	pair.foes[0].global_position = Vector3(0.0, 0.0, -8.0)
 	await _frames(2)
 	_mage.life_lost = 10
-	_cast([&"regression"])
+	var back: Array[SpellBody] = _cast([&"regression"])
+	var ends: Array[Vector3] = []
+	if not back.is_empty():
+		back[0].ended.connect(func(body: SpellBody) -> void: ends.append(body.global_position))
 	await _spent()
-	_expect(_blows.size() == 1 and _mage.life_lost < 10,
-			"Regression's blow gives Life back: %d lost after 10" % _mage.life_lost)
+	_expect(_blows.size() == 2 and _mage.life_lost < 10 and ends.size() == 1
+			and Walker.flat(ends[0] - _hero.global_position).length() < 3.0,
+			"and a bolt come back to its caster, striking going and coming and giving Life "
+			+ "back: %d blows, %d lost after 10" % [_blows.size(), _mage.life_lost])
 	pair.foes[0].global_position = Vector3(0.0, 0.0, -4.0)
 	pair.foes[1].global_position = Vector3(0.0, 0.0, -8.0)
 	await _frames(2)
 	_cast([&"change"])
 	await _spent()
-	var through: int = _blows.size()
-	_cast([&"creation"])
-	await _spent()
-	_expect(through == 2 and _blows.size() == 1,
-			"Change's wave passes through a foe to the one behind it (%d struck), a plain "
-			% through + "bolt stops at the first (%d)" % _blows.size())
-	var heavy: SpellPlan = _mage.plan_of(_spell([&"domination"]))
+	_expect(_blows.size() == 2, "Change has a bolt pass through to the foe behind: %d struck"
+			% _blows.size())
 	_cast([&"domination"])
 	await _spent()
 	var hard: int = _blows[0][1] if not _blows.is_empty() else 0
 	_cast([&"revocation"])
 	await _spent()
-	_expect(hard == heavy.blow(1.8) and _blows.size() == 1 and _blows[0][2],
-			"Domination's bolt strikes hard (%d) and Revocation's cuts a wind-up short" % hard)
-	var bodies: Array[SpellBody] = _cast([&"divergence"])
-	await _frames(4)
-	var three: int = get_tree().get_nodes_in_group(SpellBody.GROUP).size()
+	_expect(hard == plan.blow(1.8) and _blows.size() == 1 and _blows[0][2]
+			and _blows[0][1] == plan.blow(0.8),
+			"Domination has a bolt strike hard (%d) and Revocation has it cut a wind-up short"
+			% hard)
+	var fan: Array[SpellBody] = _cast([&"divergence"])
+	var ways: bool = fan.size() == 3
+	for index: int in range(1, fan.size()):
+		ways = ways and fan[index].way.angle_to(fan[index - 1].way) > 0.1
 	await _spent()
-	_expect(bodies.size() == 1 and three == 3, "Divergence makes three bolts: %d" % three)
-	_cast([&"creation", &"revocation", &"domination"])
+	_expect(ways, "Divergence has three bolts fan out from the hand: %d" % fan.size())
+	_cast([&"creation"])
 	await _spent()
-	_expect(_blows.size() == 2 and _blows[0][0] != _blows[1][0],
-			"Domination after a bolt has struck seeks the next foe: %d struck" % _blows.size())
+	_expect(_blows.size() == 2 and _blows[0][1] == plan.blow(1.0)
+			and _blows[1][1] == plan.blow(0.7),
+			"Creation has a second, lesser bolt follow the first: %s"
+			% [_blows.map(func(blow: Array) -> int: return blow[1])])
+	pair.foes[1].global_position = Vector3(3.0, 0.0, -4.0)
+	await _frames(2)
+	_cast([&"calamity"])
+	await _spent()
+	_expect(_blows.size() == 3 and _blows[1][1] == plan.blow(0.8) and _blows[2][1] == plan.blow(0.8),
+			"Calamity has a bolt burst where it lands, on the foe beside the one it struck "
+			+ "too: %s" % [_blows.map(func(blow: Array) -> int: return blow[1])])
+	_cast([&"calamity", &"divergence"])
+	var bursts: int = 0
+	while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty():
+		var now: int = 0
+		for node: Node in get_tree().get_nodes_in_group(SpellBody.GROUP):
+			now += 1 if (node as SpellBody).part.shape.key == &"burst" else 0
+		bursts = maxi(bursts, now)
+		await get_tree().physics_frame
+	var fanned: Array[SpellBody] = _cast([&"divergence", &"calamity"])
+	await _spent()
+	_expect(bursts == 3 and fanned.size() == 3,
+			"and order is what is cast: Calamity then Divergence is one bolt whose burst is "
+			+ "three (%d), Divergence then Calamity three bolts (%d)" % [bursts, fanned.size()])
 	pair.foes[0].global_position = Vector3(-2.5, 0.0, -6.0)
 	pair.foes[1].global_position = Vector3(2.5, 0.0, -6.0)
 	await _frames(2)
-	_cast([&"convergence"])
-	while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty():
+	_cast([&"convergence", &"perpetuity"], &"glyph")
+	var waited: int = 0
+	while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty() and waited < 900:
 		for foe: Foe in pair.foes:
 			foe.step(Vector3.ZERO, 1.0 / 60.0)
 		await get_tree().physics_frame
+		waited += 1
 	var apart: float = pair.foes[0].global_position.distance_to(pair.foes[1].global_position)
-	_expect(apart < 2.5, "Convergence draws the foes together: %.1f m apart from 5" % apart)
+	_expect(apart < 2.5, "Convergence has a glyph draw the foes together: %.1f m apart from 5"
+			% apart)
 	pair.queue_free()
 	await _frames(2)
 	pass
 
-# The ring's arc and the Trait's copies are in the cast as they are in the words.
+# The ring's arc and the skill's copies are in the cast as they are in the words.
 func _check_modified_casts() -> void:
 	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -8.0), 2)
 	pair.foes[0].global_position = Vector3(0.0, 0.0, -8.0)
 	pair.foes[1].global_position = Vector3(4.0, 0.0, -8.0)
 	await _frames(2)
-	_cast([&"creation"])
+	_cast([])
 	await _spent()
 	var plain: int = _blows.size()
 	_mage.wear(Item.of(load(LIGHTNING_RING) as Article))
-	var plan: SpellPlan = _mage.plan_of(_spell([&"creation"]))
-	_cast([&"creation"])
+	var plan: SpellPlan = _mage.plan_of(_spell([]))
+	_cast([])
 	await _spent()
 	_expect(plain == 1 and _blows.size() == 2 and _blows[0][0] == pair.foes[0]
 			and _blows[1][0] == pair.foes[1]
@@ -367,14 +526,17 @@ func _check_modified_casts() -> void:
 		if node.skill != null and node.skill.spell_modifier == ECHOES:
 			_mage.taken.append(node.key)
 	var echoed: Array[SpellBody] = _cast([&"creation"])
-	var lesser: float = echoed[1].lesser if echoed.size() > 1 else 0.0
+	var copies: int = 0
+	for body: SpellBody in echoed:
+		copies += 1 if is_equal_approx(body.lesser, ECHOES.copy_share) \
+				and body.part == echoed[0].part else 0
 	await _spent()
 	var other: Array[SpellBody] = _cast([&"calamity"])
 	await _spent()
-	_expect(echoed.size() == 3 and is_equal_approx(lesser, ECHOES.copy_share)
-			and other.size() == 1,
-			"with the Creation Trait a spell begun with Creation is cast with two lesser "
-			+ "copies, and another is not: %d bodies, then %d" % [echoed.size(), other.size()])
+	_expect(copies == ECHOES.copies and other.size() == 1,
+			"with the Creation skill a spell begun with Creation is cast with two lesser "
+			+ "copies beside it, and another is not: %d copies, then %d body" % [copies,
+			other.size()])
 	_mage.taken.clear()
 	pair.queue_free()
 	await _frames(2)
@@ -383,7 +545,7 @@ func _check_modified_casts() -> void:
 # The four slots: a press casts, on the move; a slot on cooldown refuses; an empty one too.
 func _check_casting() -> void:
 	var book: SpellBook = _hero.spell_book
-	var spell: Spell = _spell([&"creation", &"calamity"])
+	var spell: Spell = _spell([&"calamity"])
 	book.learn(_mage, [spell, null, null, null])
 	book.rest_all()
 	var plan: SpellPlan = book.plan_at(0)
@@ -431,16 +593,16 @@ func _check_casting() -> void:
 
 # -------------------------------------------------------------------------------------------------
 
-# An Offensive spell of the steps given.
-func _spell(steps: Array[StringName]) -> Spell:
-	return Spell.of(Spell.Nature.OFFENSIVE, steps)
+# An Offensive spell of the steps given, cast in a shape (a bolt unless another is named).
+func _spell(steps: Array[StringName], cast_as: StringName = &"bolt") -> Spell:
+	return Spell.of(Spell.Nature.OFFENSIVE, steps, cast_as)
 
-# Casts a spell of the steps given from the leader's first slot, rested, the leader facing
-# down the yard; the blows it lands are counted from here.
-func _cast(steps: Array[StringName]) -> Array[SpellBody]:
+# Casts a spell of a shape and the steps given from the leader's first slot, rested, the
+# leader facing down the yard; the blows it lands are counted from here.
+func _cast(steps: Array[StringName], cast_as: StringName = &"bolt") -> Array[SpellBody]:
 	_blows.clear()
 	_hero.heading = Vector3.FORWARD
-	_hero.spell_book.learn(_mage, [_spell(steps), null, null, null])
+	_hero.spell_book.learn(_mage, [_spell(steps, cast_as), null, null, null])
 	_hero.spell_book.rest_all()
 	return _hero.spell_book.loose(0, _hero)
 

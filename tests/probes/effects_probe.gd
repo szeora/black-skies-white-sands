@@ -11,12 +11,12 @@ const ECHOES: SpellModifier = preload("res://magic/modifiers/echoes.tres")
 const LIGHTNING_RING: String = "res://items/library/lightning_ring.tres"
 const RUNE: StringName = &"rune"
 const LIGHTNING: StringName = &"lightning"
-const KEYS: Array[StringName] = [PhaseForm.LOOK, PhaseForm.WAVE, PhaseFlight.BOLT,
-		PhaseFlight.WAVE, PhaseBurst.LOOK, PhaseField.LOOK, PhaseField.BEAT, PhaseDraw.LOOK,
-		PhaseDraw.CLASP, PhaseSplit.LOOK, SpellBook.CAST, SpellLook.IMPACT, SpellLook.ARC]
+const KEYS: Array[StringName] = [&"bolt", &"beam", &"wave", &"field", &"glyph", &"burst",
+		SpellBody.FIELD, SpellBody.BEAT, SpellBody.SPLIT, SpellLook.VORTEX, SpellBook.CAST,
+		SpellLook.IMPACT, SpellLook.ARC]
 const MARGIN: int = 12
-const HEARTED: Array[String] = ["bolt", "wave", "burst", "field", "vortex", "impact",
-		"cast", "split"]
+const HEARTED: Array[String] = ["bolt", "beam", "wave", "burst", "field", "glyph", "vortex",
+		"impact", "cast", "split"]
 
 # -------------------------------------------------------------------------------------------------
 
@@ -83,10 +83,13 @@ func _check_aspects() -> void:
 				% aspect.key)
 	pass
 
-# Every look a phase, the book or the body asks for by key is in the set.
+# Every look a shape, the book or the body asks for by key is in the set.
 func _check_keys() -> void:
 	var missing: PackedStringArray = PackedStringArray()
-	for key: StringName in KEYS:
+	var asked: Array[StringName] = KEYS.duplicate()
+	for cast_as: SpellShape in SpellShape.listed():
+		asked.append(cast_as.look)
+	for key: StringName in asked:
 		if LOOKS.find(key) == null:
 			missing.append(String(key))
 	_expect(missing.is_empty(), "every key a spell shows has a look in the set: missing [%s]"
@@ -162,7 +165,7 @@ func _check_cast() -> void:
 	var carried: Array[Node] = body.find_children("*", "Effect", true, false) \
 			if body != null else []
 	var gold: bool = carried.size() == 1 and (carried[0] as Effect).body == SpellPlan.RUNE.body
-	_expect(body != null and body.form == PhaseForm.LOOK and gold,
+	_expect(body != null and body.form == &"bolt" and gold,
 			"a bolt cast is carried by its body as one effect in Rún's gold: form %s, %d carried"
 			% [body.form if body != null else &"", carried.size()])
 	var form: Effect = carried[0] as Effect if not carried.is_empty() else null
@@ -186,12 +189,12 @@ func _check_cast() -> void:
 	if body != null:
 		body.finish()
 	await _process_frames(ceili(3.0 * 60.0))
-	var burst: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity"])
+	var burst: Spell = Spell.of(Spell.Nature.OFFENSIVE, [&"calamity"], &"circle")
 	_hero.spell_book.learn(_mage, [burst, null, null, null])
 	_hero.spell_book.rest_all()
 	var before: int = get_tree().get_nodes_in_group(Effect.GROUP).size()
 	_hero.spell_book.loose(0, _hero)
-	await _frames(3)
+	await _frames(48)
 	var laid: Effect = null
 	for node: Node in get_tree().get_nodes_in_group(Effect.GROUP):
 		var one: Effect = node as Effect

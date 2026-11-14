@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShapeBurst" format=3]
+
+[ext_resource type="Script" path="res://world/magic/shapes/shape_burst.gd" id="1_shape"]
+
+[resource]
+script = ExtResource("1_shape")
+key = &"burst"
+display_name = "Burst"
+line = "A burst breaks out where it is."
+look = &"burst"
+weight = 0.0
+share = 0.8
+radius = 4.0
+reach = 0.0
+speed = 0.0
+time = 0.25
+spread = 0.0

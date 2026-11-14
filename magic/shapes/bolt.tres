@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ShapeBolt" format=3]
+
+[ext_resource type="Script" path="res://world/magic/shapes/shape_bolt.gd" id="1_shape"]
+
+[resource]
+script = ExtResource("1_shape")
+key = &"bolt"
+display_name = "Bolt"
+line = "A bolt flies from the hand."
+look = &"bolt"
+weight = 1.0
+share = 1.0
+radius = 0.4
+reach = 28.0
+speed = 20.0
+time = 0.0
+spread = 15.0

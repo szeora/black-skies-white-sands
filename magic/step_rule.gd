@@ -1,15 +1,17 @@
 class_name StepRule
 extends Resource
 
-# What one Principium does in a spell of one nature: a file a nature and Principium
+# What one Principium does to a spell of one nature: a file a nature and Principium
 # (`magic/library/<nature>/<principium>.tres`), found by those two names, so a rule is rewritten
-# by editing its file and a nature is filled by adding its ten. Order is meaning, so a rule
-# says two things: what the Principium does when the spell begins with it (`first`: how the
-# spell comes to be) and what it does applied after another (`later`: what then happens to the
-# spell). A first step that makes something to be sent (a bolt) names what that does when no
-# later step sends it anywhere (`loosed`), so no spell is written that does nothing. Each has
-# its line for the Grimoire, and `weight` is the seconds the step adds to the cooldown.
-# Placeholder rules and words, Roberto's to rewrite.
+# by editing its file and a nature is filled by adding its ten. A rule **changes the spell as
+# it stands** (Roberto, November 2026: each step talks with those before it and blends with
+# them, and their order matters): it is handed the part the spell has come to (SpellPart) and
+# changes it, in terms every shape understands, and hands back the part the next step is to
+# change. Most hand back the one they were given; one that gives the spell a new stage (a
+# burst where it ends) hands that stage on, so what follows changes the burst and not what
+# burst. A kind of rule is a script of its own extending this one (`magic/rules/`), its
+# numbers as exports set on the file; `line` is what the Grimoire says of it and `weight` the
+# seconds it adds to the cooldown. Placeholder rules and words, Roberto's to rewrite.
 
 # =================================================================================================
 # ELEMENTS
@@ -21,12 +23,7 @@ const PATH: String = "res://magic/library/%s/%s.tres"
 
 @export var principium: StringName = &""
 @export var weight: float = 1.0
-@export var first: SpellPhase = null
-@export_multiline var first_line: String = ""
-@export var later: SpellPhase = null
-@export_multiline var later_line: String = ""
-@export var loosed: SpellPhase = null
-@export_multiline var loosed_line: String = ""
+@export_multiline var line: String = ""
 
 # =================================================================================================
 # METHODS
@@ -40,3 +37,12 @@ static func find(nature: Spell.Nature, key: StringName) -> StepRule:
 # Whether a nature has a rule for anything at all: one with none cannot be written in yet.
 static func written(nature: Spell.Nature) -> bool:
 	return DirAccess.dir_exists_absolute("res://magic/library/%s" % Spell.KEYS[nature])
+
+# =================================================================================================
+# HOOKS
+# =================================================================================================
+
+# Changes the part the spell has come to, for a plan being compiled, and gives the part the
+# next step is to change.
+func apply(_plan: SpellPlan, part: SpellPart) -> SpellPart:
+	return part

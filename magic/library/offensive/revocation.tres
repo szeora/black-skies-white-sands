@@ -1,31 +1,9 @@
-[gd_resource type="Resource" script_class="StepRule" format=3]
+[gd_resource type="Resource" script_class="RuleQuicken" format=3]
 
-[ext_resource type="Script" path="res://magic/step_rule.gd" id="1"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_form.gd" id="form"]
-[ext_resource type="Script" path="res://world/magic/phases/phase_flight.gd" id="flight"]
-
-[sub_resource type="Resource" id="first"]
-script = ExtResource("form")
-share = 0.8
-speed = 1.6
-breaks = true
-
-[sub_resource type="Resource" id="later"]
-script = ExtResource("flight")
-aimed = true
-speed = 1.5
-breaks = true
-
-[sub_resource type="Resource" id="loosed"]
-script = ExtResource("flight")
+[ext_resource type="Script" path="res://magic/rules/rule_quicken.gd" id="1_rule"]
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("1_rule")
 principium = &"revocation"
 weight = 1.0
-first = SubResource("first")
-first_line = "A quick bolt is made that cuts a wind-up short."
-later = SubResource("later")
-later_line = "It is sent at the foe, and cuts a wind-up short."
-loosed = SubResource("loosed")
-loosed_line = "Unsent, it flies straight ahead."
+line = "It is quicker, and cuts a wind-up short."
