@@ -38,6 +38,8 @@
 [ext_resource type="Script" path="res://world/motion/states/stride.gd" id="36_stride"]
 [ext_resource type="Resource" path="res://world/damage/library/slam_burst.tres" id="37_slam"]
 [ext_resource type="Resource" path="res://world/damage/library/charge_shove.tres" id="38_shove"]
+[ext_resource type="Resource" path="res://world/damage/library/ride_sweep_right.tres" id="39_sweep_right"]
+[ext_resource type="Resource" path="res://world/damage/library/ride_sweep_left.tres" id="40_sweep_left"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_feet"]
 radius = 0.4
@@ -177,7 +179,9 @@ armed = false
 
 [node name="Ride" type="Node" parent="Machine"]
 script = ExtResource("12_ride")
-armed = false
+cast_share = 1.5
+sweep_right = ExtResource("39_sweep_right")
+sweep_left = ExtResource("40_sweep_left")
 
 [node name="RideDash" type="Node" parent="Machine"]
 script = ExtResource("9_dash")
@@ -191,7 +195,6 @@ straight = true
 [node name="RideAirJump" type="Node" parent="Machine"]
 script = ExtResource("7_jump")
 cost = 1.0
-armed = false
 cut = 1.0
 aloft = true
 

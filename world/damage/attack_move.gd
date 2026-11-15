@@ -12,7 +12,11 @@ extends Resource
 # (`weight`), and whether it is a `heavy` one, which no blow cuts short. A walker's swing also
 # says how its arc is drawn (`slash_roll`, degrees it is tipped over from the level, and
 # `slash_flip`, for one that sweeps the other way), which is to follow the clip once the clip
-# is his. Every number is a placeholder of Roberto's to set.
+# is his. A swing made beside the walker and not before it says how far to their right its
+# box stands (`aside`, in metres; to their left when it is less than nothing: a rider's sweep),
+# and one that does not turn the walker toward what they are locked on says so (`turns`: a
+# mount is not wheeled round by its rider's arm). Every number is a placeholder of Roberto's
+# to set.
 
 # =================================================================================================
 # ELEMENTS
@@ -35,3 +39,5 @@ extends Resource
 @export var heavy: bool = false
 @export var slash_roll: float = 0.0
 @export var slash_flip: bool = false
+@export var aside: float = 0.0
+@export var turns: bool = true

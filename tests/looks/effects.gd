@@ -23,6 +23,10 @@ extends Node
 # picture as the leader would cast it (SpellStudio) and lays them side by side as
 # SHOTS/icons.png, in the order given.
 #
+# `SHOT_SADDLE` (any value) has the leader sweep from the saddle at a foe standing beside the
+# mount, once on its right and once on its left, seen from behind and above, as
+# SHOTS/saddle_right.png and SHOTS/saddle_left.png.
+#
 # `SHOT_SWINGS` (a number) has the leader swing their sword so many times at a foe standing
 # before them, seen as the game's camera sees it, as SHOTS/swings.png.
 #
@@ -48,6 +52,8 @@ const FOES_APART: float = 3.0
 const STURDY: int = 100000
 const SWING_AHEAD: float = 1.75
 const SWING_EVERY: float = 0.75
+const HORSE: String = "res://characters/beasts/spectral_horse.tres"
+const BESIDE: float = 1.8
 
 # =================================================================================================
 # HOOKS
@@ -89,6 +95,8 @@ func _ready() -> void:
 		await _shoot_icons()
 	if OS.has_environment("SHOT_SWINGS"):
 		await _shoot_swings(world, spot, eye)
+	if OS.has_environment("SHOT_SADDLE"):
+		await _shoot_saddle(world, spot, eye)
 	SaveManager.delete_journey(GameState.save_data.journey)
 	get_tree().quit()
 	pass
@@ -243,6 +251,43 @@ func _shoot_swings(world: Overworld, spot: Vector3, eye: Camera3D) -> void:
 			clock += get_process_delta_time()
 		tiles.append(_whole())
 	_save(tiles, "swings")
+	band.queue_free()
+	pass
+
+# Has the leader, mounted, sweep at a foe standing beside the mount on its right, then on its
+# left, and saves a sheet of each.
+func _shoot_saddle(world: Overworld, spot: Vector3, eye: Camera3D) -> void:
+	var hero: PlayerBody = world.player
+	hero.safe_for(99999.0)
+	hero.saddle(load(HORSE) as Beast)
+	var band: EnemyGroup = await _band(world, hero, spot + Vector3.RIGHT * BESIDE)
+	for side: float in [1.0, -1.0]:
+		hero.global_position = spot
+		hero.heading = Vector3.FORWARD
+		hero.face(Vector3.FORWARD)
+		hero.reset_physics_interpolation()
+		band.foes[0].global_position = world.terrain.ground_at(spot + Vector3.RIGHT * BESIDE
+				* side)
+		band.foes[1].global_position = world.terrain.ground_at(spot + Vector3.BACK * 60.0)
+		for foe: Foe in band.foes:
+			foe.reset_physics_interpolation()
+		eye.global_position = spot + Vector3(0.0, 4.0, 5.5)
+		eye.look_at(spot + Vector3.UP * HIGH)
+		await _frames(SETTLE)
+		var tiles: Array[Image] = []
+		var clock: float = 0.0
+		var pressed: bool = false
+		for age: String in _ages():
+			while clock < float(age):
+				if not pressed:
+					hero.press(MotionInput.ATTACK)
+					pressed = true
+				await get_tree().process_frame
+				clock += get_process_delta_time()
+			tiles.append(_whole())
+		_save(tiles, "saddle_%s" % ("right" if side > 0.0 else "left"))
+		await _frames(SETTLE)
+	hero.saddle(null)
 	band.queue_free()
 	pass
 

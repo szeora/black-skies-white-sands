@@ -99,6 +99,10 @@ is a placeholder of mine for him to restyle.
   HUD's slots show the spells' pictures. The keys are 1 Left, 2 Up, 3 Right, 4 Down.
   **Left open**: a name needs a keyboard (no on-screen one), and moving along a row of
   cells does not choose, a press does.
+- **Fighting from the saddle** (architecture §15): a rider's attack is a sweep down the side a
+  foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
+  long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not
+  built: what a blow does to a rider, companions fighting mounted.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

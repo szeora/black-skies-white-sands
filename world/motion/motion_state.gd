@@ -17,6 +17,9 @@ extends State
 # A rider's mount bursts as the walker does on foot, on nodes of its own with a horse's numbers
 # (`RideDash`, `RideAirJump`, `RideAirDash`, `RideDashJump`; Roberto, November 2026, after Elden
 # Ring's spectral steed), and does nothing else a walker in the air or on its feet may do.
+# A rider fights from the saddle (Roberto, November 2026): whatever state the legs are in, an
+# attack made riding is the mount's sweep (`opener_now()`, `sweeps()`), and a spell takes
+# longer to cast (`cast_share`, `cast_share_now()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -27,6 +30,7 @@ extends State
 @export var opener: AttackMove = null
 @export var armed: bool = true
 @export var skill: StringName = &""
+@export var cast_share: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -124,6 +128,23 @@ func air_jump_now() -> MotionState:
 # The jump a walker springs out of a dash with now: its mount's, riding, or its own.
 func dash_jump_now() -> MotionState:
 	return ride_dash_jump if walker.riding() else dash_jump
+
+# The swing an attack pressed now is, out of this state: the mount's sweep, riding, to the
+# side a foe is on; else this state's own opener, or none for the combo's next.
+func opener_now() -> AttackMove:
+	if walker.riding() and ride is MotionRide:
+		return (ride as MotionRide).sweep()
+	return opener
+
+# Whether every swing out of this state now is the one it opens with, however it is pressed,
+# and none of the combo's: a rider sweeps, and sweeps again.
+func sweeps() -> bool:
+	return walker.riding() and ride is MotionRide
+
+# How many times longer a spell takes to cast out of this state now: the mount's own share,
+# riding, or this state's.
+func cast_share_now() -> float:
+	return ride.cast_share if walker.riding() and ride != null else cast_share
 
 # The state a walker on its feet belongs in right now: riding on a mount, running or walking
 # where it is asked to go, standing otherwise.

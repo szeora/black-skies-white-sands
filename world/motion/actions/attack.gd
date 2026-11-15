@@ -35,6 +35,7 @@ const SLASH: PackedScene = preload("res://world/effects/library/slash.tscn")
 const HIT: PackedScene = preload("res://world/effects/library/hit.tscn")
 const SLASH_HIGH: float = 1.1
 const SLASH_SHARE: float = 0.75
+const SIDE_TURN: float = 1.0
 
 # -------------------------------------------------------------------------------------------------
 
@@ -61,20 +62,26 @@ var _charged: bool = false
 # =================================================================================================
 
 # Chooses the swing to make now and counts it as a step of the combo; false when the way the
-# walker moves has no attack (swimming, riding), or for a swing chained in the air. A swing
+# walker moves has no attack (swimming), or for a swing chained in the air. A swing
 # pressed afresh is the legs' own where they have one (but, for one who knows how, a swing
-# out of a dash mid-combo is the combo's next); one chained is always the combo's next.
+# out of a dash mid-combo is the combo's next); one chained is always the combo's next. A
+# rider's is always the mount's sweep, pressed afresh or chained, and no step of the combo.
 func take_up(fresh: bool) -> bool:
 	var legs: MotionState = walker.legs()
 	var steps: Array[AttackMove] = swings()
 	if legs == null or not legs.armed or steps.is_empty():
 		return false
+	var opening: AttackMove = legs.opener_now()
 	var keeps: bool = walker.sword.keeps_chain and legs is MotionDash \
 			and not walker.airborne and walker.combo_step > 0
 	_from_dash = false
 	_charged = false
-	if fresh and legs.opener != null and not keeps:
-		move = legs.opener
+	if opening != null and legs.sweeps():
+		move = opening
+		_last = false
+		return true
+	if fresh and opening != null and not keeps:
+		move = opening
 		_from_dash = legs is MotionDash
 	elif walker.airborne:
 		return false
@@ -153,8 +160,7 @@ func physics(delta: float) -> State:
 	_held = _held and input.held_attack
 	if not _opened and _clock >= move.active_from:
 		_opened = true
-		walker.hit_box.open(_blow(), _box(), walker, _last and walker.sword.breaks_on_last,
-				false, self)
+		_open_box(_blow(), _last and walker.sword.breaks_on_last)
 		_show_slash()
 		_loose_spells()
 	elif _opened and not _closed and _clock >= move.active_until and not held_open:
@@ -163,8 +169,7 @@ func physics(delta: float) -> State:
 		walker.hit_box.close(self)
 		if walker.sword.echo_share > 0.0:
 			_echo_left = ECHO_TIME
-			walker.hit_box.open(maxi(roundi(float(_blow()) * walker.sword.echo_share), 1),
-					_box(), walker, false, false, self)
+			_open_box(maxi(roundi(float(_blow()) * walker.sword.echo_share), 1), false)
 	elif _echo_left > 0.0:
 		_echo_left -= delta
 		if _echo_left <= 0.0:
@@ -173,7 +178,8 @@ func physics(delta: float) -> State:
 	if _closed:
 		if legs != _legs_then and legs.bursts():
 			return waiting
-		if walker.sword.charged != null and _held and not _charged and not walker.airborne:
+		if walker.sword.charged != null and _held and not _charged and not walker.airborne \
+				and not legs.sweeps():
 			move = walker.sword.charged
 			_from_dash = false
 			_last = true
@@ -192,7 +198,8 @@ func physics(delta: float) -> State:
 # =================================================================================================
 
 # Begins the move in hand from its start: turned toward what the walker is locked on, or the
-# way steered, and, from a standstill or a walk, stepping into the blow at the move's `carry`.
+# way steered (unless it is a move that does not turn them), and, from a standstill or a walk,
+# stepping into the blow at the move's `carry`.
 func _start() -> void:
 	_clock = 0.0
 	_fresh = true
@@ -205,7 +212,7 @@ func _start() -> void:
 	var toward: Vector3 = walker.quarry_way()
 	if toward == Vector3.ZERO:
 		toward = input.want
-	if toward.length() > 0.01:
+	if move.turns and toward.length() > 0.01:
 		walker.face(toward)
 	if not walker.airborne and Walker.flat(walker.velocity).length() < move.carry:
 		walker.velocity = Vector3(walker.heading.x * move.carry, walker.velocity.y,
@@ -231,13 +238,24 @@ func _loose_spells() -> void:
 		walker.spell_book.loose_from_swing(spell, walker, one.loose_share)
 	pass
 
+# Opens the walker's hit box for a blow of the move in hand: before them, or, for a move made
+# beside them, about them and as far to that side as the move says.
+func _open_box(blow: int, breaking: bool) -> void:
+	var beside: bool = not is_zero_approx(move.aside)
+	walker.hit_box.open(blow, _box(), walker, breaking, beside, self)
+	if beside:
+		walker.hit_box.position.x += move.aside
+	pass
+
 # Shows the swing's arc before the walker, carried with them: as far out as the blow reaches,
-# tipped over and turned as the move has it. Bare hands show none.
+# tipped over and turned as the move has it, and turned to the side of a move made beside
+# them. Bare hands show none.
 func _show_slash() -> void:
 	if walker.weapon == null:
 		return
-	var facing: Basis = Basis.looking_at(walker.heading).rotated(walker.heading,
-			deg_to_rad(move.slash_roll))
+	var way: Vector3 = walker.heading if is_zero_approx(move.aside) \
+			else walker.heading.rotated(Vector3.UP, -signf(move.aside) * SIDE_TURN)
+	var facing: Basis = Basis.looking_at(way).rotated(way, deg_to_rad(move.slash_roll))
 	var made: Effect = Effect.spawn(SLASH, walker, walker.global_position
 			+ Vector3.UP * SLASH_HIGH, facing)
 	made.scale = Vector3(-1.0 if move.slash_flip else 1.0, 1.0, 1.0) * _box().z * SLASH_SHARE

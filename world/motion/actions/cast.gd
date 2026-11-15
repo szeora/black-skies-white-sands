@@ -23,6 +23,7 @@ var slot: int = -1
 var _clock: float = 0.0
 var _fresh: bool = false
 var _loosed: bool = false
+var _stretch: float = 1.0
 
 # =================================================================================================
 # METHODS
@@ -43,11 +44,13 @@ func take_up(press: StringName) -> bool:
 # HOOKS
 # =================================================================================================
 
-# Begins the cast, turned toward what the walker is locked on.
+# Begins the cast, turned toward what the walker is locked on, and learns how much longer it
+# takes out of the way the walker moves now.
 func enter() -> void:
 	_clock = 0.0
 	_fresh = true
 	_loosed = false
+	_stretch = walker.legs().cast_share_now() if walker.legs() != null else 1.0
 	var toward: Vector3 = walker.quarry_way()
 	if toward.length() > 0.01:
 		walker.face(toward)
@@ -59,14 +62,15 @@ func exit() -> void:
 	walker.stop_action()
 	pass
 
-# Counts the cast: the spell is set off at its mark, and the cast is over when its time is.
+# Counts the cast: the spell is set off at its mark, and the cast is over when its time is,
+# both as much later as the way the walker moves has a cast take (riding).
 func physics(delta: float) -> State:
 	if _fresh:
 		_fresh = false
-		walker.show_action(clip, time)
+		walker.show_action(clip, time * _stretch)
 	_clock += delta
 	walker.pace_share = pace
-	if not _loosed and _clock >= release:
+	if not _loosed and _clock >= release * _stretch:
 		_loosed = true
 		walker.spell_book.loose(slot, walker)
-	return waiting if _clock >= time else null
+	return waiting if _clock >= time * _stretch else null

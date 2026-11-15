@@ -1294,8 +1294,9 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   the way every press does: into the buffer, and `ActionReady` hands it to **`ActionCast`**
   (`world/motion/actions/cast.gd`, a third state of the torso machine, the leader's alone),
   which plays the cast on the upper body, looses the spell at its `release` mark and holds
-  nobody's legs: **a spell is cast on the move**. A blow that reels the leader before the mark
-  loses the cast and spends no cooldown. Companions do not cast.
+  nobody's legs: **a spell is cast on the move**, and from the saddle, half again as slowly
+  (`MotionState.cast_share`). A blow that reels the leader before the mark loses the cast and
+  spends no cooldown. Companions do not cast.
 - **A swing may loose a spell.** A sword skill can name a spell of its own or a slot of the
   Grimoire (`SwordSkill.looses`, `looses_slot`), and `ActionAttack` asks the book for it as the
   swing's blow opens: `SpellBook.loose_from_swing()` compiles it as the mage would cast it and
@@ -1717,7 +1718,21 @@ World (Node3D)
   never slides, crouches, kicks off or runs along a wall, climbs a ledge, flies, glides, dives or
   runs on water, and the tree's own dashes (`Charge`, `Blink`) stay on foot: whether a skill
   should change a mount's is Roberto's to say. The numbers are placeholders (28 m/s for half
-  a second on the ground; 24 m/s in the air). The leader's machine announces its jumps and dashes (`jumped`,
+  a second on the ground; 24 m/s in the air). **A rider fights from the saddle** (Roberto,
+  November 2026, after Elden Ring: "a sweep to the side the game detects enemy presence", and
+  spells with "a longer cast time while mounted"). Riding and the mount's jump in the air are
+  `armed`; its dashes are not, a burst being committed. **An attack made riding is the mount's
+  sweep**, whatever state the legs are in (`MotionState.opener_now()`, `sweeps()`): down the
+  side a foe is on (`MotionRide.sweep()`: the foe locked on, else the nearest on its feet
+  within `sweep_reach` 5 m, else the right), its box beside the mount and not before it
+  (`AttackMove.aside`, 1.5 m to that side), the mount kept on its line (`AttackMove.turns`
+  off) and at its pace (`pace` 1). Pressed again it sweeps again, the side found anew; there
+  is no mounted combo, charged swing or thrust. **A spell is cast riding as on foot, taking
+  longer** (`MotionState.cast_share`, 1.5 on the Ride node, read through `cast_share_now()`
+  by `ActionCast`, which stretches its time and its release mark by it). The two sweeps are
+  `ride_sweep_right.tres` and `ride_sweep_left.tres`, their clips the combo's first two swings
+  as placeholders; what a blow does to a rider, and companions fighting mounted, are not
+  built. The leader's machine announces its jumps and dashes (`jumped`,
   `dashed`, from `StateMachine.changed`). The HUD shows the party's rows, the leader's with their
   Energy in charges (`PartyRow`, §17). **Slopes change the walk**: `grade` is the rise over run
   along the way it goes, and a climb steeper than `CLIMB_FROM` (0.2) slows it toward `CLIMB_SLOW`, a
@@ -1826,7 +1841,8 @@ World (Node3D)
   `combo_1`, `combo_2`, `combo_3`). **Every swing counts as a step of the combo, a lunge or a jump
   attack too** (`Walker.combo_step`), so a lunge is followed by the second swing and the third; the
   last step ends the combo. The count is kept `chain_time` (1 s) after a swing and then starts over.
-  Swimming, riding, lying fallen and a dive are not `armed` and have no attack. **The swing is
+  Swimming, lying fallen, a dive and a mount's dashes are not `armed` and have no attack;
+  riding has one swing of its own, the sweep (above, "A rider fights from the saddle"). **The swing is
   counted on the action's own clock**, never read off the clip (the clips are borrowed placeholders,
   fitted to the move's time): the hit box opens at `active_from` and closes at `active_until`.
   **Until the window has closed the swing is committed** (`holds_legs()`: no jump, dash or slide,

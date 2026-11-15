@@ -104,7 +104,10 @@ fiction as display text.
   way of moving is a new state node with its numbers as exports and the swing it opens, never
   a flag on `Walker`; presses go through `MotionState`'s tables. A rider's mount has bursts of
   its own as nodes (`RideDash`, `RideAirJump`, `RideAirDash`, `RideDashJump`): it dashes the way
-  it faces and jumps twice, and never slides, climbs, flies or glides. What a walker does on the
+  it faces and jumps twice, and never slides, climbs, flies or glides. **Its rider fights from
+  the saddle**: an attack riding is the mount's sweep down the side a foe is on
+  (`MotionRide.sweep()`, the swing's box set aside by `AttackMove.aside`), and a spell takes
+  longer to cast (`MotionState.cast_share`). What a walker does on the
   move is its other machine's (`Actions`, `world/motion/actions/`): an ActionState never
   writes velocity, and its clip plays on the upper body alone. The walker's one hit box is
   closed only by the state that opened it (`HitBox.open(..., by_whom)`, `close(by_whom)`).

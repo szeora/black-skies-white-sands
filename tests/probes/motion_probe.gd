@@ -262,9 +262,7 @@ func _check_openers() -> void:
 	_expect(slid and sliding, "and out of a slide a sliding attack, made as it slides on")
 	_hero.saddle(HORSE)
 	await _frames(4)
-	await _tap(MotionInput.ATTACK)
-	await _frames(2)
-	_expect(_state() == &"Ride" and _action() == &"Ready", "a rider has no attack yet")
+	await _check_saddle_fight(swing)
 	_hero.saddle(null)
 	await _frames(30)
 	_expect(not _mate_swung and _mate.actions != null and _mate.actions != _hero.actions,
@@ -817,6 +815,72 @@ func _check_mount() -> void:
 	pass
 
 # -------------------------------------------------------------------------------------------------
+
+# A rider fights from the saddle: an attack is the mount's sweep, down the side a foe is on
+# (the right for none, the left for one locked on there), which strikes beside the mount,
+# leaves it its pace and its way, and is made again on another press; and a spell is cast
+# riding, later than on foot.
+func _check_saddle_fight(swing: ActionAttack) -> void:
+	var ride: MotionRide = _hero.machine.find(&"Ride") as MotionRide
+	var dummy: HurtBox = null
+	for child: Node in _yard.get_children():
+		if child is HurtBox:
+			dummy = child as HurtBox
+	await _place(TARGET + Vector3(-1.5, -0.8, 0.0))
+	_hits = 0
+	await _tap(MotionInput.ATTACK)
+	var swept: bool = _action() == &"Attack" and swing.move == ride.sweep_right \
+			and _state() == &"Ride"
+	await _frames(12)
+	var paced: bool = is_equal_approx(_hero.pace_share, 1.0)
+	await _frames(14)
+	var first: int = _hits
+	await _tap(MotionInput.ATTACK)
+	var again: bool = _action() == &"Attack" and swing.move == ride.sweep_right
+	await _frames(50)
+	_expect(swept and paced and first == 1 and again and _hits == 2 and _state() == &"Ride",
+			"a rider's attack is a sweep down the mount's right, which strikes what stands "
+			+ "beside it and leaves the mount its pace; pressed again it sweeps again: "
+			+ "%d then %d struck" % [first, _hits])
+	await _place(TARGET + Vector3(1.5, -0.8, 0.0))
+	_hero.quarry = dummy
+	_hits = 0
+	await _tap(MotionInput.ATTACK)
+	var other: bool = _action() == &"Attack" and swing.move == ride.sweep_left
+	await _frames(50)
+	var kept: float = _hero.heading.dot(Vector3.FORWARD)
+	_hero.quarry = null
+	_expect(other and _hits == 1 and kept > 0.99 and ride.sweep() == ride.sweep_right,
+			"with a foe locked on to its left the sweep is down the left, and the mount is "
+			+ "not turned to it: %d struck, heading kept %.2f" % [_hits, kept])
+	await _place(HOME)
+	_hero.spell_book.learn(_hero.record, [Spell.of(Spell.Nature.OFFENSIVE, [])])
+	_hero.spell_book.rest_all()
+	await _tap(MotionInput.SPELLS[0])
+	var casting: bool = _action() == &"Cast" and _state() == &"Ride"
+	var mounted: int = await _frames_to_loose()
+	await _frames(150)
+	_hero.saddle(null)
+	await _frames(30)
+	_hero.spell_book.rest_all()
+	await _tap(MotionInput.SPELLS[0])
+	var afoot: int = await _frames_to_loose()
+	await _frames(150)
+	_hero.spell_book.learn(_hero.record, [])
+	_hero.saddle(HORSE)
+	await _frames(4)
+	_expect(casting and mounted < 120 and afoot < 120 and mounted >= afoot + 3,
+			"a rider casts, later than on foot: loosed %d frames after the press, %d afoot"
+			% [mounted, afoot])
+	pass
+
+# Waits until a spell is out in the yard, and says how many frames that took.
+func _frames_to_loose() -> int:
+	var waited: int = 0
+	while get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty() and waited < 120:
+		await _frames(1)
+		waited += 1
+	return waited
 
 # Builds the yard: level ground, a wall, a ramp, a stair of built stone, a ledge, a dummy to
 # strike, the leader and one companion behind them.
