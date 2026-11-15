@@ -647,8 +647,20 @@ func _check_casting() -> void:
 	for action: StringName in [&"move_up", &"move_down", &"move_left", &"move_right"]:
 		for event: InputEvent in InputMap.action_get_events(action):
 			walks = walks or event is InputEventJoypadButton
-	_expect(binds and not walks,
-			"the four spells are on the D-pad and on 1 to 4, and the D-pad walks no more")
+	var keyed: Dictionary[StringName, Array] = {}
+	for action: StringName in MotionInput.SPELLS:
+		keyed[action] = [0, -1]
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey:
+				keyed[action][0] = (event as InputEventKey).physical_keycode
+			elif event is InputEventJoypadButton:
+				keyed[action][1] = (event as InputEventJoypadButton).button_index
+	_expect(binds and not walks and keyed == {&"spell_down": [KEY_4, JOY_BUTTON_DPAD_DOWN],
+			&"spell_up": [KEY_2, JOY_BUTTON_DPAD_UP],
+			&"spell_right": [KEY_3, JOY_BUTTON_DPAD_RIGHT],
+			&"spell_left": [KEY_1, JOY_BUTTON_DPAD_LEFT]},
+			"the four spells are on the D-pad and on 1 to 4 as the pad lays them (1 Left, "
+			+ "2 Up, 3 Right, 4 Down), and the D-pad walks no more")
 	Input.action_press(&"move_up")
 	await _frames(30)
 	Input.action_press(&"spell_down")

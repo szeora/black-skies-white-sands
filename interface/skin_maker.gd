@@ -50,6 +50,7 @@ const NAME_SIZE: int = 24
 const READ_SIZE: int = 20
 const CARD_SIZE: int = 18
 const LABEL_SIZE: int = 16
+const MARK_SIZE: int = 26
 const PILL_ROUND: int = 64
 const CAPTION_SPACING: int = 2
 const KICKER_SPACING: int = 3
@@ -79,6 +80,7 @@ const CHARGE_RISING: float = 0.45
 const SPELL_WELL: float = 0.7
 const SPELL_COVER: float = 0.8
 const SPELL_RESTING: int = 35
+const SLOT_DIM: float = 0.25
 const CHOICE_MARK: float = 36.0
 const CHOICE_GAP: float = 12.0
 const SECTION_UNDER: int = 8
@@ -284,7 +286,9 @@ static func _bands(made: Theme, kit: Kit) -> void:
 # tab is, and keeps the line under the plate it turns over to in focus, so what is chosen and
 # what holds the focus never read as one. A switch that is on
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
-# its words inked for the focus plate Godot lays over it. Whatever is turned over as the one thing
+# its words inked for the focus plate Godot lays over it. A cell that holds a mark over a name (a
+# Principium, a shape, an element in the Grimoire) is a MarkCell, its mark inked as its words are,
+# and the one chosen of a row a MarkCellOn, underlined. Whatever is turned over as the one thing
 # in focus stands a little off its ground, on a slab (`_slab()`): every focus plate, and a
 # portrait cell or a list row once it is on the sand.
 static func _buttons(made: Theme, kit: Kit) -> void:
@@ -326,6 +330,15 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Row", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0, false),
 			_plate(kit, "lifted", 4.0, 4.0, false), StyleBoxEmpty.new())
 	made.set_constant(&"icon_max_width", &"Button", 16)
+	_button_kind(made, &"MarkCell", kit.read, LABEL_SIZE, kit, _plate(kit, "plate", 2.0, 2.0,
+			false), _plate(kit, "focus", 2.0, 2.0, false), _plate(kit, "focus", 2.0, 2.0, false))
+	_button_kind(made, &"MarkCellOn", kit.read, LABEL_SIZE, kit,
+			_underlined(_plate(kit, "plate", 2.0, 2.0, false), kit.text),
+			_underlined(_plate(kit, "focus", 2.0, 2.0, false), kit.focus_text),
+			_underlined(_plate(kit, "focus", 2.0, 2.0, false), kit.focus_text))
+	for kind: StringName in [&"MarkCell", &"MarkCellOn"]:
+		made.set_constant(&"icon_max_width", kind, MARK_SIZE)
+		made.set_constant(&"h_separation", kind, 6)
 	_button_kind(made, &"Bare", kit.slab, READ_SIZE, kit, StyleBoxEmpty.new(),
 			StyleBoxEmpty.new(), StyleBoxEmpty.new())
 	_button_kind(made, &"Aside", kit.read, LABEL_SIZE, kit, StyleBoxEmpty.new(),
@@ -572,6 +585,8 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"cover", &"SpellBar", Color(kit.well, SPELL_COVER))
 	made.set_color(&"figure", &"SpellBar", kit.text)
 	made.set_constant(&"resting", &"SpellBar", SPELL_RESTING)
+	made.set_color(&"lit", &"SlotMark", kit.text)
+	made.set_color(&"dim", &"SlotMark", Color(kit.text, SLOT_DIM))
 	pass
 
 # -------------------------------------------------------------------------------------------------

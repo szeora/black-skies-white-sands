@@ -92,6 +92,13 @@ is a placeholder of mine for him to restyle.
 - **Marks, and a spell's picture** (architecture §17): a mark for every Principium, element
   and shape (Lucide's, and five drawn here; placeholders), and `SpellStudio`, which draws a
   spell's picture from the spell itself as the faces are drawn from the models.
+- **The Grimoire rebuilt** (architecture §17): rows of written spells with their pictures,
+  marks and slots; a desk that makes a spell from its base up (a name typed, a shape and an
+  element chosen from marked cells, Principia applied, steps moved earlier or later); the
+  spell's picture, words and numbers beside it and its slots laid out as the D-pad. The
+  HUD's slots show the spells' pictures. The keys are 1 Left, 2 Up, 3 Right, 4 Down.
+  **Left open**: a name needs a keyboard (no on-screen one), and moving along a row of
+  cells does not choose, a press does.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

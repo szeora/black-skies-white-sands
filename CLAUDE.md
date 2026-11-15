@@ -159,6 +159,12 @@ fiction as display text.
   cast's own looks, so a new shape that says how several of it stand and how large its look
   is (`arrange()`, `form_size()`, `form_reach()`) is drawn rightly without touching the
   studio. `tests/look.sh effects` with `SHOT_ICONS` shoots them.
+- **The Grimoire makes a spell from its base up** (architecture §17): a name (the player's;
+  until then made from its element and shape), a shape and an element as rows of marked
+  cells (`MarkCell`), the ten Principia as cells in his order, and steps that are taken in
+  hand and moved earlier or later. Its cells are made once and repainted, never rebuilt, so
+  the keys stay put. **The four slots are the D-pad's, and on a keyboard 1 Left, 2 Up,
+  3 Right, 4 Down**; slot numbers in a save are Down, Up, Right, Left and do not move.
 - **A spell is a recipe, and what it does is compiled, never stored** (the `[Action]` branch;
   architecture §13a): `SpellCompiler.compile()` is the one place its behaviour is decided, and
   the Grimoire's words and the cast both come from that plan. **A spell is a base the player

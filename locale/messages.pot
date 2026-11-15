@@ -37,8 +37,12 @@ msgstr ""
 msgid "%d of %d march"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:24
+#: interface/pause/tabs/grimoire.gd:39
 msgid "%d of %d pages"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.gd:40
+msgid "%d of %d steps open. More are found out in the world."
 msgstr ""
 
 #: interface/saves/save_browser.gd:175
@@ -137,11 +141,11 @@ msgstr ""
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
-#: magic/shapes/beam.tres:9
+#: magic/shapes/beam.tres:11
 msgid "A beam is held from the hand, striking on along its length."
 msgstr ""
 
-#: magic/shapes/bolt.tres:9
+#: magic/shapes/bolt.tres:11
 msgid "A bolt flies from the hand."
 msgstr ""
 
@@ -157,7 +161,7 @@ msgstr ""
 msgid "A celestial weaver of mirages, who lets enemies strike at what they think they see."
 msgstr ""
 
-#: magic/shapes/circle.tres:9
+#: magic/shapes/circle.tres:11
 msgid "A circle strikes round the caster."
 msgstr ""
 
@@ -217,7 +221,7 @@ msgstr ""
 msgid "A foe it strikes can make no blow for 2 seconds."
 msgstr ""
 
-#: magic/shapes/glyph.tres:9
+#: magic/shapes/glyph.tres:11
 msgid "A glyph is set on the ground at the aim, and strikes a moment later."
 msgstr ""
 
@@ -253,7 +257,7 @@ msgstr ""
 msgid "A quality sets every option under it; change one by hand and it reads Custom."
 msgstr ""
 
-#: magic/elements/blood.tres:17 magic/elements/blood.tres:9
+#: magic/elements/blood.tres:10 magic/elements/blood.tres:19
 msgid "A quarter of what its blows take comes back as Life."
 msgstr ""
 
@@ -329,7 +333,7 @@ msgstr ""
 msgid "A triton tide-singer whose song moves the party as one current."
 msgstr ""
 
-#: magic/shapes/wave.tres:9
+#: magic/shapes/wave.tres:11
 msgid "A wave sweeps ahead through everything in its way."
 msgstr ""
 
@@ -357,7 +361,7 @@ msgstr ""
 msgid "Aftershock"
 msgstr ""
 
-#: magic/elements/air.tres:16 magic/elements/air.tres:8
+#: magic/elements/air.tres:18 magic/elements/air.tres:9
 msgid "Air"
 msgstr ""
 
@@ -365,15 +369,15 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: characters/skills/principia/regression.tres:14
+#: characters/skills/principia/regression.tres:16
 msgid "All returns to what it was: harm cleansed and turned back, Life returned, an enemy's gains reverted."
 msgstr ""
 
-#: characters/skills/principia/calamity.tres:14
+#: characters/skills/principia/calamity.tres:16
 msgid "All things end: finishing blows, harm to the whole line, power drawn from one's own wounds."
 msgstr ""
 
-#: characters/skills/principia/convergence.tres:14
+#: characters/skills/principia/convergence.tres:16
 msgid "All things flow together: stacks drawn together, bursts chained, the party striking as one."
 msgstr ""
 
@@ -453,10 +457,6 @@ msgstr ""
 msgid "Anything since your last save is lost."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:21
-msgid "Apply a Principium to begin."
-msgstr ""
-
 #: interface/saves/save_browser.gd:29
 msgid "Apr"
 msgstr ""
@@ -517,7 +517,7 @@ msgstr ""
 msgid "Bare stone, waiting to be furnished."
 msgstr ""
 
-#: magic/shapes/beam.tres:8
+#: magic/shapes/beam.tres:10
 msgid "Beam"
 msgstr ""
 
@@ -549,7 +549,7 @@ msgstr ""
 msgid "Blink"
 msgstr ""
 
-#: magic/elements/blood.tres:16 magic/elements/blood.tres:8
+#: magic/elements/blood.tres:18 magic/elements/blood.tres:9
 msgid "Blood"
 msgstr ""
 
@@ -557,7 +557,7 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:231
+#: interface/pause/tabs/grimoire.gd:439
 msgid "Blow"
 msgstr ""
 
@@ -565,7 +565,7 @@ msgstr ""
 msgid "Body"
 msgstr ""
 
-#: magic/elements/bolt.tres:19 magic/elements/bolt.tres:9 magic/shapes/bolt.tres:8
+#: magic/elements/bolt.tres:10 magic/elements/bolt.tres:21 magic/shapes/bolt.tres:10
 msgid "Bolt"
 msgstr ""
 
@@ -573,7 +573,7 @@ msgstr ""
 msgid "Boulder"
 msgstr ""
 
-#: magic/elements/bramble.tres:17 magic/elements/bramble.tres:8
+#: magic/elements/bramble.tres:19 magic/elements/bramble.tres:9
 msgid "Bramble"
 msgstr ""
 
@@ -593,7 +593,7 @@ msgstr ""
 msgid "Buy: %d Sora"
 msgstr ""
 
-#: characters/skills/principia/calamity.tres:12
+#: characters/skills/principia/calamity.tres:14
 msgid "Calamity"
 msgstr ""
 
@@ -637,7 +637,7 @@ msgstr ""
 msgid "Celestial"
 msgstr ""
 
-#: characters/skills/principia/change.tres:13
+#: characters/skills/principia/change.tres:15
 msgid "Change"
 msgstr ""
 
@@ -669,7 +669,7 @@ msgstr ""
 msgid "Choose an item on the left"
 msgstr ""
 
-#: core/settings.gd:49 magic/shapes/circle.tres:8
+#: core/settings.gd:49 magic/shapes/circle.tres:10
 msgid "Circle"
 msgstr ""
 
@@ -705,7 +705,7 @@ msgstr ""
 msgid "Controls"
 msgstr ""
 
-#: characters/skills/principia/convergence.tres:12
+#: characters/skills/principia/convergence.tres:14
 msgid "Convergence"
 msgstr ""
 
@@ -713,7 +713,7 @@ msgstr ""
 msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:228 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:436 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -729,7 +729,7 @@ msgstr ""
 msgid "Could not load %s (%s). The Output panel says why."
 msgstr ""
 
-#: characters/skills/principia/creation.tres:13
+#: characters/skills/principia/creation.tres:15
 msgid "Creation"
 msgstr ""
 
@@ -769,7 +769,7 @@ msgstr ""
 msgid "Danterós"
 msgstr ""
 
-#: magic/elements/dark.tres:17 magic/elements/dark.tres:8
+#: magic/elements/dark.tres:19 magic/elements/dark.tres:9
 msgid "Dark"
 msgstr ""
 
@@ -813,7 +813,7 @@ msgstr ""
 msgid "Distance"
 msgstr ""
 
-#: characters/skills/principia/divergence.tres:12
+#: characters/skills/principia/divergence.tres:14
 msgid "Divergence"
 msgstr ""
 
@@ -821,7 +821,7 @@ msgstr ""
 msgid "Divergence and Domination: a spell in flight turns toward its foe, and lands a little more for every foe already struck."
 msgstr ""
 
-#: characters/skills/principia/domination.tres:14
+#: characters/skills/principia/domination.tres:16
 msgid "Domination"
 msgstr ""
 
@@ -837,7 +837,7 @@ msgstr ""
 msgid "Dorn"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:19
+#: interface/pause/tabs/grimoire.gd:34
 msgid "Down"
 msgstr ""
 
@@ -865,7 +865,7 @@ msgstr ""
 msgid "Dry Grass"
 msgstr ""
 
-#: magic/elements/bolt.tres:10 magic/elements/bolt.tres:20
+#: magic/elements/bolt.tres:11 magic/elements/bolt.tres:22
 msgid "Each strike arcs to a foe nearby for half its damage."
 msgstr ""
 
@@ -877,7 +877,11 @@ msgstr ""
 msgid "Eagle Talisman"
 msgstr ""
 
-#: magic/elements/earth.tres:16 magic/elements/earth.tres:8
+#: interface/pause/tabs/grimoire.tscn:126
+msgid "Earlier"
+msgstr ""
+
+#: magic/elements/earth.tres:18 magic/elements/earth.tres:9
 msgid "Earth"
 msgstr ""
 
@@ -887,6 +891,10 @@ msgstr ""
 
 #: characters/roster/eldryn.tres:17
 msgid "Eldryn"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.tscn:85
+msgid "Element"
 msgstr ""
 
 #: items/library/elk_signet.tres:8
@@ -901,7 +909,7 @@ msgstr ""
 msgid "Energy"
 msgstr ""
 
-#: characters/skills/principia/equilibrium.tres:12
+#: characters/skills/principia/equilibrium.tres:14
 msgid "Equilibrium"
 msgstr ""
 
@@ -921,7 +929,7 @@ msgstr ""
 msgid "Every burst of a spell breaks out a second time, at half."
 msgstr ""
 
-#: characters/skills/principia/equilibrium.tres:14
+#: characters/skills/principia/equilibrium.tres:16
 msgid "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
 msgstr ""
 
@@ -973,7 +981,7 @@ msgstr ""
 msgid "Finesse"
 msgstr ""
 
-#: magic/elements/fire.tres:19 magic/elements/fire.tres:8
+#: magic/elements/fire.tres:21 magic/elements/fire.tres:9
 msgid "Fire"
 msgstr ""
 
@@ -1029,7 +1037,7 @@ msgstr ""
 msgid "Global Illumination"
 msgstr ""
 
-#: magic/shapes/glyph.tres:8
+#: magic/shapes/glyph.tres:10
 msgid "Glyph"
 msgstr ""
 
@@ -1065,7 +1073,7 @@ msgstr ""
 msgid "Great Golem"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:13
+#: interface/pause/tabs/grimoire.tscn:14
 msgid "Grimoire"
 msgstr ""
 
@@ -1301,7 +1309,7 @@ msgstr ""
 msgid "It splits into one part more."
 msgstr ""
 
-#: magic/elements/earth.tres:17 magic/elements/earth.tres:9
+#: magic/elements/earth.tres:10 magic/elements/earth.tres:19
 msgid "It staggers what it strikes, even through a wind-up."
 msgstr ""
 
@@ -1309,7 +1317,7 @@ msgstr ""
 msgid "It stays where it is and strikes on for a while."
 msgstr ""
 
-#: magic/elements/air.tres:17 magic/elements/air.tres:9
+#: magic/elements/air.tres:10 magic/elements/air.tres:19
 msgid "It throws back what it strikes."
 msgstr ""
 
@@ -1405,7 +1413,11 @@ msgstr ""
 msgid "Last played %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:19
+#: interface/pause/tabs/grimoire.tscn:132
+msgid "Later"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.gd:34
 msgid "Left"
 msgstr ""
 
@@ -1437,7 +1449,7 @@ msgstr ""
 msgid "Life Potion"
 msgstr ""
 
-#: magic/elements/light.tres:16 magic/elements/light.tres:8
+#: magic/elements/light.tres:18 magic/elements/light.tres:9
 msgid "Light"
 msgstr ""
 
@@ -1589,7 +1601,7 @@ msgstr ""
 msgid "Mystic"
 msgstr ""
 
-#: interface/panels/new_game.tscn:61
+#: interface/panels/new_game.tscn:61 interface/pause/tabs/grimoire.tscn:59
 msgid "Name"
 msgstr ""
 
@@ -1597,7 +1609,7 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:58
+#: interface/pause/tabs/grimoire.tscn:64
 msgid "Nature"
 msgstr ""
 
@@ -1617,7 +1629,7 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:20
+#: interface/pause/tabs/grimoire.gd:36
 msgid "New Spell"
 msgstr ""
 
@@ -1665,7 +1677,7 @@ msgstr ""
 msgid "Nothing in this pocket"
 msgstr ""
 
-#: characters/skills/principia/change.tres:15
+#: characters/skills/principia/change.tres:17
 msgid "Nothing stays as it was: variety rewarded, and becoming something else."
 msgstr ""
 
@@ -1713,7 +1725,7 @@ msgstr ""
 msgid "On the Roster"
 msgstr ""
 
-#: characters/skills/principia/divergence.tres:14
+#: characters/skills/principia/divergence.tres:16
 msgid "One becomes many: blows split across enemies, criticals, images of oneself."
 msgstr ""
 
@@ -1769,7 +1781,7 @@ msgstr ""
 msgid "Pause"
 msgstr ""
 
-#: characters/skills/principia/perpetuity.tres:12
+#: characters/skills/principia/perpetuity.tres:14
 msgid "Perpetuity"
 msgstr ""
 
@@ -1941,7 +1953,7 @@ msgstr ""
 msgid "Poise"
 msgstr ""
 
-#: magic/elements/poison.tres:19 magic/elements/poison.tres:8
+#: magic/elements/poison.tres:21 magic/elements/poison.tres:9
 msgid "Poison"
 msgstr ""
 
@@ -1965,7 +1977,7 @@ msgstr ""
 msgid "Previous Pocket"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:69
+#: interface/pause/tabs/grimoire.tscn:97
 msgid "Principia"
 msgstr ""
 
@@ -2089,7 +2101,7 @@ msgstr ""
 msgid "Reflections"
 msgstr ""
 
-#: characters/skills/principia/regression.tres:12
+#: characters/skills/principia/regression.tres:14
 msgid "Regression"
 msgstr ""
 
@@ -2133,7 +2145,7 @@ msgstr ""
 msgid "Reversal"
 msgstr ""
 
-#: characters/skills/principia/revocation.tres:12
+#: characters/skills/principia/revocation.tres:14
 msgid "Revocation"
 msgstr ""
 
@@ -2149,7 +2161,7 @@ msgstr ""
 msgid "Ride the Lift"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:19
+#: interface/pause/tabs/grimoire.gd:34
 msgid "Right"
 msgstr ""
 
@@ -2261,7 +2273,7 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:128
+#: interface/pause/tabs/grimoire.tscn:197
 msgid "Set In"
 msgstr ""
 
@@ -2275,6 +2287,10 @@ msgstr ""
 
 #: core/graphics.gd:29
 msgid "Shadows"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.tscn:75
+msgid "Shape"
 msgstr ""
 
 #: core/settings.gd:49
@@ -2397,7 +2413,7 @@ msgstr ""
 msgid "Stay close when we move on."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:81
+#: interface/pause/tabs/grimoire.tscn:109
 msgid "Steps"
 msgstr ""
 
@@ -2433,8 +2449,8 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:203
-msgid "Take Back"
+#: interface/pause/tabs/grimoire.tscn:138
+msgid "Take Off"
 msgstr ""
 
 #: interface/pause/tabs/inventory.gd:505
@@ -2461,7 +2477,7 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:241
+#: interface/pause/tabs/grimoire.gd:457
 msgid "Tear Out"
 msgstr ""
 
@@ -2481,7 +2497,7 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:23
+#: interface/pause/tabs/grimoire.gd:38
 msgid "The Grimoire is full: tear a page out first."
 msgstr ""
 
@@ -2585,7 +2601,7 @@ msgstr ""
 msgid "The sands were loud enough for both of us."
 msgstr ""
 
-#: characters/skills/principia/domination.tres:16
+#: characters/skills/principia/domination.tres:18
 msgid "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
 msgstr ""
 
@@ -2613,7 +2629,7 @@ msgstr ""
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:22
+#: interface/pause/tabs/grimoire.gd:37
 msgid "This nature is not written yet."
 msgstr ""
 
@@ -2701,7 +2717,7 @@ msgstr ""
 msgid "Unlimited"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:19
+#: interface/pause/tabs/grimoire.gd:34
 msgid "Up"
 msgstr ""
 
@@ -2765,7 +2781,7 @@ msgstr ""
 msgid "Wares"
 msgstr ""
 
-#: magic/elements/water.tres:17 magic/elements/water.tres:8
+#: magic/elements/water.tres:19 magic/elements/water.tres:9
 msgid "Water"
 msgstr ""
 
@@ -2773,7 +2789,7 @@ msgstr ""
 msgid "Water Stride"
 msgstr ""
 
-#: magic/shapes/wave.tres:8
+#: magic/shapes/wave.tres:10
 msgid "Wave"
 msgstr ""
 
@@ -2785,39 +2801,39 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:103
+#: interface/pause/tabs/grimoire.tscn:174
 msgid "What It Does"
 msgstr ""
 
-#: characters/skills/principia/creation.tres:15
+#: characters/skills/principia/creation.tres:17
 msgid "What is made, grows: allies made, and Life that grows back."
 msgstr ""
 
-#: characters/skills/principia/perpetuity.tres:14
+#: characters/skills/principia/perpetuity.tres:16
 msgid "What is, endures: effects that do not fade, Actions that come again, standing when one should fall."
 msgstr ""
 
-#: magic/elements/fire.tres:20 magic/elements/fire.tres:9
+#: magic/elements/fire.tres:10 magic/elements/fire.tres:22
 msgid "What it strikes burns on for a while."
 msgstr ""
 
-#: magic/elements/dark.tres:18 magic/elements/dark.tres:9
+#: magic/elements/dark.tres:10 magic/elements/dark.tres:20
 msgid "What it strikes is cursed, and takes more from every blow for a while."
 msgstr ""
 
-#: magic/elements/light.tres:17 magic/elements/light.tres:9
+#: magic/elements/light.tres:10 magic/elements/light.tres:19
 msgid "What it strikes is dazzled, and makes no blow for a moment."
 msgstr ""
 
-#: magic/elements/poison.tres:20 magic/elements/poison.tres:9
+#: magic/elements/poison.tres:10 magic/elements/poison.tres:22
 msgid "What it strikes is poisoned, and rots on for long."
 msgstr ""
 
-#: magic/elements/bramble.tres:18 magic/elements/bramble.tres:9
+#: magic/elements/bramble.tres:10 magic/elements/bramble.tres:20
 msgid "What it strikes is rooted where it stands for a moment."
 msgstr ""
 
-#: magic/elements/water.tres:18 magic/elements/water.tres:9
+#: magic/elements/water.tres:10 magic/elements/water.tres:20
 msgid "What it strikes is slowed for a while."
 msgstr ""
 
@@ -2825,7 +2841,7 @@ msgstr ""
 msgid "What the tower asks of you, and what the sands ask back, will be written here."
 msgstr ""
 
-#: characters/skills/principia/revocation.tres:14
+#: characters/skills/principia/revocation.tres:16
 msgid "What was given can be taken back: enemy Actions struck out, boons stripped, Power denied, damage refused."
 msgstr ""
 
@@ -2881,7 +2897,7 @@ msgstr ""
 msgid "Wraith Coven"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:31
+#: interface/pause/tabs/grimoire.tscn:32
 msgid "Written"
 msgstr ""
 

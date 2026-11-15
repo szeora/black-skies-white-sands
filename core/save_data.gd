@@ -447,6 +447,15 @@ func write_spell(spell: Spell) -> int:
 	spells_changed.emit()
 	return spells.size() - 1
 
+# Names the spell on a page of the Grimoire (its mage's to give; none is no name, and it is
+# then called by what it is made of); false for no such page.
+func rename_spell(page: int, title: String) -> bool:
+	if page < 0 or page >= spells.size():
+		return false
+	spells[page].title = title.strip_edges().left(Spell.TITLE_MOST)
+	spells_changed.emit()
+	return true
+
 # Tears a page out of the Grimoire: the slot that cast it is left empty, and the slots of the
 # pages after it follow them down.
 func erase_spell(page: int) -> bool:

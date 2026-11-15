@@ -1402,7 +1402,7 @@ weapon, the one held going back to the bag),
 `buy(article)` (a merchant). **The Grimoire is the run's**: `spells` (the pages written, 24 at
 most) and `casts` (which page each of the four slots casts, Down, Up, Right, Left);
 `write_spell()` (a spell already written is found again, one not sound or of more steps than
-are open refused),
+are open refused; what is kept is a copy, name and all), `rename_spell()`,
 `erase_spell()`, `equip_spell(slot, page)` (out of whichever slot held it), `slot_of()` and
 `equipped_spells()`, each saying `spells_changed`, which the world answers by handing the four
 to the leader's `SpellBook`. A fresh journey starts with four placeholder spells written and set
@@ -2704,6 +2704,7 @@ its inks, never from a constant of its own):
 | `LifeBar` | `well`, `fill`, `lost` | The well; `Palette.LIFE`; `Palette.GLARE`, what a blow took |
 | `ChargeBar` | `well`, `fill`, `rising` | The well; `Palette.ENERGY`; 45% of it, refilling |
 | `SpellBar` | `well`, `cover`, `figure` | A slot's well; a resting spell's cover; its seconds |
+| `SlotMark` | `lit`, `dim` | The arm of the D-pad a spell is set in; the other three, 25% |
 | `Face` | `well`, `unmet_well`, `unmet` | Its dark plate; a paler one and a black shape, not met |
 | `SkillChart` | `faint`, `line`, `open`, `held` | 12, 30, 75 and 100% of the text's ink |
 
@@ -2906,9 +2907,10 @@ this one bar.
 `interface/world/spell_bar.gd`, after Deadlock's abilities; `WorldHud.watch_spells()`; Roberto,
 November 2026, who moved them there from the foot of the screen's middle, where a boss's bar
 stands): a slot each, laid out as the D-pad that casts them, Up over Left and Right over Down. A
-spell has no picture and no name, so a slot shows its recipe, a band a step in its Principium's
-colour, the first at the top; while its cooldown runs the bands are faint, the part still to wait is
-covered from the top and the seconds left stand on it; an empty slot is its well alone. **The Sora
+slot shows its spell's picture, drawn from the spell's own effects as the leader would cast it now
+(`SpellStudio`, asked again twice a second, so a ring put on changes it); while its cooldown runs
+the picture is faint, the part still to wait is covered from the top and the seconds left stand on
+it; an empty slot is its well alone. **The Sora
 the party carries stands at the bottom right, after Elden Ring's runes** (`SoraCounter`,
 `interface/widgets/sora_counter.gd`): it reads the purse every frame, and when it changes shows what
 was gained or spent over the figure ("+28", "-12"), holds it a moment and runs it down while the
@@ -3214,18 +3216,39 @@ how many pixels a unit takes zoomed all the way out (`fit`) and where the view's
 (`middle`), and holds the view to its chart when it moves (`moved`).
 
 **Grimoire** (`GrimoireTab`, `interface/pause/tabs/grimoire.gd`; §13a). **Where the leader writes
-spells**, a page of its own that pauses the game. On the left panel the spells written, each called
-by its Principia in their order with the slot it is set in, under **New Spell**, and how many pages
-are filled. On the centre one the spell in hand: its nature (Offensive alone can be chosen yet: the
-others are shown and barred), **the ten Principia always in their order**, one already applied spent
-and carrying its step's number, the steps applied so far with the places still open after them and
-**Take Back**, and **how many steps the journey has open of the ten there can be**
+spells**, a page of its own that pauses the game, rebuilt in November 2026 when Roberto found the
+list of text buttons it was "needs a lot of work before it can be considered a proper interface".
+**On the left panel the spells written, a row each** under **New Spell**: the spell's picture drawn
+from its own effects (`SpellIcon`), its name, the marks of what it is made of in order (its shape,
+its element when it has one, its steps), and the slot it is set in drawn as the D-pad with that arm
+lit (`SlotMark`, `interface/widgets/slot_mark.gd`); under them, how many pages are filled.
+
+**On the centre one the desk, where the spell in hand is made from its base up.** Its **Name**, a
+text field: the mage's to give, and until then made from its element and its shape ("Fire Circle",
+`made_name()`), which the field shows as its placeholder; a written spell renamed is renamed on its
+page (`SaveData.rename_spell()`). Its **Nature** (Offensive alone can be chosen yet: the others are
+shown and barred). Its **Shape** and its **Element**, each a row of cells, a mark over a name, the
+one chosen underlined (the skin's button kinds MarkCell and MarkCellOn). **The ten Principia always in their
+order**, as cells of the same kind: one already applied is spent and carries its step's number in
+its corner. Then the **Steps** applied so far, in order, with the places still open after them:
+**a step is taken in hand by pressing it and moved Earlier or Later or Taken Off**, since a step
+changes the spell as the ones before it left it and their order is meaning; with none in hand the
+last is meant. And **how many steps the journey has open of the ten there can be**
 (`SaveData.steps_open`, `Spell.STEPS_FIRST` 2 of `Spell.STEPS_MOST` 10; more are found out in the
-world, §13a). On the right one **what the spell does, line by line, its cooldown and what one blow
-lands, compiled as the leader would cast it now** (`Character.plan_of()`, so a ring put on changes
-the words), and **Set In**, the four slots (Down, Up, Right, Left): setting a spell writes it when
-it is not written yet and takes it out of whichever slot held it (`SaveData.write_spell()`,
-`equip_spell()`); a written one can be **Torn Out**. Its buttons are the skin's plain ones.
+world, §13a). **Every cell of the desk is made once and repainted**, so the keys stay where they
+are as the spell changes; only the steps and the right panel are built anew.
+
+**On the right one the spell**: its picture large, with its name and what kind it is; **what it
+does, line by line, its cooldown and what one blow lands, compiled as the leader would cast it now**
+(`Character.plan_of()`, so a ring put on changes the words and the picture); and **Set In**, the
+four slots laid out as the D-pad that casts them, Up over Left and Right over Down: setting a spell
+writes it when it is not written yet, name and all, and takes it out of whichever slot held it
+(`SaveData.write_spell()`, `equip_spell()`); a written one can be **Torn Out**.
+
+Two things it does not do. **Moving along a row does not choose** (a cell is pressed to choose it):
+the skill's option rows have the focus choose, and here the pointer gives the focus to what it
+passes over, so a spell would be remade by moving the mouse across the page. **A name needs a
+keyboard**: there is no on-screen one, so on a controller a spell keeps the name made for it.
 
 **Skills** (`SkillsTab`, `interface/pause/tabs/skills.gd`; "Skills" is a placeholder name, and so is
 every skill's; §13). **Where the leader buys nodes of the tree of skills with Sora, each one a
@@ -4013,7 +4036,7 @@ the code and the data is the source language, and no translation ships yet. The 
 | `jump` (again) | Space | A (Cross) | In the air: held at a ledge within reach it climbs onto it, free; pressed, it kicks off a wall beside the leader, free, or else jumps once more, as high as the first, for a charge of Energy; held on, with the skills for it, it flies (for Energy) or falls slowly |
 | `dash` | Shift | B (Circle) | A tap dashes for a charge of stamina (once in mid-air too); held, it runs half again as fast — or, with Accessibility's `keep_running`, runs on from a dash until the leader stops walking. The party follows. Bindings saved as `slide` are read as `dash` |
 | `attack` | Left mouse | R1 | The Base Attack, made on the move: the combo's next swing, or a swing of its own out of a run, a dash, a slide and the air, each a step of the combo; pressed again in a swing's recovery it chains the next; held through a swing, with the skill for it, it ends the combo on a heavy swing |
-| `spell_down` / `spell_up` / `spell_right` / `spell_left` | 1 / 2 / 3 / 4 | D-pad Down / Up / Right / Left | Cast the spell set in that slot (§13a), on the move. **The D-pad no longer walks the leader**: it was taken off the four `move_*` actions, and still walks every menu through `ui_*` |
+| `spell_left` / `spell_up` / `spell_right` / `spell_down` | 1 / 2 / 3 / 4 | D-pad Left / Up / Right / Down | Cast the spell set in that slot (§13a); the keys run as the pad lays them, Roberto's order (November 2026) |
 | `lock` | Q, middle mouse | R3 | Locks on the foe nearest the middle of the screen, or lets it go; while locked, a flick of the mouse or the right stick moves the lock |
 | `crouch` | Ctrl | L3 | Held, crouches; on the move down a slope or a stair, in a dash, out of a climb or just after either, it slides instead, free, for as long as it is held and has speed; pressed in the air, with the skill for it, it dives at the ground for a charge |
 | `select` | Left mouse, E | A (Cross) | Taking a menu entry or a button |

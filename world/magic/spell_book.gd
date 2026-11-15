@@ -2,7 +2,8 @@ class_name SpellBook
 extends Node
 
 # The four spells a mage has ready, and their cooldowns (Roberto, November 2026: four set
-# spells on the D-pad's Down, Up, Right and Left, each with a cooldown of its own). It is a
+# spells on the D-pad's Down, Up, Right and Left, each with a cooldown of its own; on a
+# keyboard they are 1 Left, 2 Up, 3 Right and 4 Down, as the pad lays them). It is a
 # node of the walker who casts; it keeps no spell of its own, only which the run has equipped
 # (`learn()`), and compiles one as it is cast, with what its mage wears and holds at that
 # moment, so the cast is always the plan the Grimoire shows. Casting has the plan's first

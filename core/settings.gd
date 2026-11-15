@@ -41,8 +41,8 @@ const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector
 		Vector2i(2560, 1440), Vector2i(3840, 2160)]
 
 const BINDABLE: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right",
-		&"jump", &"dash", &"crouch", &"attack", &"lock", &"spell_down", &"spell_up",
-		&"spell_right", &"spell_left", &"interact", &"mount", &"feature",
+		&"jump", &"dash", &"crouch", &"attack", &"lock", &"spell_left", &"spell_up",
+		&"spell_right", &"spell_down", &"interact", &"mount", &"feature",
 		&"select", &"cancel", &"pause", &"map", &"quick_save", &"quick_load", &"tab_left",
 		&"tab_right", &"focus_left", &"focus_right"]
 
