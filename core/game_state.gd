@@ -176,13 +176,6 @@ func by_race(roll: Array[Character]) -> Array[Array]:
 func dreamer() -> Race:
 	return load(DREAMER) as Race
 
-# -------------------------------------------------------------------------------------------------
-
-# Rests everyone at the tower: Life whole again, the party home.
-func rest() -> void:
-	save_data.rest_everyone()
-	pass
-
 # =================================================================================================
 # HOOKS
 # =================================================================================================

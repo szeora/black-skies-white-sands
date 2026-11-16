@@ -50,7 +50,7 @@ unique_name_in_owner = true
 [node name="Muster" parent="Stations" instance=ExtResource("4_station")]
 transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 7.78, 1.2, -7.78)
 kind = 0
-display_name = "Choose who marches"
+display_name = "Choose Who Marches"
 tint = Color(0.4, 0.52, 0.64, 1)
 
 [node name="Forge" parent="Stations" instance=ExtResource("4_station")]
@@ -62,13 +62,13 @@ tint = Color(0.64, 0.46, 0.34, 1)
 [node name="Berth" parent="Stations" instance=ExtResource("4_station")]
 transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -7.78, 1.2, 7.78)
 kind = 2
-display_name = "Rest until morning"
+display_name = "Rest Until Morning"
 tint = Color(0.44, 0.56, 0.46, 1)
 
 [node name="Mirror" parent="Stations" instance=ExtResource("4_station")]
 transform = Transform3D(0.9762, 0, -0.2169, 0, 1, 0, 0.2169, 0, 0.9762, 3.72, 17.2, 16.75)
 kind = 3
-display_name = "Look in the mirror"
+display_name = "Look in the Mirror"
 plate = false
 
 [node name="Frame" type="MeshInstance3D" parent="Stations/Mirror"]

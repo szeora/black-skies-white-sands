@@ -66,6 +66,9 @@ var _bound_for: int = -1
 var _boarding: float = 0.0
 var _beacons: Node3D = null
 var _someone_down: bool = false
+var _sites: Array[RestSite] = []
+var _site: RestSite = null
+var _leaving: bool = false
 
 # =================================================================================================
 # METHODS
@@ -87,6 +90,23 @@ func dust_colour(at: Vector3) -> Color:
 # The active world has one shared sea.
 func waters() -> Array[WaterBody]:
 	return [sea]
+
+# Travels to a site found, as the Map asks (Roberto, November 2026, after Elden Ring): refused
+# while a fight is on; otherwise the party stands there (in the Tower, for the Tower) once the
+# world is loaded anew behind a fade. Says whether it set off.
+func travel_to(site: StringName) -> bool:
+	if _leaving or aggro.on or SceneManager.busy() or not save_data.knows_site(site):
+		return false
+	if site == SaveData.TOWER_SITE:
+		save_data.in_world = false
+	else:
+		var there: RestSite = _site_named(site)
+		if there == null:
+			return false
+		save_data.in_world = true
+		save_data.world_position = there.arrival()
+	_reload()
+	return true
 
 # =================================================================================================
 # HOOKS
@@ -140,7 +160,9 @@ func _ready() -> void:
 	add_child(_beacons)
 	_raise_beacons()
 	PauseMenu.shown.connect(_on_menu_shown)
+	PauseMenu.travel_wanted.connect(_on_travel_wanted)
 	save_data.step_opened.connect(_on_step_opened)
+	save_data.site_found.connect(_on_site_found)
 	aggro = AggroWatch.new()
 	aggro.name = "Aggro"
 	add_child(aggro)
@@ -179,8 +201,13 @@ func _process(delta: float) -> void:
 # Remembers where the party stands and which way its leader faces; and once the packs have
 # given up a fight that left a companion fallen, they get up.
 func _physics_process(_delta: float) -> void:
+	if _leaving:
+		return
 	save_data.world_position = Vector2(player.global_position.x, player.global_position.z)
 	save_data.world_heading = player.rotation.y
+	_site = _site_near()
+	if _site != null:
+		save_data.find_site(_site.key)
 	var inside: bool = tower.holds(player.global_position)
 	if inside != _indoors:
 		_cross_threshold(inside)
@@ -194,6 +221,8 @@ func _exit_tree() -> void:
 		DevMonitors.unwatch(called)
 	if PauseMenu.shown.is_connected(_on_menu_shown):
 		PauseMenu.shown.disconnect(_on_menu_shown)
+	if PauseMenu.travel_wanted.is_connected(_on_travel_wanted):
+		PauseMenu.travel_wanted.disconnect(_on_travel_wanted)
 	pass
 
 # =================================================================================================
@@ -242,10 +271,13 @@ func _show_prompt() -> void:
 	pass
 
 # What pressing interact would do where the leader stands, in the order `_on_interacted()` does
-# it: take a relic, use the Tower, talk to an NPC, banter with a companion; empty for nothing.
+# it: take a relic, rest at a site, use the Tower, talk to an NPC, banter with a companion;
+# empty for nothing.
 func _offered() -> String:
 	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
 		return _relic.cue()
+	if _site != null:
+		return _site.cue()
 	if not tower.cue().is_empty():
 		return tower.cue()
 	if not npcs.cue().is_empty():
@@ -329,11 +361,18 @@ func _open_sight() -> void:
 	RenderingServer.global_shader_parameter_set(&"sight_body", SIGHT_BODY)
 	pass
 
-# Wires one pack, relic or NPC, or deletes it outright if this run already cleared, gathered
-# or recruited it.
+# Wires one pack, relic, NPC or site to rest at, or deletes it outright if this run already
+# cleared, gathered or recruited it. A boss a save cleared before bosses were kept for good
+# is kept now (a save of 16), so a rest never brings it back.
 func _adopt(child: Node) -> void:
+	var site: RestSite = child as RestSite
+	if site != null:
+		_sites.append(site)
+		return
 	var group: EnemyGroup = child as EnemyGroup
 	if group != null:
+		if group.boss and save_data.encounters_cleared.has(group.key):
+			save_data.keep_beaten(group.key)
 		if save_data.encounters_cleared.has(group.key):
 			actors.remove_child(group)
 			group.queue_free()
@@ -405,13 +444,18 @@ func _seen(at: Vector3, was: float, snap: bool) -> float:
 
 # -------------------------------------------------------------------------------------------------
 
-# Takes what lies within reach, uses whatever of the Tower the party stands by (a station, the
-# lift, a resident), or talks to whoever they are standing by.
+# Takes what lies within reach, rests at the site the party stands by, uses whatever of the
+# Tower they stand by (a station, the lift, a resident), or talks to whoever they are standing
+# by.
 func _on_interacted() -> void:
 	if player.is_frozen():
 		return
 	if _relic != null and is_instance_valid(_relic) and _relic.takeable():
 		_take(_relic)
+		return
+	if _site != null:
+		_show(rest_panel)
+		rest_panel.open(save_data, _site.key, tr(_site.display_name), _site.arrival())
 		return
 	if tower.interact():
 		return
@@ -513,7 +557,7 @@ func _on_pack_fallen(group: EnemyGroup) -> void:
 	for beast: Nightmare in group.encounter.foes:
 		for spoil: Item in beast.loot:
 			loot.append(spoil.duplicate() as Item)
-	save_data.reward(group.key, group.encounter.currency, loot)
+	save_data.reward(group.key, group.encounter.currency, loot, group.boss)
 	for spoil: Item in loot:
 		hud.notice_item(spoil.article, spoil.count)
 	if group.encounter.opens_step:
@@ -526,13 +570,14 @@ func _on_pack_fallen(group: EnemyGroup) -> void:
 
 # Someone of the party fell. A companion lies where they fell until the fight is over. The
 # leader falling is the fight lost: the Sora carried stays where they fell
-# (`SaveData.fall()`), and the party wakes at the Tower.
+# (`SaveData.fall()`), and the party wakes at the last site rested at.
 func _on_party_fell(one: Walker) -> void:
 	if one.record == null:
 		return
 	if one != player:
 		_someone_down = true
 		return
+	_leaving = true
 	player.freeze(PlayerBody.Hold.DEFEAT)
 	save_data.fall(player.global_position)
 	_someone_down = false
@@ -608,7 +653,7 @@ func _wire_tower() -> void:
 	for panel: Control in [party_panel, tower_panel, rest_panel, lift_panel]:
 		panel.connect(&"closed", _shut)
 	party_panel.changed.connect(_on_party_changed)
-	rest_panel.rested.connect(tower.settle_folk)
+	rest_panel.rested.connect(_on_rested)
 	lift_panel.chosen.connect(_on_floor_chosen)
 	pass
 
@@ -694,6 +739,52 @@ func _board(delta: float) -> void:
 func _on_lift_arrived(_index: int) -> void:
 	if tower.lift.carries(player):
 		followers.alight(player)
+	pass
+
+# A rest is over: the Tower's folk settle again, and if bands beaten came back the world is
+# loaded anew behind a fade, the party standing where they rested.
+func _on_rested(returning: bool) -> void:
+	tower.settle_folk()
+	if returning:
+		_reload()
+	pass
+
+# The Map asked to travel to a site.
+func _on_travel_wanted(site: StringName) -> void:
+	travel_to(site)
+	pass
+
+# A site to rest at was found: the news says so across the top.
+func _on_site_found(key: StringName) -> void:
+	var site: RestSite = _site_named(key)
+	if site == null:
+		return
+	hud.announce(tr("Rest Site Found: %s") % tr(site.display_name))
+	AudioManager.play_sound(&"raise")
+	pass
+
+# The site to rest at the leader stands within reach of, or none.
+func _site_near() -> RestSite:
+	for site: RestSite in _sites:
+		if site.within(player.global_position):
+			return site
+	return null
+
+# The site to rest at a key names in this world, or none.
+func _site_named(key: StringName) -> RestSite:
+	for site: RestSite in _sites:
+		if site.key == key:
+			return site
+	return null
+
+# Leaves the world for itself again, behind a fade: what the save says now (where the party
+# stands, which bands are beaten) is what the world is loaded with. Nothing more of where the
+# party walks is kept in the meantime.
+func _reload() -> void:
+	_leaving = true
+	_shut()
+	player.freeze(PlayerBody.Hold.PANEL)
+	SceneManager.go_to(SceneManager.WORLD)
 	pass
 
 # Opens a panel and holds the party still behind it.

@@ -137,7 +137,7 @@ msgstr ""
 msgid "A New Companion"
 msgstr ""
 
-#: world/overworld.gd:502
+#: world/overworld.gd:546
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
@@ -617,6 +617,10 @@ msgstr ""
 msgid "Canyon"
 msgstr ""
 
+#: world/overworld.tscn:290
+msgid "Canyon Mouth"
+msgstr ""
+
 #: world/terrain/scatter/canyon_pines.tres:12
 msgid "Canyon Pine"
 msgstr ""
@@ -665,6 +669,10 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
+#: world/tower/tower.tscn:53
+msgid "Choose Who Marches"
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:40
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
@@ -679,6 +687,10 @@ msgstr ""
 
 #: world/layout.tres:46
 msgid "City"
+msgstr ""
+
+#: world/overworld.tscn:295
+msgid "City Gate"
 msgstr ""
 
 #: characters/races/colossus.tres:8
@@ -961,7 +973,7 @@ msgstr ""
 msgid "Every swing throws a short wave of Change, at a quarter of what the spell does."
 msgstr ""
 
-#: interface/panels/rest.gd:64
+#: interface/panels/rest.gd:74
 msgid "Everyone rests and mends."
 msgstr ""
 
@@ -1013,6 +1025,10 @@ msgstr ""
 msgid "Forest"
 msgstr ""
 
+#: world/overworld.tscn:300
+msgid "Forest Edge"
+msgstr ""
+
 #: characters/skills/library/divergence/fork.tres:9 magic/modifiers/fork.tres:7
 msgid "Fork"
 msgstr ""
@@ -1061,11 +1077,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:288
+#: world/overworld.gd:320
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:288
+#: world/overworld.gd:320
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1345,15 +1361,15 @@ msgstr ""
 msgid "It travels with a lesser copy of itself, and passes through what it strikes."
 msgstr ""
 
-#: interface/pause/pause.gd:530
+#: interface/pause/pause.gd:538
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:529
+#: interface/pause/pause.gd:537
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:528
+#: interface/pause/pause.gd:536
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1453,7 +1469,7 @@ msgstr ""
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:498 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
+#: interface/pause/pause.gd:506 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1517,6 +1533,10 @@ msgstr ""
 msgid "Long"
 msgstr ""
 
+#: world/tower/tower.tscn:71
+msgid "Look in the Mirror"
+msgstr ""
+
 #: core/graphics.gd:24 core/graphics.gd:48
 msgid "Low"
 msgstr ""
@@ -1533,11 +1553,11 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:255
+#: world/overworld.gd:287
 msgid "Make Small Talk with %s"
 msgstr ""
 
-#: core/settings.gd:80 interface/pause/tabs/map.tscn:13
+#: core/settings.gd:80 interface/pause/tabs/map.tscn:14
 msgid "Map"
 msgstr ""
 
@@ -1681,6 +1701,10 @@ msgstr ""
 msgid "Not saved yet"
 msgstr ""
 
+#: interface/pause/tabs/map.gd:67
+msgid "Not while something is after the party."
+msgstr ""
+
 #: items/item.gd:47
 msgid "Nothing"
 msgstr ""
@@ -1689,7 +1713,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:656
+#: world/overworld.gd:701
 msgid "Nothing happens."
 msgstr ""
 
@@ -2045,11 +2069,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:558
+#: interface/pause/pause.gd:566
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:542
+#: interface/pause/pause.gd:550
 msgid "Quick saved."
 msgstr ""
 
@@ -2057,23 +2081,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:515
+#: interface/pause/pause.gd:523
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:453
+#: interface/pause/pause.gd:461
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:452 interface/pause/pause.gd:515
+#: interface/pause/pause.gd:460 interface/pause/pause.gd:523
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:514
+#: interface/pause/pause.gd:522
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:514
+#: interface/pause/pause.gd:522
 msgid "Quit to the title?"
 msgstr ""
 
@@ -2085,7 +2109,7 @@ msgstr ""
 msgid "Raise a Tier: %d Sora"
 msgstr ""
 
-#: interface/panels/tower.tscn:33
+#: interface/panels/tower.tscn:33 world/tower/tower.tscn:59
 msgid "Raise the Tower"
 msgstr ""
 
@@ -2149,8 +2173,24 @@ msgstr ""
 msgid "Rest"
 msgstr ""
 
+#: world/overworld.gd:762
+msgid "Rest Site Found: %s"
+msgstr ""
+
+#: interface/pause/tabs/map.tscn:62
+msgid "Rest Sites"
+msgstr ""
+
+#: world/tower/tower.tscn:65
+msgid "Rest Until Morning"
+msgstr ""
+
 #: interface/panels/rest.tscn:19
 msgid "Rest and Mend"
+msgstr ""
+
+#: world/rest_site.gd:44
+msgid "Rest at %s"
 msgstr ""
 
 #: interface/settings/keys.tscn:71
@@ -2257,7 +2297,7 @@ msgstr ""
 msgid "Screen Shake"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141 interface/pause/tabs/skills.gd:188
+#: interface/pause/tabs/map.gd:187 interface/pause/tabs/skills.gd:188
 msgid "Scroll Wheel"
 msgstr ""
 
@@ -2493,7 +2533,7 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:256
+#: world/overworld.gd:288
 msgid "Talk with %s"
 msgstr ""
 
@@ -2553,6 +2593,10 @@ msgstr ""
 msgid "The White Desert"
 msgstr ""
 
+#: interface/panels/rest.gd:76
+msgid "The bands beaten are back."
+msgstr ""
+
 #: interface/settings/access.gd:15
 msgid "The camera shakes when the leader takes a blow."
 msgstr ""
@@ -2573,11 +2617,11 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:539
+#: interface/pause/pause.gd:547
 msgid "The journey cannot be saved here."
 msgstr ""
 
-#: interface/panels/rest.gd:71
+#: interface/panels/rest.gd:85
 msgid "The journey is saved."
 msgstr ""
 
@@ -2605,16 +2649,16 @@ msgstr ""
 msgid "The next node costs %d Sora."
 msgstr ""
 
-#: interface/panels/rest.gd:72
-msgid "The night went unkept."
-msgstr ""
-
-#: world/overworld.gd:539
+#: world/overworld.gd:584
 msgid "The party falls."
 msgstr ""
 
 #: interface/settings/access.gd:15
 msgid "The party, the spells and the Sora stay on the screen, where they would show only in a fight or as they change."
+msgstr ""
+
+#: interface/panels/rest.gd:86
+msgid "The rest went unkept."
 msgstr ""
 
 #: dialogue/library/greeting.tres:15
@@ -2637,7 +2681,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:555
+#: interface/pause/pause.gd:563
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -2645,7 +2689,7 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:524
+#: interface/pause/pause.gd:532
 msgid "This journey has not been saved yet."
 msgstr ""
 
@@ -2695,6 +2739,14 @@ msgstr ""
 
 #: characters/skills/library/change/transmute.tres:9 magic/modifiers/transmute.tres:7
 msgid "Transmute"
+msgstr ""
+
+#: interface/pause/tabs/map.gd:70
+msgid "Travel"
+msgstr ""
+
+#: interface/pause/tabs/map.gd:70
+msgid "Travel to %s?"
 msgstr ""
 
 #: core/settings.gd:49
@@ -2905,7 +2957,7 @@ msgstr ""
 msgid "Worth"
 msgstr ""
 
-#: interface/panels/rest.gd:57 interface/panels/service.gd:15
+#: interface/panels/rest.gd:66 interface/panels/service.gd:15
 msgid "Wounds to Mend"
 msgstr ""
 
@@ -2957,7 +3009,7 @@ msgstr ""
 msgid "chooses"
 msgstr ""
 
-#: interface/pause/pause.gd:397
+#: interface/pause/pause.gd:405
 msgid "closes"
 msgstr ""
 
@@ -2965,15 +3017,15 @@ msgstr ""
 msgid "continues"
 msgstr ""
 
-#: interface/pause/pause.gd:326 interface/pause/pause.gd:425 interface/pause/pause.gd:586
+#: interface/pause/pause.gd:334 interface/pause/pause.gd:433 interface/pause/pause.gd:594
 msgid "goes back"
 msgstr ""
 
-#: interface/pause/pause.gd:393
+#: interface/pause/pause.gd:401
 msgid "hides the centre"
 msgstr ""
 
-#: interface/pause/pause.gd:396
+#: interface/pause/pause.gd:404
 msgid "hides the list"
 msgstr ""
 
@@ -2985,7 +3037,7 @@ msgstr ""
 msgid "less"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:143
+#: interface/pause/tabs/map.gd:189
 msgid "lifts every pin"
 msgstr ""
 
@@ -2993,7 +3045,7 @@ msgstr ""
 msgid "more"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:126
+#: interface/pause/tabs/map.gd:172
 msgid "no pins yet"
 msgstr ""
 
@@ -3005,7 +3057,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:294
+#: interface/pause/pause.gd:302
 msgid "opens"
 msgstr ""
 
@@ -3013,7 +3065,7 @@ msgstr ""
 msgid "placeholder art"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:140
+#: interface/pause/tabs/map.gd:186
 msgid "places pins"
 msgstr ""
 
@@ -3021,15 +3073,15 @@ msgstr ""
 msgid "returns to the profile"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:137
+#: interface/pause/tabs/map.gd:183
 msgid "sets or lifts a pin"
 msgstr ""
 
-#: interface/pause/pause.gd:392
+#: interface/pause/pause.gd:400
 msgid "shows the centre"
 msgstr ""
 
-#: interface/pause/pause.gd:395
+#: interface/pause/pause.gd:403
 msgid "shows the list"
 msgstr ""
 
@@ -3037,7 +3089,7 @@ msgstr ""
 msgid "skills, card and story"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:138
+#: interface/pause/tabs/map.gd:184
 msgid "stops marking"
 msgstr ""
 
@@ -3045,12 +3097,16 @@ msgstr ""
 msgid "takes the node"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:142
+#: interface/pause/tabs/map.gd:188
 msgid "the whole map"
 msgstr ""
 
 #: interface/pause/tabs/skills.gd:189
 msgid "the whole tree"
+msgstr ""
+
+#: interface/pause/tabs/map.gd:191
+msgid "travels to the site in focus"
 msgstr ""
 
 #: core/settings.gd:439
@@ -3061,7 +3117,7 @@ msgstr ""
 msgid "worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/map.gd:141 interface/pause/tabs/skills.gd:188
+#: interface/pause/tabs/map.gd:187 interface/pause/tabs/skills.gd:188
 msgid "zoom"
 msgstr ""
 
@@ -3069,7 +3125,7 @@ msgstr ""
 msgid "{name}, {calling}, still standing. Mostly."
 msgstr ""
 
-#: interface/pause/tabs/map.gd:127
+#: interface/pause/tabs/map.gd:173
 msgid "%d pin set"
 msgid_plural "%d pins set"
 msgstr[0] ""

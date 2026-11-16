@@ -16,6 +16,10 @@ signal ended()
 
 # -------------------------------------------------------------------------------------------------
 
+const GROUP: StringName = &"aggro_watch"
+
+# -------------------------------------------------------------------------------------------------
+
 @export var grace: float = 3.0
 
 # -------------------------------------------------------------------------------------------------
@@ -28,6 +32,12 @@ var _calm: float = 0.0
 # METHODS
 # =================================================================================================
 
+# Whether a fight is on in the world running now, for what may not be done in one (travel):
+# false where there is no world.
+static func fight_on(tree: SceneTree) -> bool:
+	var watch: AggroWatch = tree.get_first_node_in_group(GROUP) as AggroWatch
+	return watch != null and watch.on
+
 # Whether any band is after the party right now.
 func hunted() -> bool:
 	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
@@ -39,6 +49,11 @@ func hunted() -> bool:
 # =================================================================================================
 # HOOKS
 # =================================================================================================
+
+# Stands where whoever asks whether a fight is on can find it.
+func _ready() -> void:
+	add_to_group(GROUP)
+	pass
 
 # Begins a fight the tick a band is after the party, and ends it once none has been for a
 # moment.

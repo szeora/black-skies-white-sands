@@ -12,7 +12,8 @@ extends Node
 # (`confirm`); the `party` page on the Dreamer's profile, on that of a companion with a cognomen
 # (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
 # `journal`; the `map` (the party stood off the Tower and turned, so its arrow shows apart from
-# the Tower's star); and the `system` page. Each is saved as SHOTS/name.png
+# the Tower's star, and every site to rest at found, so their rows and marks show); and the
+# `system` page. Each is saved as SHOTS/name.png
 # and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3 Ultra, "keep" for the
 # player's own; Low by default). Asked for `stars` (never by default), it walks every portrait of
 # the Party page and prints, for each, whether any star of their constellation stands behind their
@@ -157,12 +158,17 @@ func _shoot_pages() -> void:
 	await _shot("grimoire")
 	var stood: Vector2 = run.world_position
 	var faced: float = run.world_heading
+	var found: Array[StringName] = run.sites_found.duplicate()
 	run.world_position = MAP_SPOT
 	run.world_heading = MAP_FACING
+	for node: Node in get_tree().get_nodes_in_group(RestSite.GROUP):
+		if not run.knows_site((node as RestSite).key):
+			run.sites_found.append((node as RestSite).key)
 	PauseMenu.open_page(&"map")
 	await _shot("map")
 	run.world_position = stood
 	run.world_heading = faced
+	run.sites_found = found
 	if _wanted.has("skills") or _wanted.has("growing") or _wanted.has("listed"):
 		PauseMenu.open_page(&"skills")
 		await _shot("skills")

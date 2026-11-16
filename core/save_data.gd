@@ -20,6 +20,7 @@ signal flag_set(key: StringName, value: int)
 signal quest_advanced(key: StringName, stage: int)
 signal spells_changed()
 signal step_opened(open: int)
+signal site_found(key: StringName)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -29,6 +30,7 @@ const RING_TIER_CAP: int = 5
 const SPELL_SLOTS: int = 4
 const SPELLS_MOST: int = 24
 const NO_SPELL: int = -1
+const TOWER_SITE: StringName = &"tower"
 
 # -------------------------------------------------------------------------------------------------
 
@@ -40,6 +42,10 @@ const NO_SPELL: int = -1
 
 @export var relics_found: Array[StringName] = []
 @export var encounters_cleared: Array[StringName] = []
+@export var bosses_beaten: Array[StringName] = []
+@export var sites_found: Array[StringName] = []
+@export var last_site: StringName = TOWER_SITE
+@export var last_site_at: Vector2 = Vector2.ZERO
 @export var in_world: bool = false
 @export var world_position: Vector2 = Vector2.ZERO
 @export var world_heading: float = 0.0
@@ -381,13 +387,16 @@ func match_levels() -> void:
 	pass
 
 # A band beaten out in the world: its own Sora and its foes' loot come into the run, it is
-# recorded as cleared, and everyone gets back half of the Life they had lost.
-func reward(key: StringName, sora: int, loot: Array[Item]) -> void:
+# recorded as cleared (a boss for good, `keep_beaten()`), and everyone gets back half of the
+# Life they had lost.
+func reward(key: StringName, sora: int, loot: Array[Item], boss: bool = false) -> void:
 	inventory.earn(sora)
 	for spoil: Item in loot:
 		inventory.stow(spoil)
 	if not encounters_cleared.has(key):
 		encounters_cleared.append(key)
+	if boss:
+		keep_beaten(key)
 	for one: Character in party():
 		one.recover_after_fight()
 	encounter_cleared.emit(key)
@@ -397,14 +406,54 @@ func reward(key: StringName, sora: int, loot: Array[Item]) -> void:
 
 # The leader fell (Roberto, November 2026: as a soulslike has it): the Sora carried stays where
 # they fell, to be taken back there, and what an earlier fall left and was never taken back is
-# lost; everyone is whole again and the party wakes at the Tower. Nobody scars, nobody dies.
+# lost; everyone is whole again and the party wakes at the last site rested at (the Tower until
+# another). Nobody scars, nobody dies; the bands beaten stay beaten.
 func fall(at: Vector3) -> void:
 	dropped_sora = inventory.currency
 	dropped_at = at
 	inventory.pay(dropped_sora)
 	rest_everyone()
+	if last_site != TOWER_SITE:
+		in_world = true
+		world_position = last_site_at
 	bag_changed.emit()
 	pass
+
+# Keeps a beaten band beaten for good, as a boss is: a rest brings back every other.
+func keep_beaten(key: StringName) -> void:
+	if not bosses_beaten.has(key):
+		bosses_beaten.append(key)
+	pass
+
+# Whether a site to rest at is known: the Tower always, any other once found.
+func knows_site(key: StringName) -> bool:
+	return key == TOWER_SITE or sites_found.has(key)
+
+# Finds a site to rest at, once, and says so; true the first time.
+func find_site(key: StringName) -> bool:
+	if key.is_empty() or knows_site(key):
+		return false
+	sites_found.append(key)
+	site_found.emit(key)
+	return true
+
+# Rests at a site (Roberto, November 2026, after Elden Ring's Sites of Grace): everyone is whole
+# again, the site is the one a fall wakes at, and every band beaten comes back but a boss. True
+# when any band comes back, which the world is loaded anew for.
+func rest_at(key: StringName, spot: Vector2) -> bool:
+	find_site(key)
+	last_site = key
+	last_site_at = spot
+	for one: Character in roster:
+		one.rest()
+	var kept: Array[StringName] = []
+	for cleared: StringName in encounters_cleared:
+		if bosses_beaten.has(cleared):
+			kept.append(cleared)
+	var returning: bool = kept.size() < encounters_cleared.size()
+	encounters_cleared = kept
+	party_changed.emit()
+	return returning
 
 # Takes back the Sora a fall left behind, and says how much it was.
 func reclaim() -> int:

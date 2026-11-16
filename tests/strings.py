@@ -53,7 +53,7 @@ DISPLAY_CONSTANTS = {
 }
 DATA_FIELDS = ('display_name', 'blurb', 'lore', 'text', 'story', 'outfit', 'cognomen', 'title',
                'rules', 'line', 'first_line', 'later_line', 'loosed_line')
-SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title')
+SCENE_FIELDS = ('text', 'tooltip_text', 'placeholder_text', 'title', 'display_name')
 CONNECTORS = set('a an and as at by for from in into of on or over per the to under with after '
                  'than'.split())
 STATEMENTS = {

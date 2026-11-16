@@ -14,7 +14,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 16
+const VERSION: int = 17
 const OLDEST: int = 10
 const QUICK_KEPT: int = 3
 const AUTO_KEPT: int = 3
@@ -285,6 +285,10 @@ func _pack(save_data: SaveData) -> Dictionary:
 		"tower": save_data.tower_level,
 		"found": Array(save_data.relics_found),
 		"cleared": Array(save_data.encounters_cleared),
+		"bosses": Array(save_data.bosses_beaten),
+		"sites": Array(save_data.sites_found),
+		"rested": [String(save_data.last_site), save_data.last_site_at.x,
+				save_data.last_site_at.y],
 		"abroad": save_data.in_world,
 		"spot": [save_data.world_position.x, save_data.world_position.y],
 		"heading": save_data.world_heading,
@@ -346,7 +350,10 @@ func _pack_items(roll: Array[Item]) -> Array:
 # its default where a save lacks it, and what it dropped is not read, so a save of 14 is carried by
 # its number alone. 16 gives a spell its base (Roberto, November 2026): a name, a Shape and
 # an element. A spell of 15 has none of them and is read as the shape its first Principium
-# made then (`Spell.unpacked()`), so a save of 15 too is carried by its number alone.
+# made then (`Spell.unpacked()`), so a save of 15 too is carried by its number alone. 17 keeps
+# the sites found to rest at, the last rested at and the bosses beaten for good; a save of 16
+# has none, reads as having rested at the Tower, and has a boss it beat kept when the world
+# meets the band again (`Overworld._adopt()`), so it too is carried by its number alone.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -376,6 +383,8 @@ func _migrate(raw: Dictionary) -> Dictionary:
 		carried["version"] = 15
 	if int(carried.get("version", 0)) == 15:
 		carried["version"] = 16
+	if int(carried.get("version", 0)) == 16:
+		carried["version"] = 17
 	return carried
 
 # -------------------------------------------------------------------------------------------------
@@ -410,6 +419,12 @@ func _unpack(given: Dictionary) -> SaveData:
 	for key: Variant in raw.get("cleared", []):
 		kept_clear.append(StringName(str(key)))
 	made.encounters_cleared = kept_clear
+	made.bosses_beaten = _unpack_keys(raw.get("bosses", []))
+	made.sites_found = _unpack_keys(raw.get("sites", []))
+	var rested: Array = raw.get("rested", []) as Array
+	if rested != null and rested.size() == 3 and not str(rested[0]).is_empty():
+		made.last_site = StringName(str(rested[0]))
+		made.last_site_at = Vector2(float(rested[1]), float(rested[2]))
 	made.flags = _unpack_counts(raw.get("flags", {}))
 	made.quests = _unpack_counts(raw.get("quests", {}))
 	var roll: Array[Character] = []
@@ -445,6 +460,14 @@ func _unpack(given: Dictionary) -> SaveData:
 		made.dropped_sora = maxi(int(left[0]), 0)
 		made.dropped_at = Vector3(float(left[1]), float(left[2]), float(left[3]))
 	return made
+
+# Keys kept as a list, from a stored array; anything else reads as none.
+func _unpack_keys(raw: Variant) -> Array[StringName]:
+	var kept: Array[StringName] = []
+	if raw is Array:
+		for key: Variant in raw as Array:
+			kept.append(StringName(str(key)))
+	return kept
 
 # Numbers kept under keys, from a stored dictionary; anything else reads as none.
 func _unpack_counts(raw: Variant) -> Dictionary[StringName, int]:

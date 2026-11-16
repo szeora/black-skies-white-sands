@@ -134,6 +134,14 @@ fiction as display text.
   placeholder spots for Roberto to move. With room in the party a recruit joins it; with
   three marching `RecruitPanel` asks whose place they take, or the Tower. Whoever goes to the
   Tower, and every foe that falls, leaves in mist (`Avatar.vanish()`).
+- **A rest brings the world back, after Elden Ring's Sites of Grace** (the `[Effects]` branch,
+  November 2026; architecture §15): a `RestSite` (`world/rest_site.gd`; the Tower is one,
+  `SaveData.TOWER_SITE`, rested at in its Berth) is found as the leader reaches it; resting
+  there (`SaveData.rest_at()`) mends everyone and forgets every band beaten but the bosses
+  (`bosses_beaten`), and the world is loaded anew; a fall wakes the party at the last site
+  rested at; the Map travels to a site found, never in a fight. **Whatever loads the world anew
+  goes through `Overworld._reload()`**: the world writes the party's spot into the save every
+  tick, and would write over the spot just set while the fade runs.
 - **Magic is gold, and an effect has three tones, never a colour** (the `[Effects]` branch,
   November 2026; architecture §13a and §18, the reasoning in `documents/EFFECTS.md`). A
   spell's look is its plan's `SpellElement`: pure Rún, which is gold, unless the spell was

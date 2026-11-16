@@ -67,6 +67,13 @@ func pan_by(pixels: Vector2) -> void:
 	moved.emit()
 	pass
 
+# Centres the chart on a point of it, zoomed in at least so far.
+func centre_on(at: Vector2, zoomed: float = 1.0) -> void:
+	zoom = clampf(maxf(zoom, zoomed), least, most)
+	centre = at
+	moved.emit()
+	pass
+
 # Shows the whole chart again, a point of it at the middle.
 func show_whole(at: Vector2) -> void:
 	zoom = least

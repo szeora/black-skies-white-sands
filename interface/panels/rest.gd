@@ -1,15 +1,17 @@
 class_name RestPanel
 extends PageFrame
 
-# A night's rest at the Tower: what there is to mend, as figures; the button that sleeps, which
-# mends everyone and saves the journey; and what came of it. A page as every panel of the Tower
-# is (PageFrame).
+# A rest at a site (the Tower's Berth, or a site out in the world: RestSite): what there is to
+# mend, as figures; the button that rests, which mends everyone, brings back every band beaten
+# but the bosses (SaveData.rest_at()) and saves the journey; and what came of it. A page as every
+# panel of the Tower is (PageFrame). Whether any band came back goes out with `rested`, since the
+# world is loaded anew for them.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
-signal rested()
+signal rested(returning: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -18,14 +20,21 @@ signal rested()
 @onready var sleep: Button = %Sleep
 
 var _save_data: SaveData = null
+var _site: StringName = SaveData.TOWER_SITE
+var _spot: Vector2 = Vector2.ZERO
 
 # =================================================================================================
 # METHODS
 # =================================================================================================
 
-# Opens the rest page over the run.
-func open(save_data: SaveData) -> void:
+# Opens the rest page over the run, for the site rested at (the Tower's Berth unless another is
+# named), headed with its name, and where on the map it stands.
+func open(save_data: SaveData, site: StringName = SaveData.TOWER_SITE, called: String = "",
+		spot: Vector2 = Vector2.ZERO) -> void:
 	_save_data = save_data
+	_site = site
+	_spot = spot
+	name_page(called if not called.is_empty() else tr(title))
 	tidings.text = ""
 	_refresh()
 	show()
@@ -37,7 +46,7 @@ func open(save_data: SaveData) -> void:
 # HOOKS
 # =================================================================================================
 
-# Wires the sleep button and starts hidden. Keeps its focus alive (FocusKeeper).
+# Wires the rest button and starts hidden. Keeps its focus alive (FocusKeeper).
 func _ready() -> void:
 	super()
 	FocusKeeper.watch(self)
@@ -49,7 +58,7 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Repaints the party's state: what a night would mend.
+# Repaints the party's state: what a rest would mend.
 func _refresh() -> void:
 	var hurt: int = 0
 	for one: Character in _save_data.roster:
@@ -57,19 +66,24 @@ func _refresh() -> void:
 	set_facts(facts, [[tr("Wounds to Mend"), str(hurt), Palette.LIFE]])
 	pass
 
-# Sleeps: everyone rests and mends, the run is saved, and the panel repaints.
+# Rests: everyone mends, the bands beaten come back but the bosses, the run is saved, and the
+# panel repaints.
 func _on_sleep() -> void:
 	AudioManager.play_press(&"rest")
-	GameState.rest()
-	tidings.text = "%s\n%s" % [tr("Everyone rests and mends."), _stow()]
+	var returning: bool = _save_data.rest_at(_site, _spot)
+	var said: PackedStringArray = [tr("Everyone rests and mends.")]
+	if returning:
+		said.append(tr("The bands beaten are back."))
+	said.append(_stow())
+	tidings.text = "\n".join(said)
 	_refresh()
-	rested.emit()
+	rested.emit(returning)
 	pass
 
-# Saves on its own after the night, and says whether it was kept.
+# Saves on its own after the rest, and says whether it was kept.
 func _stow() -> String:
 	return tr("The journey is saved.") if GameState.autosave(true) != null \
-			else tr("The night went unkept.")
+			else tr("The rest went unkept.")
 
 # Puts keyboard focus on the first usable control.
 func _take_focus() -> void:

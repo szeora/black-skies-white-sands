@@ -98,7 +98,7 @@ func _check_muster(world: Overworld, tower: Tower) -> void:
 	var hero: PlayerBody = world.player
 	var muster: TowerStation = tower.stations.get_node("Muster") as TowerStation
 	await _stand(hero, muster.global_position)
-	_expect(world.hud.prompt_text().contains("Choose who marches"),
+	_expect(world.hud.prompt_text().contains("Choose Who Marches"),
 			"the muster station prompts: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)
@@ -491,7 +491,7 @@ func _check_upstairs(world: Overworld, tower: Tower) -> void:
 		crowd += 1 if TowerBuilding.floor_at((child as Resident).home.y) == 1 else 0
 	_expect(crowd == 0, "and nobody else waits on Floor 1: %d" % crowd)
 	await _stand(hero, mirror.global_position)
-	_expect(world.hud.prompt_text().contains("Look in the mirror"),
+	_expect(world.hud.prompt_text().contains("Look in the Mirror"),
 			"the mirror offers a look: '%s'" % world.hud.prompt_text())
 	hero.interacted.emit()
 	await _frames(2)

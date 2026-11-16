@@ -19,6 +19,7 @@ extends Control
 
 signal marked(at: Vector2)
 signal cleared(index: int)
+signal touched(spot: Vector2)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -96,6 +97,11 @@ func mark_at(spot: Vector2) -> void:
 		cleared.emit(held)
 	else:
 		marked.emit(place_of(spot))
+	pass
+
+# Centres the sheet on a world position, zoomed in at least so far.
+func centre_on(at: Vector2, zoomed: float = 1.0) -> void:
+	view.centre_on(at, zoomed)
 	pass
 
 # Shows the whole sheet again, turned the way it was taken.
@@ -185,10 +191,13 @@ func _on_view_moved() -> void:
 	queue_redraw()
 	pass
 
-# A click on the map that never dragged: in marker mode, on the sands or on a pin.
+# A click on the map that never dragged: in marker mode, on the sands or on a pin; out of it,
+# said to whoever reads the marks (a site's mark asks to travel there).
 func _on_clicked(spot: Vector2) -> void:
 	if marking:
 		mark_at(spot)
+	else:
+		touched.emit(spot)
 	pass
 
 # Tells the view where its middle stands on the map and how many pixels a metre takes with

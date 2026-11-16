@@ -77,6 +77,7 @@
 [ext_resource type="PackedScene" path="res://world/places/mesas.tscn" id="1300_mesas"]
 [ext_resource type="PackedScene" path="res://world/places/hills.tscn" id="1300_hills"]
 [ext_resource type="PackedScene" path="res://world/places/mountain.tscn" id="1300_mountain"]
+[ext_resource type="PackedScene" path="res://world/rest_site.tscn" id="1301_site"]
 
 [node name="World" type="Node3D" unique_id=292607419]
 script = ExtResource("1_world")
@@ -226,25 +227,25 @@ key = &"husks_north"
 encounter = ExtResource("8_husks")
 
 [node name="Pack4" parent="Actors" unique_id=1770005092 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 0, -40)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 450)
 key = &"wraiths_far"
 encounter = ExtResource("9_wraiths")
 
 [node name="Waypoint1" type="Marker3D" parent="Actors/Pack4" unique_id=1876405493]
 
 [node name="Waypoint2" type="Marker3D" parent="Actors/Pack4" unique_id=77749177]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 16)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 60)
 
 [node name="Waypoint3" type="Marker3D" parent="Actors/Pack4" unique_id=949375006]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -16)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 120)
 
 [node name="Pack5" parent="Actors" unique_id=1714835026 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 0, -76)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 620)
 key = &"warband_far"
 encounter = ExtResource("10_warband")
 
 [node name="Boss1" parent="Actors" instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 150, 0, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 680)
 key = &"great_golem"
 encounter = ExtResource("97_boss")
 boss = true
@@ -255,6 +256,48 @@ key = &"golems_1"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")
+
+[node name="Pack6" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -220, 0, -180)
+key = &"husks_dunes"
+encounter = ExtResource("8_husks")
+
+[node name="Pack7" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 240, 0, 200)
+key = &"wisps_far"
+encounter = ExtResource("40_wisps")
+
+[node name="Pack8" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 250, 0, 950)
+key = &"wraiths_forest"
+encounter = ExtResource("9_wraiths")
+
+[node name="Pack9" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 330, 0, 1350)
+key = &"husks_forest"
+encounter = ExtResource("8_husks")
+
+[node name="Golems2" parent="Actors" instance=ExtResource("5_pack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 0, 1450)
+key = &"golems_2"
+encounter = ExtResource("64_golems")
+dormant = true
+guise = ExtResource("65_guise")
+
+[node name="SiteCanyon" parent="Actors" instance=ExtResource("1301_site")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 404)
+key = &"canyon_mouth"
+display_name = "Canyon Mouth"
+
+[node name="SiteCity" parent="Actors" instance=ExtResource("1301_site")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -352, 0, 1262)
+key = &"city_gate"
+display_name = "City Gate"
+
+[node name="SiteForest" parent="Actors" instance=ExtResource("1301_site")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 280, 0, 708)
+key = &"forest_edge"
+display_name = "Forest Edge"
 
 [node name="Relic1" parent="Actors" unique_id=1912632023 instance=ExtResource("6_relic")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, 20)

@@ -5,6 +5,8 @@ const SLOPE_WIDE: float = 12.0
 const SLOPE_FALL: float = 14.0
 const CRAG_SIDE: float = 16.0
 const CRAG_HIGH: float = 8.0
+const LAYOUT: String = "res://world/layout.tres"
+const SAFE_BIOME: String = "City"
 
 var _fails: int = 0
 var _left_lying_in: Node = null
@@ -75,6 +77,7 @@ func _ready() -> void:
 	for one: Follower in mustered:
 		drifted = maxf(drifted, absf(one.global_position.y - hero.global_position.y))
 	_expect(drifted < 0.2, "and they stay grounded while nobody walks: %.2f m" % drifted)
+	_check_bands_everywhere()
 	var right: Vector3 = Walker.flat(camera.global_basis.x).normalized()
 	var back: Vector3 = Walker.flat(camera.global_basis.z).normalized()
 	hero.global_position = world.terrain.ground_at(Vector3(0.0, 0.0, 45.0))
@@ -463,6 +466,7 @@ func _ready() -> void:
 	await _check_overlay_hold(world)
 	await _check_deep_sea(world)
 	await _check_blows(world)
+	await _check_rest_sites(get_tree().current_scene as Overworld)
 	print("WORLD done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -714,7 +718,7 @@ func _check_blows(world: Overworld) -> void:
 	_expect(world.aggro.on and AudioManager.music_playing() == &"battle"
 			and world.hud.shown() == 1.0,
 			"a pack after the party is a fight: the battle's music plays and the HUD is up")
-	var first: Foe = pack.foes[0]
+	var first: Foe = _struck_foe(hero, pack)
 	var figure: Node3D = first
 	var whole: int = first.life
 	var many: int = pack.foes.size()
@@ -857,6 +861,105 @@ func _check_defeat(world: Overworld) -> void:
 	run.in_world = true
 	pass
 
+# That bands stand in every biome of the placeholder world but the city, which is safe.
+func _check_bands_everywhere() -> void:
+	var layout: WorldLayout = load(LAYOUT) as WorldLayout
+	var counts: Dictionary[String, int] = {}
+	for biome: WorldBiome in layout.biomes:
+		counts[biome.display_name] = 0
+	for node: Node in get_tree().get_nodes_in_group(EnemyGroup.GROUP):
+		var band: EnemyGroup = node as EnemyGroup
+		var biome: WorldBiome = layout.biome_at(Vector2(band.home.x, band.home.z))
+		if biome != null:
+			counts[biome.display_name] += 1
+	var everywhere: bool = not counts.is_empty()
+	for named: String in counts:
+		everywhere = everywhere and ((counts[named] == 0) == (named == SAFE_BIOME))
+	_expect(everywhere, "bands stand in every biome but the city, which is safe: %s" % counts)
+	pass
+
+# That a site to rest at is found as the leader reaches it, and offers a rest; that resting
+# there mends the party, brings back a band beaten but not the boss, and takes the journey up
+# at the site; that a fall then wakes the party there; that the journey keeps all of it; and
+# that travel is refused while a fight is on or to a site not found, and otherwise carries the
+# party to the site.
+func _check_rest_sites(world: Overworld) -> void:
+	var run: SaveData = GameState.save_data
+	var site: RestSite = world.actors.get_node("SiteCanyon") as RestSite
+	var stand: Vector3 = Vector3(site.arrival().x, 0.0, site.arrival().y)
+	world.player.global_position = world.terrain.ground_at(stand)
+	world.player.reset_physics_interpolation()
+	await _frames(6)
+	_expect(run.knows_site(&"canyon_mouth")
+			and world.hud._news._words.text == "Rest Site Found: Canyon Mouth"
+			and world.hud.prompt_text() == "Rest at Canyon Mouth",
+			"a site to rest at is found as the leader reaches it, and offers a rest: '%s', '%s'"
+			% [world.hud._news._words.text, world.hud.prompt_text()])
+	var band: EnemyGroup = world.actors.get_node("Pack6") as EnemyGroup
+	world._on_pack_fallen(band)
+	var beaten: bool = run.encounters_cleared.has(&"husks_dunes") \
+			and run.encounters_cleared.has(&"great_golem") and run.bosses_beaten == [&"great_golem"]
+	run.leader().life_lost = 5
+	world.player.interacted.emit()
+	await _frames(4)
+	var asked: bool = world.rest_panel.visible
+	var before: int = world.get_instance_id()
+	world.rest_panel.sleep.pressed.emit()
+	var rested: Overworld = await _next_world(before)
+	_expect(beaten and asked and rested != null and rested.actors.has_node("Pack6")
+			and not rested.actors.has_node("Boss1") and run.last_site == &"canyon_mouth"
+			and run.leader().life_lost == 0
+			and Walker.flat(rested.player.global_position - stand).length() < 1.5,
+			"resting there mends the party, brings back the band beaten and not the boss, and "
+			+ "takes the journey up at the site: %s" % [run.encounters_cleared])
+	var blow: HitBox = HitBox.new()
+	rested.add_child(blow)
+	blow.damage = 9999
+	blow.wielder = blow
+	before = rested.get_instance_id()
+	rested.player.take_blow(blow)
+	var woke: Overworld = await _next_world(before)
+	_expect(woke != null and Walker.flat(woke.player.global_position - stand).length() < 1.5
+			and not woke.player.down,
+			"a fall wakes the party at the last site rested at, not the Tower: %s"
+			% [woke.player.global_position if woke != null else Vector3.INF])
+	var made: SaveEntry = SaveManager.save(run, SaveEntry.Kind.MANUAL, "Probe")
+	var kept: SaveData = SaveManager.load_save(made.path) if made != null else null
+	_expect(kept != null and kept.knows_site(&"canyon_mouth") and kept.last_site == run.last_site
+			and kept.last_site_at.is_equal_approx(run.last_site_at)
+			and kept.bosses_beaten == run.bosses_beaten,
+			"and the journey keeps the sites found, the last rested at and the boss beaten")
+	if made != null:
+		SaveManager.delete(made.path)
+	woke.aggro.on = true
+	var refused: bool = not woke.travel_to(SaveData.TOWER_SITE)
+	woke.aggro.on = false
+	var unknown: bool = not woke.travel_to(&"city_gate")
+	run.find_site(&"city_gate")
+	before = woke.get_instance_id()
+	var went: bool = woke.travel_to(&"city_gate")
+	var there: Overworld = await _next_world(before)
+	var gate: RestSite = there.actors.get_node("SiteCity") as RestSite if there != null else null
+	var arrival: Vector3 = Vector3(gate.arrival().x, 0.0, gate.arrival().y) if gate != null \
+			else Vector3.INF
+	_expect(refused and unknown and went and there != null
+			and Walker.flat(there.player.global_position - arrival).length() < 1.5,
+			"travel is refused in a fight and to a site not found, and otherwise carries the "
+			+ "party to the site: %s %s %s" % [refused, unknown, went])
+	pass
+
+# Waits for the world to be loaded anew after the one whose instance is named, and gives it.
+func _next_world(before: int) -> Overworld:
+	var arrived: Overworld = null
+	for tick: int in range(1500):
+		await get_tree().process_frame
+		arrived = get_tree().current_scene as Overworld
+		if arrived != null and arrived.get_instance_id() != before and arrived.is_node_ready() \
+				and not SceneManager.busy():
+			break
+	await _frames(10)
+	return arrived if arrived != null and arrived.get_instance_id() != before else null
+
 # How far the leader stands from the nearest foe of a pack still on its feet.
 func _nearest_foe(pack: EnemyGroup, hero: PlayerBody) -> float:
 	var nearest: float = INF
@@ -865,6 +968,12 @@ func _nearest_foe(pack: EnemyGroup, hero: PlayerBody) -> float:
 			nearest = minf(nearest, Walker.flat(hero.global_position
 					- foe.global_position).length())
 	return nearest
+
+# The foe of a pack the leader's swings go to: the one they are locked on, whom a locked
+# leader turns to face, else the pack's first.
+func _struck_foe(hero: PlayerBody, pack: EnemyGroup) -> Foe:
+	var held: Foe = hero.lock.target
+	return held if is_instance_valid(held) and pack.foes.has(held) else pack.foes[0]
 
 # Stands the leader in front of the foe at a pack's head and swings at it, so many swings at
 # most or until the pack has fallen, one swing landing at a time; returns how far the last foe
@@ -875,7 +984,7 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 	for swing: int in range(swings):
 		if not is_instance_valid(pack) or pack.foes.is_empty():
 			return pushed
-		var foe: Foe = pack.foes[0]
+		var foe: Foe = _struck_foe(hero, pack)
 		var figure: Node3D = foe
 		var before: int = foe.life
 		var ahead: Vector3 = Vector3(-sin(foe.rotation.y), 0.0, -cos(foe.rotation.y))

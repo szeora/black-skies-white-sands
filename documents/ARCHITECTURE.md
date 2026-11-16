@@ -62,7 +62,9 @@ A fantasy RPG on a white-sand desert under a black sky.
   Humans; the other eighteen of the roster stand in the city on the hills to be met, and each
   joins once spoken to (§13; where they stand is a placeholder for Roberto to move). Packs of
   Nightmares wander or patrol, see the party in a cone and run it down, and on the hills some
-  lie in wait disguised as boulders.
+  lie in wait disguised as boulders. Sites to rest at stand about the world, the Tower's Berth
+  among them, after Elden Ring's Sites of Grace: a rest mends the party and brings back every
+  band beaten but the bosses, and the Map travels between the sites found (§15).
 - **Fighting.** A pack that reaches the party comes to blows where it stands, and from then each
   foe fights for itself: it strikes, staggers and falls (§15). The leader fights with the sword
   and the four spells set from the Grimoire (§13a), the companions on their own beside them. A
@@ -71,7 +73,7 @@ A fantasy RPG on a white-sand desert under a black sky.
   companion who falls lies there until the fight is over. **The leader falling is the fight
   lost, as a soulslike has it** (Roberto, November 2026): the Sora carried stays where they
   fell, to be taken back there and lost for good if they fall again first, and the party wakes
-  at the Tower whole. No scene changes for any of it: while something is after the party the
+  whole at the last site rested at (the Tower until another). No scene changes for any of it: while something is after the party the
   HUD comes up and the battle's music plays (§17).
 - **Growth.** Levels are bought with Sora: the leader's level is the nodes they hold of the tree
   of skills, and everyone else stands at the leader's level (§13). There is no experience, no
@@ -141,7 +143,8 @@ tested, and it is worth keeping.
 
 **The loop.** Title → who you are → the Tower, where a journey begins → out into the world → walk
 up to recruits and packs → the fight, where it was met → its Sora and loot, as notices → back to
-walking (or waking at the Tower after the leader falls, the Sora left where they fell) → Sora
+walking (or waking at the last site rested at after the leader falls, the Sora left where they
+fell; resting at a site, which brings the bands back) → Sora
 spent on the tree of skills → through the Tower's door (party, rest, up its floors) → out again.
 The pause menu sits over all of it.
 
@@ -155,8 +158,8 @@ The pause menu sits over all of it.
 | Exploration view | An angled follow camera low enough to show almost to the horizon, which the player turns and tilts round the party with the mouse (its pointer hidden while exploring) or the right stick; movement is always screen-relative |
 | Fighting | In the world, where a pack is met, with blows: nothing is staged, no scene changes and no turn is taken (Roberto, November 2026). The leader has the sword and four spells, companions fight for themselves, and every foe is a body of its own. The fight of turns is deleted, and kept on the local branch `turn-based` |
 | Fundamentals | Life `30 + Strength × level`; Energy `1 + Dexterity`, which is a walker's charges of stamina, each paying for one burst and coming back by itself (§15). What a ring or a node of the tree gives adds to both. Half of the Life lost comes back when a band is beaten, rounded up; rest makes it whole. Power, Essence and Guard are gone. The numbers are placeholders (`Stats`) |
-| Falls | As a soulslike has them (Roberto, November 2026). A companion who falls lies where they fell until the fight is over. The leader falling leaves the Sora carried where they fell (`SoraCache`), lost if they fall again before taking it back, and the party wakes at the Tower whole. Nobody scars, nobody dies and no journey ends |
-| Encounters | Packs wander or patrol, see in a cone, hear whoever moves loudly, and chase; one that reaches the party comes to blows, and gives up once the party has been out of sight and hearing a while or it has strayed too far from home. Some lie in wait as boulders. A band may be a boss, with a bar of its own (`EnemyGroup.boss`; the one there is is a placeholder) |
+| Falls | As a soulslike has them (Roberto, November 2026). A companion who falls lies where they fell until the fight is over. The leader falling leaves the Sora carried where they fell (`SoraCache`), lost if they fall again before taking it back, and the party wakes whole at the last site rested at (the Tower until another). Nobody scars, nobody dies and no journey ends |
+| Encounters | Packs wander or patrol, see in a cone, hear whoever moves loudly, and chase; one that reaches the party comes to blows, and gives up once the party has been out of sight and hearing a while or it has strayed too far from home. Some lie in wait as boulders. A band may be a boss, with a bar of its own (`EnemyGroup.boss`; the one there is is a placeholder). A rest at a site brings back every band beaten but the bosses (Roberto, November 2026, after Elden Ring) |
 | Rewards | A foe leaves its Sora as it falls, and the counter ticking up is the only word of it (Roberto, November 2026); the band's own Sora and its loot come with its last foe, each thing a notice. There is no experience and no result screen |
 | Party | The Dreamer and up to two companions (three companions until November 2026). A journey begins with the Dreamer and the two who set out with them (which two is a placeholder); the other eighteen stand in the world to be met, and each joins the party or goes on to the Tower (§13) |
 | Growth | One tree of skills, the leader's alone: a node is bought with Sora, the nodes held are the level, and everyone else stands at the leader's (Roberto, November 2026; §13). Its paths lead toward attributes, movement, sword combat and spell casting. An attribute is a node's own and no skill; a skill gives what it gives through a mechanism the game already has: a movement state, a `SwordSkill`, a `SpellModifier`, or a `Passive` for what walks with its bearer. Every name, text and number of the tree is a placeholder |
@@ -226,7 +229,7 @@ made in the same millisecond list in no fixed order), with a picture of the mome
 the world without the menu). The kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all
 kept), **QUICK** (the quick save key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests
 and New Game, the last `AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`).
-`VERSION = 16`, which gives a spell its base; a save from `OLDEST` (10) on still loads.
+`VERSION = 17`, which keeps the sites to rest at; a save from `OLDEST` (10) on still loads.
 
 `save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
 `load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its backup
@@ -259,8 +262,10 @@ and answering while they do: the world takes about 3.6 s to arrive, of which 0.6
 its first frame (shaders compiling); only the last three still hold the main thread; **a scene that
 cannot be loaded says so** on the black ("Could not load …", `FAILED_HOLD` 3 s) and pushes the error
 to the Output, rather than leaving the screen black. Routes: `TITLE` and `WORLD` (the Tower is in
-the world, §16). **Going to the world again is how the party wakes at the Tower**: a fall sends the
-run home (`SaveData.fall()`) and the world is loaded anew over it. `swap(rearrange)` fades out,
+the world, §16). **Going to the world again is how the party wakes, rests and travels**: a fall
+sends the run to the last site rested at (`SaveData.fall()`), a rest that brings bands back and a
+journey from the Map set where the party stands, and the world is loaded anew over it
+(`Overworld._reload()`). `swap(rearrange)` fades out,
 calls `rearrange`, and fades back without changing scene, waiting its turn instead of dropping when
 a fade is already running; the world staged and struck its battles with it, and nothing calls it
 now.
@@ -555,7 +560,8 @@ reference by number written elsewhere still points where it did.
 | The battle camera's jolt | `WorldCamera.jolt()` | A blow on the leader shakes the camera, under `Settings.screen_shake` |
 | `Glossary` | `interface/widgets/glossary.gd` | The keywords a card can name (Life, Energy, the four attributes), which `RulesText` and the Skills page mark in their text. Its texts are placeholders |
 | A battle won, folded into the run | `SaveData.reward()` | A band beaten: its Sora and its foes' loot come into the run, it is recorded as cleared, and everyone in the party gets back half of the Life they had lost, rounded up |
-| A battle lost | `SaveData.fall()`, `SaveData.reclaim()`, `SoraCache` (`world/sora_cache.gd`) | Defeat as a soulslike has it: the Sora carried stays where the leader fell, what an earlier fall left and was never taken back is lost, and the party wakes at the Tower whole. The cache's look is a placeholder |
+| A battle lost | `SaveData.fall()`, `SaveData.reclaim()`, `SoraCache` (`world/sora_cache.gd`) | Defeat as a soulslike has it: the Sora carried stays where the leader fell, what an earlier fall left and was never taken back is lost, and the party wakes whole at the last site rested at. The cache's look is a placeholder |
+| A rest at a site | `SaveData.rest_at()`, `RestSite`, `RestPanel` | Everyone whole, every band beaten back but the bosses (`bosses_beaten`), the site the one a fall wakes at; the world loaded anew for the bands that come back |
 | The sounds of a blow landing and of a fall | `AudioManager.play_sound()`, from `Foe` and `Walker` | A blow that lands and a foe that falls are heard, on the placeholder sounds the battle played |
 
 Save version 15 keeps the Sora left behind and where (`SaveData.dropped_sora`,
@@ -1332,6 +1338,8 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
 | `roster: Array[Character]` | Everyone met; `roster[0]` is the leader |
 | `inventory: Inventory` | The party's shared purse and bag: `currency` (the Sora) and `items` |
 | `relics_found`, `encounters_cleared` | Relic and pack keys already dealt with |
+| `bosses_beaten` | The bands beaten for good: the bosses, which a rest never brings back |
+| `sites_found`, `last_site`, `last_site_at: Vector2` | The sites found to rest at (the Tower always known, `TOWER_SITE`), the last rested at, and where the party stands there |
 | `in_world`, `world_position: Vector2` | Whether the party is out in the desert, and where (x, z) |
 | `world_heading`, `world_riding` | Which way the leader faces, and whether the party rides |
 | `map_pins: Array[Vector2]` | The marks the player has set on the Map page, in world metres |
@@ -1380,13 +1388,20 @@ write.**
 - **A fall is a soulslike's** (Roberto, November 2026: difficulty should not exist any more,
   and a fall costs the Sora carried and nothing else). When the leader falls the world calls
   `fall(at)`: all the Sora carried is taken from the purse into `dropped_sora`, `dropped_at`
-  is where they fell, everyone is whole again and the party wakes at the Tower
-  (`rest_everyone()`, which clears `in_world`). The world, as it loads, stands a `SoraCache`
+  is where they fell, everyone is whole again and the party wakes at the last site rested at
+  (`rest_everyone()`, which clears `in_world`, then `last_site_at` when `last_site` is not the
+  Tower); the bands beaten stay beaten. The world, as it loads, stands a `SoraCache`
   (`world/sora_cache.gd`, a light and a mote: a placeholder for his own mark) at that place,
   and the leader walking back into it calls `reclaim()`, which returns it to the purse.
   **A second fall writes over the first**: what an earlier fall left and was never taken back
   is lost. Nobody scars and nobody dies; a companion who falls lies where they fell until the
   fight is over (§15).
+- **A rest at a site** (Roberto, November 2026, after Elden Ring's Sites of Grace):
+  `rest_at(key, spot)` finds the site if it was not, makes it the one a fall wakes at, makes
+  everyone whole, and forgets every band cleared but those kept for good, saying whether any
+  came back. `reward()` keeps a boss's band for good (`keep_beaten()`, its `boss` set);
+  `find_site()` keeps a site found, once, and says so (`site_found`); `knows_site()` is true
+  for the Tower always.
 
 There is no difficulty, no scar and no journey ended for good: all three went with the
 turn-based battle, which a local branch (`turn-based`) keeps.
@@ -1424,7 +1439,7 @@ tower, resting and a defeat clear `in_world`, which brings the party back at the
 
 ### The save file
 
-`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 16` (10 to 11 names resources by their
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 17` (10 to 11 names resources by their
 keys rather than their paths, and adds the story's flags and quests; 11 to 12 carried a Character
 from a class and archetypes to the web of that time; 12 to 13 adds a Character's `weapon`,
 which a save of 12 simply lacks; 13 to 14 adds the Grimoire's `spells`, each its nature and its
@@ -1479,7 +1494,7 @@ file renames its key; an item says how it is kept
 tree's nodes by their keys (§13).
 
 **A save of another version is refused, never half-read.** `readable()` takes a version from
-`OLDEST` (10) to `VERSION` (16): the steps that once carried saves up from version 2 (the renames,
+`OLDEST` (10) to `VERSION` (17): the steps that once carried saves up from version 2 (the renames,
 the regroup's moved paths, the gear the rework dropped, the three slots of before the journeys)
 were taken out in October 2026, when no save older than 10 was left to carry. `_migrate()` raises
 a copy a version at a time: 10 to 11 turns every path into its key
@@ -1487,7 +1502,9 @@ a copy a version at a time: 10 to 11 turns every path into its key
 what that web replaced (`carried_to_identities()`: the class, the archetypes and their points
 gone, the level one lower since levels begin at 0, nothing taken on the tree, the Life still
 down kept as Life lost), 12 to 13 only raises the number (nobody held a weapon), 13 to 14
-starts the Grimoire empty, and 14 to 15 and 15 to 16 only raise the number again; the sheet
+starts the Grimoire empty, and 14 to 15, 15 to 16 and 16 to 17 only raise the number again
+(a save of 16 has no sites to rest at and reads as having rested at the Tower; a boss it beat is
+kept for good when the world meets the band again, `Overworld._adopt()`); the sheet
 probe loads a version-10 save through them all and a version-13 one with no spell.
 
 **Version 16 gives a spell its base** (November 2026): its `title`, its `shape` and its
@@ -1569,9 +1586,11 @@ World (Node3D)
 │   ├── Tower (tower.tscn, §16)
 │   ├── Followers (FollowerGroup)           spawns the followers
 │   ├── Player (PlayerBody)
-│   ├── Pack1..5 (EnemyGroup)               Pack4 walks a route of Waypoint markers
-│   ├── Boss1 (EnemyGroup, boss)            the placeholder boss band, north-east of the Tower
-│   ├── Golems1 (EnemyGroup, dormant)       lying in wait as boulders on the hills
+│   ├── Pack1..9 (EnemyGroup)               in every biome but the city; Pack4 walks a route
+│   │                                       of Waypoint markers
+│   ├── Boss1 (EnemyGroup, boss)            the placeholder boss band, at the canyon's south end
+│   ├── Golems1, Golems2 (EnemyGroup, dormant)  lying in wait as boulders on the hills
+│   ├── SiteCanyon, SiteCity, SiteForest (RestSite)  the sites to rest at out in the world
 │   ├── Relic1..4 (Pickup)
 │   ├── StepFind (Pickup)                   a placeholder find that opens a step for the spells
 │   ├── Recruit… (Npc, eighteen)            who is still to be met, round the city's plaza
@@ -1956,10 +1975,37 @@ World (Node3D)
   (`PlayerBody.Hold.DEFEAT`), `SaveData.fall()` leaves the Sora carried where they fell
   (`dropped_sora`, `dropped_at`; what an earlier fall left and was never taken back is lost)
   and makes everyone whole, the news says the party falls, and after `DEFEAT_STAY` (2.5 s)
-  the world is loaded anew with the party at the Tower. Nobody scars and no journey ends.
+  the world is loaded anew with the party at the last site rested at (the Tower until
+  another). Nobody scars and no journey ends.
   **What was left stands where the leader fell** as a `SoraCache` (`world/sora_cache.gd`, a
   light and a mote, a placeholder for Roberto's own mark; raised as the world loads,
   `_mark_dropped_sora()`): walking into it takes the Sora back (`SaveData.reclaim()`).
+- **Sites to rest at** (`RestSite`, `world/rest_site.gd` and `.tscn`; Roberto, November 2026,
+  after Elden Ring's Sites of Grace). A site is a placeholder stone with a post and a light,
+  under `Actors` with a `key` a save keeps and a `display_name` the player reads (a placeholder
+  of mine): the canyon's mouth, the city's north gate and the forest's edge. **The Tower is one
+  too** (`SaveData.TOWER_SITE`), always known, rested at in its Berth, with no node. The leader
+  **finds** a site by coming within its `reach` (2.5 m; `SaveData.find_site()`, the news saying
+  "Rest Site Found"), and the prompt offers to **rest** there; the Rest page (`RestPanel`, the
+  Berth's, opened for the site) mends everyone, **brings back every band beaten but the
+  bosses**, makes the site the one a fall wakes at (`SaveData.rest_at()`), and saves. When any
+  band came back, **the world is loaded anew behind a fade**, which is what stands them up again;
+  a boss stays beaten (`SaveData.bosses_beaten`, kept as its band falls, `EnemyGroup.boss`). A
+  fall wakes the party at the last site rested at (§14), the bands beaten staying beaten.
+  **Travel** is the Map's (§17): a site found is a row there, and a yes to its question closes
+  the menu and asks the world (`PauseMenu.travel()`, `travel_wanted`, `Overworld.travel_to()`),
+  which refuses while a fight is on (`aggro.on`) or for a site not found, and otherwise stands
+  the party before the site's stone (`RestSite.arrival()`, 2 m out the way it faces; inside the
+  Tower by its door, for the Tower) as the world loads anew. **Whatever loads the world anew goes
+  through `Overworld._reload()`** (a fall sets the same `_leaving` itself): the world writes
+  where the party stands into the save every tick, and would write over the spot a rest, a fall
+  or a journey has just set while the fade runs.
+- **Bands stand in every biome but the city** (November 2026, placeholders of mine for
+  Roberto to move): wisps, husks and the warband's old ground about the Tower on the sand
+  (`Pack1`..`3`, `Pack6`, `Pack7`), the wraiths patrolling the canyon's corridor (`Pack4`), the
+  warband in it (`Pack5`) and the boss at its south end (`Boss1`), golems lying in wait on the
+  hills (`Golems1`, `Golems2`), and wraiths and husks in the forest (`Pack8`, `Pack9`). A band
+  more than `EnemyGroup.AWAKE` (96 m) from the party stands still, costing nothing.
 - **Aggro is one node's to know** (`AggroWatch`, `world/aggro_watch.gd`, made by the
   Overworld; Roberto, November 2026: the HUD is there only when it is needed, as Elden Ring's
   is, and aggro is what sets the battle music). Every physics tick it asks every band whether
@@ -2633,14 +2679,14 @@ restriction; `tests/look.sh riding` captures the transitions.
 | --- | --- | --- |
 | **Muster** | `PartyPanel` | Who marches: the Dreamer, locked in, and two more of those met |
 | **Forge** | `TowerPanel` | Spend Sora to raise the tower; lists the floors it has opened |
-| **Berth** | `RestPanel` | Rest: everyone's Life whole (`GameState.rest()`); saves by itself |
+| **Berth** | `RestPanel` | Rest at the Tower, a site as any other (§15): everyone's Life whole and every band beaten back but the bosses (`SaveData.rest_at()`); saves by itself |
 | **Mirror** (Floor 1) | — | Says "Nothing happens.": a placeholder for the Dreamer's look |
 
 A party is three (`SaveData.PARTY_SIZE`). There is no Save button at the Berth: saving lives on the
 System page.
 
-**There are no days and no omens** (taken out October 2026): resting only mends
-(`SaveData.rest_everyone()`), and a companion is met out in the world and joins after a talk (§15).
+**There are no days and no omens** (taken out October 2026): resting mends and
+brings the bands back (`SaveData.rest_at()`), and a companion is met out in the world and joins after a talk (§15).
 
 ---
 
@@ -3288,7 +3334,15 @@ the map key closes it. **Pins are set in marker mode** (`feature`: F, Square;
 `MapTab.set_marking()`): the pointer becomes a ring (`interface/marks/ring.svg`), the right stick
 moves it on a controller, and Confirm (E, Cross) or a click that does not drag sets a pin where it
 stands or lifts the one under it (`WorldMap.mark_at()`); back leaves marker mode before it leaves
-the page. **The sheet is looked over with the hand the tree of skills is** (`PanZoom`,
+the page. **Under the keys stand the sites found to rest at** (`RestSite`, the Tower first), a
+`Row` each and the page's only buttons, each marked on the sheet as a dot in the sand's colour
+(the Tower is its star): a row brought into focus by a key or the pad centres the sheet on its
+site (`WorldMap.centre_on()`, zoomed in to `SITE_ZOOM` at least), the focus the page puts there
+as it opens leaving the sheet whole; pressed, or its mark clicked out of marker mode
+(`WorldMap.touched`), it asks to travel there (`ConfirmBox`), refused while a fight is on with a
+line saying so (`AggroWatch.fight_on()`), and a yes closes the menu and asks the world
+(`PauseMenu.travel()`; Roberto, November 2026, after Elden Ring). **The sheet is looked over with
+the hand the tree of skills is** (`PanZoom`,
 `interface/widgets/pan_zoom.gd`, a `view` on each): how far in it is zoomed, what point stands at
 the middle and how it is turned, as the one mapping between a chart's own coordinates and the pixels
 of the control that draws it; it zooms round a point, keeping what is under it where it is, slides
@@ -3421,7 +3475,7 @@ extends `PageFrame`; whoever opens one holds the party and has the HUD step asid
 | --- | --- | --- | --- |
 | `PartyPanel` | The Muster | How many march, how many are on the roster | A row each, a switch |
 | `TowerPanel` | The Forge | Its level, the Sora held, the next cost | Its floors; raising it |
-| `RestPanel` | The Berth | The wounds there are to mend | The button that sleeps; what came of it |
+| `RestPanel` | The Berth, or a site to rest at | The wounds there are to mend | The button that rests; what came of it |
 | `LiftPanel` | The lift's deck | The floor it stands at | A button a floor, the roof first (§16) |
 | `ServicePanel` | A keeper's talk | The Sora held | The keeper's rows, a button each |
 | `RecruitPanel` | A recruit's talk | — | Who they are; whose place they may take |
@@ -4194,8 +4248,10 @@ Roberto to rewrite.
 | Foes' blows | A quick blow of 3 in 0.9 s within 2 m, again after 1.5 s; a lunge of 5 in 1.25 s carried at 10 m/s from 3 to 6 m off, again after 3.5 s; a heavy blow of 8 in 1.75 s within 2.25 m, again after 4 s, which no light blow cuts short; two of a band striking at a time; reeling 0.5 s at 6 m/s from a blow |
 | Foes' tempers | Waiting its turn the Brute stands off 3 m, the Skirmisher 4.5 m and the Warden 2.5 m; the Skirmisher backs off for 1.5 s under 0.4 of its Life, not again for 6 s; a heavy blow 2, 1.5 and 3 times likelier against a prey that cannot answer |
 | Encounters | Lone Wisp 4 Sora over what its foes leave; Husk Pack and Wraith Coven 8; Golem Ambush 14; Warband 16; the Great Golem 64 and a step for the spells |
-| The boss | The Great Golem, one foe, a band of its own north-east of the Tower, at (150, −150) |
-| A fall | The Sora carried left where the leader fell, lost on a second fall; the party waking at the Tower whole 2.5 s after; the Sora taken back over 0.5 s; half of the Life lost back after a band is beaten |
+| The boss | The Great Golem, one foe, a band of its own at the canyon's south end, at (0, 680) |
+| Bands | Five on the sand, three in the canyon (the wraiths' patrol, the warband, the boss), two lying in wait on the hills, two in the forest; none in the city; their spots mine |
+| Sites to rest at | The Tower's Berth; the canyon's mouth (24, 404), the city's north gate (−352, 1262), the forest's edge (280, 708); found within 2.5 m of the stone, the party arriving 2 m before it; their names placeholders |
+| A fall | The Sora carried left where the leader fell, lost on a second fall; the party waking whole 2.5 s after at the last site rested at; the Sora taken back over 0.5 s; half of the Life lost back after a band is beaten |
 | Rings | Might +1 damage a blow a tier, Vigor +8 Life a tier, Finesse +1 Dexterity, Reserve (the Hourglass Ring) +1 Intellect; the Eagle Talisman, Beloved Nightsbane and Elk Signet placeholders beside them; 24 Sora each, the Lightning Bolt Ring 48; a tier costs value × tier to raise, up to 5 |
 | Values | Life Potion 16 Sora; Tonic of Rebirth 64; the Moon Shard 48 |
 | The starting run | The Dreamer, Aeron and Gwendolyn, all three marching, 2 Life Potions, the Iron Sword and four spells of two steps at most set in the four slots; the other eighteen standing in the city to be met |
@@ -4626,7 +4682,10 @@ became skills and the kits probe roster.
   each leaving its Sora, the pack's fall recorded and its own Sora the run's; the battle's music
   and the HUD up while a pack is after the party and the world's music back after; **the leader
   falling**: the Sora carried left there and the party waking at the Tower whole; a find and a
-  band each opening a step; the followers round a rock formation; a pack lying in wait as
+  band each opening a step; **bands in every biome but the city**; **a site to rest at** found as
+  the leader reaches it and offering a rest, resting there bringing back a band beaten and not the
+  boss, a fall then waking the party at it, the journey keeping all of it, and travel refused in
+  a fight and to a site not found and otherwise carrying the party there; the followers round a rock formation; a pack lying in wait as
   rocks; the jump, the dash, the run and the slide; the lingering party; the wildlife; the deep
   sea's guard carrying a swimmer back to the shallows; the mount, the beast, the creature and
   the shape in the world; nobody twitching round as they turn; the camera on the stick and the
@@ -4732,6 +4791,7 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
              aggro_watch.gd (whether anything is after the party)
              sora_cache.gd/.tscn (the Sora a fall left behind)
              lock_on.gd  npc.gd/.tscn  npc_host.gd  pickup.gd/.tscn
+             rest_site.gd/.tscn (a site to rest at; the Tower is one without a node)
              beacon.gd/.gdshader/.tres (the light over a pin)
              deep_sea_guard.gd/.tscn (the Leviathan's lurking shape and strike)
              night_calls.gd (the owls round the party)

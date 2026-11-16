@@ -913,12 +913,14 @@ func _check_map(run: SaveData) -> void:
 	var hints: PackedStringArray = []
 	for part: Node in atlas.keys.find_children("*", "Label", true, false):
 		hints.append((part as Label).text)
+	var rows: Array[Node] = atlas.find_children("*", "Button", true, false)
 	_expect(atlas.map.pinning and not atlas.marking()
-			and atlas.find_children("*", "Button", true, false).is_empty()
+			and rows.size() == 1 and (rows[0].get_node("Called") as Label).text == "The Tower"
 			and " ".join(hints).contains("places pins") and " ".join(hints).contains("zoom")
 			and (Settings.pad_active or " ".join(hints).contains("Scroll Wheel")),
-			"and names its keys down its left panel, with no buttons, the wheel for zooming: %s"
-			% " ".join(hints))
+			"and names its keys down its left panel, the wheel for zooming, its only button the "
+			+ "row of the one site known to rest at, the Tower: %s" % " ".join(hints))
+	await _check_map_sites(atlas, run)
 	run.map_pins.clear()
 	atlas.map.marked.emit(Vector2(24.0, -16.0))
 	await _frames(1)
@@ -942,6 +944,61 @@ func _check_map(run: SaveData) -> void:
 	await _frames(1)
 	_expect(run.map_pins.is_empty(), "and one key lifts them all")
 	await _check_map_hand(atlas, run)
+	pass
+
+# That a site found to rest at is listed on the Map under the Tower and marked on the sheet
+# as a dot; that a row coming into focus by a key centres the sheet on its site; that a row
+# pressed asks to travel there, back taking the question down; and that while a fight is on
+# it is refused, with a line saying so.
+func _check_map_sites(atlas: MapTab, run: SaveData) -> void:
+	run.find_site(&"canyon_mouth")
+	atlas.refresh(run)
+	atlas.take_focus()
+	await _frames(1)
+	var site: RestSite = null
+	for node: Node in get_tree().get_nodes_in_group(RestSite.GROUP):
+		if (node as RestSite).key == &"canyon_mouth":
+			site = node as RestSite
+	var named: PackedStringArray = []
+	for row: Node in atlas.sites.get_children():
+		named.append((row.get_node("Called") as Label).text)
+	var dots: int = 0
+	for one: MapMark in atlas.map.marks:
+		if one.shape == MapMark.Mark.DOT and site != null and one.at.is_equal_approx(site.spot()):
+			dots += 1
+	var first: bool = atlas.sites.get_child(0).has_focus()
+	var whole: float = atlas.map.view.zoom
+	_expect(site != null and named == PackedStringArray(["The Tower", "Canyon Mouth"])
+			and dots == 1 and first and is_equal_approx(whole, 1.0),
+			"a site found is listed under the Tower and marked on the sheet as a dot, the "
+			+ "focus on the first row and the sheet left whole: %s" % ", ".join(named))
+	_press(&"ui_down")
+	await _frames(1)
+	_expect(atlas.sites.get_child(1).has_focus() and site != null
+			and atlas.map.view.centre.is_equal_approx(site.spot())
+			and atlas.map.view.zoom >= MapTab.SITE_ZOOM,
+			"a row brought into focus by a key centres the sheet on its site: x%.1f"
+			% atlas.map.view.zoom)
+	_press(&"ui_accept")
+	await _frames(1)
+	var asked: bool = PauseMenu.confirm.visible \
+			and PauseMenu.confirm.question.text == "Travel to Canyon Mouth?"
+	_press(&"cancel")
+	await _frames(1)
+	_expect(asked and not PauseMenu.confirm.visible and PauseMenu.paging()
+			and GameState.save_data == run,
+			"pressed, it asks to travel there, and back takes the question down")
+	var world: Overworld = get_tree().current_scene as Overworld
+	world.aggro.on = true
+	atlas.ask_travel(1)
+	await _frames(1)
+	_expect(not PauseMenu.confirm.visible and PauseMenu.toast.visible
+			and PauseMenu.toast_words.text == "Not while something is after the party.",
+			"while a fight is on, travel is refused, with a line saying so")
+	world.aggro.on = false
+	run.sites_found.clear()
+	atlas.refresh(run)
+	atlas.map.reset_view()
 	pass
 
 # That the pause map zooms round the pointer, is dragged like an image program's hand tool

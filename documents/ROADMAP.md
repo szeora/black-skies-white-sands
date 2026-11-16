@@ -113,8 +113,15 @@ is a placeholder of mine for him to restyle.
   movement gym, each feature sized to what the walker was measured to reach and set beside one
   just past it (the table is in the architecture); the motion probe climbs its ledges. The
   eighteen recruits stand round its plaza. **Every block is a placeholder of mine** for his
-  level layout. Not built: the blocks' shade in the moon's bake. Bands in every biome, rest
-  sites and travel between them are next.
+  level layout. Not built: the blocks' shade in the moon's bake.
+- **Sites to rest at, travel and bands in every biome** (architecture §15, §17), after Elden
+  Ring's Sites of Grace: three sites out in the world and the Tower's Berth; a rest mends the
+  party and brings back every band beaten but the bosses, the world loaded anew behind a fade;
+  a fall wakes the party at the last site rested at; the Map lists the sites found and travels
+  to one, never in a fight. Bands stand in every biome but the city. **Placeholders**: the
+  sites' places, names and look, the bands' spots. **For Roberto to say**: a fall leaves the
+  bands beaten beaten, where Elden Ring's death brings them back as a rest does; a journey from
+  the Map only carries the party, where Elden Ring's also rests them.
 - **Fighting from the saddle** (architecture §15): a rider's attack is a sweep down the side a
   foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
   long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not

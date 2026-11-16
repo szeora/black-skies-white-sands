@@ -24,6 +24,7 @@ extends CanvasLayer
 # =================================================================================================
 
 signal shown(open: bool)
+signal travel_wanted(site: StringName)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -179,6 +180,13 @@ func say(words: String) -> void:
 	toast.show()
 	toast.modulate.a = 1.0
 	_toast_left = TOAST_TIME
+	pass
+
+# Closes the menu and asks the world to travel to a site to rest at (the Map's rows): the
+# world answers, refusing while a fight is on (Overworld.travel_to()).
+func travel(site: StringName) -> void:
+	close()
+	travel_wanted.emit(site)
 	pass
 
 # =================================================================================================
