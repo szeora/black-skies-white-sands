@@ -106,7 +106,15 @@ is a placeholder of mine for him to restyle.
   where they did, by the same region and life. The GAEA sources (119 MB), their baker and the
   old maps left the tree; four golem bands that stood in the old mountains (now the sea) were
   removed and one moved onto the hills. **Every rectangle is a placeholder of mine** for Roberto
-  to move in the inspector. Blocks, the city and bands in every biome are next.
+  to move in the inspector.
+- **Blocks and the city** (architecture §15a): mountains, mesas, hills and buildings are blocks
+  (`Block`: a box of a size and a ground, solid on the world's layer, so a floor, a wall and a
+  ledge at once), laid in scenes of places under `world/places/`. The city on the hills is a
+  movement gym, each feature sized to what the walker was measured to reach and set beside one
+  just past it (the table is in the architecture); the motion probe climbs its ledges. The
+  eighteen recruits stand round its plaza. **Every block is a placeholder of mine** for his
+  level layout. Not built: the blocks' shade in the moon's bake. Bands in every biome, rest
+  sites and travel between them are next.
 - **Fighting from the saddle** (architecture §15): a rider's attack is a sweep down the side a
   foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
   long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not
@@ -217,7 +225,8 @@ the mist is a placeholder of mine for Roberto to replace (§7c).
   shape of someone not met. `Character.look_changed` has a face drawn again, and nothing emits
   it yet. The portrait pictures are no longer shown; the files stay, Roberto's to delete.
 - **Companions are met in the world**: a journey begins with three (the Dreamer, Aeron and
-  Gwendolyn) and the other eighteen stand about the Tower as recruits, joined by a talk. With
+  Gwendolyn) and the other eighteen stand in the world as recruits (round the city's plaza
+  since November 2026), joined by a talk. With
   three marching, `RecruitPanel` offers either companion's place or the Tower
   (`SaveData.recruit()`), and whoever goes to the Tower leaves in mist. The Tower's roster
   lists everyone still to meet as a black shape. `GameState.new_run()` takes the whole roster
@@ -1171,7 +1180,7 @@ Small, specific, and easy to lose track of otherwise:
   Keep the repository private: Mixamo's terms forbid passing the raw files on.
 - **The continent outgrew its props.** Packs and relics stand within about 120 m of the tower on
   a 2 km continent, only the golems out in the mountains; placing them is level layout, Roberto's.
-  The eighteen recruits stand about the Tower at placeholder spots of mine (§7c), and the
+  The eighteen recruits stand round the city's plaza at placeholder spots of mine (§7c), and the
   Healer, the Smith and the Merchant stand inside it. Overtaken: a pack no longer needs a
   battle's footprint of dry, gentle ground round it, since it is fought where it stands.
 - **120 Hz screens** (the Mac's numbers; on the PC a frame is 3 to 7 ms since November 2026, and

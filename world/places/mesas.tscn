@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/blocks/block.gd" id="1_block"]
+
+[node name="Mesas" type="Node3D"]
+
+[node name="West" type="Node3D" parent="."]
+
+[node name="East" type="Node3D" parent="."]
+
+[node name="Mesa1" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -90.0, 0.0, -100.0)
+script = ExtResource("1_block")
+size = Vector3(40.0, 14.0, 60.0)
+ground = "sand"
+
+[node name="Mesa1Cap" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -90.0, 14.0, -100.0)
+script = ExtResource("1_block")
+size = Vector3(24.0, 5.6, 36.0)
+ground = "sand"
+
+[node name="Mesa2" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -170.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(60.0, 22.0, 50.0)
+ground = "sand"
+
+[node name="Mesa2Cap" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -170.0, 22.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(36.0, 8.8, 30.0)
+ground = "sand"
+
+[node name="Mesa3" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -300.0, 0.0, -60.0)
+script = ExtResource("1_block")
+size = Vector3(70.0, 18.0, 80.0)
+ground = "sand"
+
+[node name="Mesa3Cap" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -300.0, 18.0, -60.0)
+script = ExtResource("1_block")
+size = Vector3(42.0, 7.2, 48.0)
+ground = "sand"
+
+[node name="Mesa4" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -420.0, 0.0, 70.0)
+script = ExtResource("1_block")
+size = Vector3(50.0, 26.0, 60.0)
+ground = "sand"
+
+[node name="Mesa4Cap" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -420.0, 26.0, 70.0)
+script = ExtResource("1_block")
+size = Vector3(30.0, 10.4, 36.0)
+ground = "sand"
+
+[node name="Mesa5" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -240.0, 0.0, 110.0)
+script = ExtResource("1_block")
+size = Vector3(30.0, 10.0, 30.0)
+ground = "sand"
+
+[node name="Mesa5Cap" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -240.0, 10.0, 110.0)
+script = ExtResource("1_block")
+size = Vector3(18.0, 4.0, 18.0)
+ground = "sand"
+
+[node name="Step" type="StaticBody3D" parent="West"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -60.0, 0.0, -40.0)
+script = ExtResource("1_block")
+size = Vector3(10.0, 2.5, 10.0)
+ground = "sand"
+
+[node name="Mesa1" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 90.0, 0.0, -100.0)
+script = ExtResource("1_block")
+size = Vector3(40.0, 14.0, 60.0)
+ground = "sand"
+
+[node name="Mesa1Cap" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 90.0, 14.0, -100.0)
+script = ExtResource("1_block")
+size = Vector3(24.0, 5.6, 36.0)
+ground = "sand"
+
+[node name="Mesa2" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 170.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(60.0, 22.0, 50.0)
+ground = "sand"
+
+[node name="Mesa2Cap" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 170.0, 22.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(36.0, 8.8, 30.0)
+ground = "sand"
+
+[node name="Mesa3" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 300.0, 0.0, -60.0)
+script = ExtResource("1_block")
+size = Vector3(70.0, 18.0, 80.0)
+ground = "sand"
+
+[node name="Mesa3Cap" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 300.0, 18.0, -60.0)
+script = ExtResource("1_block")
+size = Vector3(42.0, 7.2, 48.0)
+ground = "sand"
+
+[node name="Mesa4" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 420.0, 0.0, 70.0)
+script = ExtResource("1_block")
+size = Vector3(50.0, 26.0, 60.0)
+ground = "sand"
+
+[node name="Mesa4Cap" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 420.0, 26.0, 70.0)
+script = ExtResource("1_block")
+size = Vector3(30.0, 10.4, 36.0)
+ground = "sand"
+
+[node name="Mesa5" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 240.0, 0.0, 110.0)
+script = ExtResource("1_block")
+size = Vector3(30.0, 10.0, 30.0)
+ground = "sand"
+
+[node name="Mesa5Cap" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 240.0, 10.0, 110.0)
+script = ExtResource("1_block")
+size = Vector3(18.0, 4.0, 18.0)
+ground = "sand"
+
+[node name="Step" type="StaticBody3D" parent="East"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 60.0, 0.0, -40.0)
+script = ExtResource("1_block")
+size = Vector3(10.0, 2.5, 10.0)
+ground = "sand"

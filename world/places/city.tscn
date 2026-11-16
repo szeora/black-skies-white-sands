@@ -1,0 +1,248 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/blocks/block.gd" id="1_block"]
+
+[node name="City" type="Node3D"]
+
+[node name="Plaza" type="Node3D" parent="."]
+
+[node name="Fountain" type="StaticBody3D" parent="Plaza"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
+script = ExtResource("1_block")
+size = Vector3(6.0, 1.0, 6.0)
+
+[node name="FountainBasin" type="StaticBody3D" parent="Plaza"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0)
+script = ExtResource("1_block")
+size = Vector3(2.0, 1.5, 2.0)
+
+[node name="Plinth1" type="StaticBody3D" parent="Plaza"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -22.0, 0.0, -22.0)
+script = ExtResource("1_block")
+size = Vector3(3.0, 2.9, 3.0)
+
+[node name="Plinth2" type="StaticBody3D" parent="Plaza"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 22.0, 0.0, -22.0)
+script = ExtResource("1_block")
+size = Vector3(3.0, 2.9, 3.0)
+
+[node name="Plinth3" type="StaticBody3D" parent="Plaza"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -22.0, 0.0, 22.0)
+script = ExtResource("1_block")
+size = Vector3(3.0, 2.9, 3.0)
+
+[node name="Plinth4" type="StaticBody3D" parent="Plaza"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 22.0, 0.0, 22.0)
+script = ExtResource("1_block")
+size = Vector3(3.0, 2.9, 3.0)
+
+[node name="Rooftops" type="Node3D" parent="."]
+
+[node name="Roof3m" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -95.0, 0.0, -95.0)
+script = ExtResource("1_block")
+size = Vector3(14.0, 3.0, 14.0)
+
+[node name="Roof4m" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -77.0, 0.0, -95.0)
+script = ExtResource("1_block")
+size = Vector3(14.0, 4.5, 14.0)
+
+[node name="Roof6m" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -57.0, 0.0, -95.0)
+script = ExtResource("1_block")
+size = Vector3(14.0, 6.0, 14.0)
+
+[node name="Roof6mFar" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -31.0, 0.0, -95.0)
+script = ExtResource("1_block")
+size = Vector3(14.0, 6.0, 14.0)
+
+[node name="RoofTooFar" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -95.0, 0.0, -57.0)
+script = ExtResource("1_block")
+size = Vector3(14.0, 3.0, 14.0)
+
+[node name="Roof9m" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -57.0, 0.0, -70.0)
+script = ExtResource("1_block")
+size = Vector3(14.0, 9.0, 10.0)
+
+[node name="Roof12m" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -77.0, 0.0, -70.0)
+script = ExtResource("1_block")
+size = Vector3(10.0, 12.0, 10.0)
+
+[node name="Roof12mBridge" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -67.0, 12.0, -70.0)
+script = ExtResource("1_block")
+size = Vector3(10.0, 0.6, 2.5)
+
+[node name="RoofRamp" type="StaticBody3D" parent="Rooftops"]
+transform = Transform3D(-1.0, 0.0, 0.0, 0.0, 0.9648, 0.2631, 0.0, 0.2631, -0.9648, -31.0, 2.5176, -77.1316)
+script = ExtResource("1_block")
+size = Vector3(6.0, 0.5, 22.8035)
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="RunWallWest" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 50.0, 0.0, -70.0)
+script = ExtResource("1_block")
+size = Vector3(2.0, 8.0, 40.0)
+
+[node name="RunWallEast" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 80.0, 0.0, -70.0)
+script = ExtResource("1_block")
+size = Vector3(2.0, 8.0, 40.0)
+
+[node name="ShaftNorth" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 97.0, 0.0, -46.0)
+script = ExtResource("1_block")
+size = Vector3(6.0, 6.0, 6.0)
+
+[node name="ShaftSouth" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 97.0, 0.0, -37.5)
+script = ExtResource("1_block")
+size = Vector3(6.0, 6.0, 6.0)
+
+[node name="WallTop" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 65.0, 8.0, -88.5)
+script = ExtResource("1_block")
+size = Vector3(32.0, 0.6, 3.0)
+
+[node name="Ledges" type="Node3D" parent="."]
+
+[node name="Ledge1_0" type="StaticBody3D" parent="Ledges"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -100.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(4.0, 1.0, 4.0)
+
+[node name="Ledge2_0" type="StaticBody3D" parent="Ledges"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -90.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(4.0, 2.0, 4.0)
+
+[node name="Ledge2_9" type="StaticBody3D" parent="Ledges"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -80.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(4.0, 2.9, 4.0)
+
+[node name="Ledge3_4" type="StaticBody3D" parent="Ledges"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -70.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(4.0, 3.4, 4.0)
+
+[node name="Ledge4_6" type="StaticBody3D" parent="Ledges"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -60.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(4.0, 4.6, 4.0)
+
+[node name="Ledge5_2" type="StaticBody3D" parent="Ledges"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -50.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(4.0, 5.2, 4.0)
+
+[node name="Bridge" type="Node3D" parent="."]
+
+[node name="TowerWest" type="StaticBody3D" parent="Bridge"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -95.0, 0.0, 90.0)
+script = ExtResource("1_block")
+size = Vector3(10.0, 10.0, 10.0)
+
+[node name="TowerEast" type="StaticBody3D" parent="Bridge"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -55.0, 0.0, 90.0)
+script = ExtResource("1_block")
+size = Vector3(10.0, 10.0, 10.0)
+
+[node name="Span" type="StaticBody3D" parent="Bridge"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -75.0, 10.0, 90.0)
+script = ExtResource("1_block")
+size = Vector3(30.0, 0.6, 3.0)
+
+[node name="TowerRamp" type="StaticBody3D" parent="Bridge"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 0.9417, 0.3363, 0.0, -0.3363, 0.9417, -95.0, 4.5291, 71.1682)
+script = ExtResource("1_block")
+size = Vector3(5.0, 0.5, 29.7321)
+
+[node name="Yard" type="Node3D" parent="."]
+
+[node name="Hurdle1_0" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 45.0, 0.0, 40.0)
+script = ExtResource("1_block")
+size = Vector3(8.0, 1.0, 0.5)
+ground = "wood"
+
+[node name="Hurdle2_0" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 45.0, 0.0, 54.0)
+script = ExtResource("1_block")
+size = Vector3(8.0, 2.0, 0.5)
+ground = "wood"
+
+[node name="Hurdle2_6" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 45.0, 0.0, 68.0)
+script = ExtResource("1_block")
+size = Vector3(8.0, 2.6, 0.5)
+ground = "wood"
+
+[node name="Hurdle4_0" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 45.0, 0.0, 82.0)
+script = ExtResource("1_block")
+size = Vector3(8.0, 4.0, 0.5)
+ground = "wood"
+
+[node name="CausewayNear" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 90.0, 0.0, 22.0)
+script = ExtResource("1_block")
+size = Vector3(6.0, 3.0, 24.0)
+
+[node name="CausewayFar" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 90.0, 0.0, 73.0)
+script = ExtResource("1_block")
+size = Vector3(6.0, 3.0, 18.0)
+
+[node name="CausewayRamp" type="StaticBody3D" parent="Yard"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 0.9889, 0.1483, 0.0, -0.1483, 0.9889, 90.0, 1.0055, 0.0742)
+script = ExtResource("1_block")
+size = Vector3(6.0, 0.5, 20.2237)
+
+[node name="Ramparts" type="Node3D" parent="."]
+
+[node name="NorthA" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -61.0, 0.0, -110.0)
+script = ExtResource("1_block")
+size = Vector3(98.0, 4.0, 1.5)
+
+[node name="NorthB" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 61.0, 0.0, -110.0)
+script = ExtResource("1_block")
+size = Vector3(98.0, 4.0, 1.5)
+
+[node name="SouthA" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -61.0, 0.0, 110.0)
+script = ExtResource("1_block")
+size = Vector3(98.0, 4.0, 1.5)
+
+[node name="SouthB" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 61.0, 0.0, 110.0)
+script = ExtResource("1_block")
+size = Vector3(98.0, 4.0, 1.5)
+
+[node name="WestA" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -110.0, 0.0, -61.0)
+script = ExtResource("1_block")
+size = Vector3(1.5, 4.0, 98.0)
+
+[node name="WestB" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -110.0, 0.0, 61.0)
+script = ExtResource("1_block")
+size = Vector3(1.5, 4.0, 98.0)
+
+[node name="EastA" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 110.0, 0.0, -61.0)
+script = ExtResource("1_block")
+size = Vector3(1.5, 4.0, 98.0)
+
+[node name="EastB" type="StaticBody3D" parent="Ramparts"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 110.0, 0.0, 61.0)
+script = ExtResource("1_block")
+size = Vector3(1.5, 4.0, 98.0)

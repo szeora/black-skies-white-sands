@@ -59,10 +59,10 @@ A fantasy RPG on a white-sand desert under a black sky.
   does, and coming down to it only where sand meets it. The party jumps, dashes (in the air
   too), runs, slides and swims, and lingers when the leader stands a while; the leader moves in
   more ways once they hold the skill for each (§13). The Dreamer sets out with two of the
-  Humans; the other eighteen of the roster stand about the Tower to be met, and each joins once
-  spoken to (§13; where they stand is a placeholder for Roberto to move). Packs of Nightmares
-  wander or patrol, see the party in a cone and run it down, and in the mountains some lie in
-  wait disguised as boulders.
+  Humans; the other eighteen of the roster stand in the city on the hills to be met, and each
+  joins once spoken to (§13; where they stand is a placeholder for Roberto to move). Packs of
+  Nightmares wander or patrol, see the party in a cone and run it down, and on the hills some
+  lie in wait disguised as boulders.
 - **Fighting.** A pack that reaches the party comes to blows where it stands, and from then each
   foe fights for itself: it strikes, staggers and falls (§15). The leader fights with the sword
   and the four spells set from the Grimoire (§13a), the companions on their own beside them. A
@@ -993,8 +993,8 @@ level 0 with their start on the tree and nothing taken. `GameState.start_run()` 
 run, new or loaded, is made to keep the rules: the party trimmed, the companions' equipment and
 nodes stripped, the levels matched.
 
-**The eighteen stand about the Tower as `Npc`s with `Role.RECRUIT`**, nodes of
-`world/overworld.tscn` at placeholder spots for Roberto to move. Their bodies sleep far from
+**The eighteen stand in the city as `Npc`s with `Role.RECRUIT`**, nodes of
+`world/overworld.tscn` in a ring round its plaza, placeholder spots for Roberto to move. Their bodies sleep far from
 the camera (`Npc.AWAKE`), as packs do: eighteen more animated bodies made every frame several
 times as dear. `NpcHost.adopt()` frees at once a recruit the run already has. After the talk
 (§15), with room in the party the recruit joins it; with three marching, `RecruitPanel` (a page
@@ -1562,6 +1562,8 @@ World (Node3D)
 │                                    along the nearby shore (§15a)
 ├── SandMarks (world/terrain)        the prints feet leave in the sand, their puffs, grains, slides
 ├── DeepSeaGuard (world)             what rises against a swimmer out over the deep sea (§15a)
+├── Places (Node3D)                  the placeholder world's blocks: City, Mesas, Hills and
+│                                    Mountain, scenes of world/places/ (§15a)
 ├── Camera (Camera3D, WorldCamera)   the low, turnable follow camera
 ├── Actors (Node3D)
 │   ├── Tower (tower.tscn, §16)
@@ -1572,7 +1574,7 @@ World (Node3D)
 │   ├── Golems1 (EnemyGroup, dormant)       lying in wait as boulders on the hills
 │   ├── Relic1..4 (Pickup)
 │   ├── StepFind (Pickup)                   a placeholder find that opens a step for the spells
-│   ├── Recruit… (Npc, eighteen)            who is still to be met, at placeholder spots
+│   ├── Recruit… (Npc, eighteen)            who is still to be met, round the city's plaza
 │   └── SoraCache                           made in code: the Sora a fall left behind
 ├── Hud (WorldHud)                   the prompt, news, what was just taken, the party's rows, the
 │                                    spells, the Sora, the foes' bars and a boss's (§17)
@@ -1918,8 +1920,8 @@ World (Node3D)
 - **A walker climbs a ledge it can reach** (`Mantle`, `MotionMantle`, after Deadlock's): in the
   air with jump held and a ledge just ahead (`Walker.ledge_ahead()`: a wall within 0.6 m the
   way it faces whose top lies 0.3 to 1.25 m over its feet, flat, with room for its body), it
-  is carried up the face and in over the top in 0.3 s, free; a jump takes it to ledges about
-  2.9 m up. **A slide may be begun on any ground in a dash, out of a climb with crouch held,
+  is carried up the face and in over the top in 0.3 s, free; a jump takes it to ledges 2.9 m
+  up and a double jump to 4.6 m (what the walker reaches, measured, is §15a's table). **A slide may be begun on any ground in a dash, out of a climb with crouch held,
   and for 0.4 s after either** (`Walker.slide_window`), as Deadlock's dash-slide and mantle
   glide. **The second jump rises as high as the first** however it was pressed and however
   fast the walker fell (`AirJump` is not cut short on release, and sets its rise afresh).
@@ -2190,8 +2192,8 @@ World (Node3D)
 - **Companions are met in the world** (the `[Action]` branch, November 2026). A journey
   begins with the three who set out (`GameState.new_run()`; `new_run(true)` is everyone, for
   what must be tried with all of them, and `GameState.cast()` is everyone there is to meet);
-  **the other eighteen stand about the Tower** as `Npc`s with `Npc.Role.RECRUIT`, nodes of
-  `world/overworld.tscn` at placeholder spots for Roberto to move. After the talk
+  **the other eighteen stand in the city** as `Npc`s with `Npc.Role.RECRUIT`, nodes of
+  `world/overworld.tscn` in a ring round its plaza, placeholder spots for Roberto to move. After the talk
   (`NpcHost._on_talked()`), **with room in the party the recruit joins it**; **with three
   marching the host opens the page it was given** (`NpcHost.set_offer()` with the
   `RecruitPanel`, `interface/panels/recruit.gd`, a page as every panel is), which only asks:
@@ -2410,6 +2412,60 @@ its height, unevenness and slope queries; fights retain that relief rather than 
 Terrain collision stays off the World layer so it does not count as an arena blocker. Props
 remain authored markers stood on the actual map. Mountains, trees and routes can be replaced
 with authored meshes without replacing these shared readers.
+
+**Blocks and places** (`world/blocks/`, `world/places/`; the `[Effects]` branch, November 2026:
+Roberto asked for mountains and buildings "as if everything was made from LEGO or Minecraft
+building blocks"). A **`Block`** (`world/blocks/block.gd`, a `@tool` `StaticBody3D`) is a box
+standing on its own foot: `size` in metres, its node the middle of its underside, and a
+`ground` (stone, sand, grass or wood) that gives it its flat paint (`world/blocks/<ground>.tres`)
+and the group the footfalls hear (`Block.heard()`: wood is heard as stone until the footfalls
+know wood). It is solid on the World layer, so **a block is a floor, a wall and a ledge at
+once**: a walker stands on it, kicks off it, runs along it and climbs onto it with nothing
+more. A building is one block or a few, never a grid of small cubes (no seams to catch a foot,
+few things to draw). **A place is a scene of blocks** in named groups, moved and resized in the
+editor, standing under `Places` in `world/overworld.tscn`: `city.tscn` (45 blocks), `mesas.tscn`
+(22: sandstone mesas walling the canyon's corridor, a step up beside each side), `hills.tscn`
+(15: four terraces of grass, 2 m a tier, each with a ramp a horse takes) and `mountain.tscn`
+(15: a stepped pyramid of five 8 m tiers, two 3.4 m ledges up each south face and a jump from
+the upper one onto the tier). The blocks cast no shade into the moon's baked shade, only real
+shadows near the eye. Every block, size and colour is a placeholder of mine for Roberto's
+level layout.
+
+**The city is a movement gym** in the hills' south-west corner (Roberto: "full of movement
+possibilities", "a playground for movement, aerial combat and platforming"), 220 m a side
+inside ramparts, the eighteen recruits standing in a ring round its plaza. **Each feature is
+sized to what the walker reaches** (the table below), one that just fits beside one that just
+does not:
+
+| Group | What it holds | Sized to |
+| --- | --- | --- |
+| Plaza | A fountain and four plinths 2.9 m high | A jump and its mantle |
+| Rooftops | Roofs of 3, 4.5 and 6 m, the gaps between them 4 m and 6 m (each 1.5 m up), 12 m and 24 m; a 9 m and a 12 m roof joined by a bridge; a ramp to the 6 m roofs | A running jump; the air jump; a dash-jump or the air jump and air dash; past everything on foot |
+| Walls | Two blank walls 8 by 40 m, a beam over their ends; a shaft 2.5 m wide between two 6 m towers | The wall run (a skill); kicks from face to face and the air jump (by reckoning, not walked) |
+| Ledges | A row of 1, 2, 2.9, 3.4, 4.6 and 5.2 m | A jump climbs 2.9 m and not 3.4 m, a double jump 4.6 m and not 5.2 m (the motion probe climbs them) |
+| Bridge | Two 10 m towers 30 m apart joined by a span, a ramp up the first | A walk or a ride |
+| Yard | Wooden hurdles of 1, 2, 2.6 and 4 m; a causeway 3 m high with a gap of 30 m, a ramp up to it | A mount's jump and double jump; only a mount's bursts cross the gap |
+| Ramparts | Walls 4 m high round the city, a gate 24 m wide in the middle of each side | — |
+
+**What the walker reaches**, measured in the motion probe's yard (November 2026), each leap from
+the edge it leaves with every burst pressed at the top of the one before. The states' numbers
+are placeholders of mine, so a change to one changes this table: measure again, and the
+motion probe's ledge check (`_check_city_ledges()`) catches a change to the climb.
+
+| | On foot | Mounted |
+| --- | --- | --- |
+| A jump held rises | 1.76 m | 2.73 m |
+| With the air jump | 3.50 m | 5.42 m |
+| A ledge climbed (its top 0.3 to 1.25 m over the feet) | 2.9 m from a jump, 4.6 m from a double jump | Never |
+| A running jump carries | 4.7 m, at 6 m/s | 7.3 m, at 7.5 m/s |
+| With the air jump | 8.1 m | 12.6 m |
+| With the air jump and air dash | 20.1 m | 33.5 m |
+| A dash-jump carries | 12.4 m | 26.8 m |
+| With the air jump | 21.1 m | 46.4 m |
+| With the air dash | 22.4 m | 43.2 m |
+| A dash on the ground | 8.2 m | 26.4 m |
+| A wall kick | 8 m/s up and away, about 1.4 m higher; each before landing ¾ of the last | Never |
+| A wall run (a skill) | 9 m/s along a wall for 1 s, from 8 m/s | Never |
 
 **Verification.** The `terrain` probe reads the maps as the plain maker writes them: the
 layout's samples and canvas, the whole plane flat at 0, collision and the colour lookups
@@ -4142,8 +4198,8 @@ Roberto to rewrite.
 | A fall | The Sora carried left where the leader fell, lost on a second fall; the party waking at the Tower whole 2.5 s after; the Sora taken back over 0.5 s; half of the Life lost back after a band is beaten |
 | Rings | Might +1 damage a blow a tier, Vigor +8 Life a tier, Finesse +1 Dexterity, Reserve (the Hourglass Ring) +1 Intellect; the Eagle Talisman, Beloved Nightsbane and Elk Signet placeholders beside them; 24 Sora each, the Lightning Bolt Ring 48; a tier costs value × tier to raise, up to 5 |
 | Values | Life Potion 16 Sora; Tonic of Rebirth 64; the Moon Shard 48 |
-| The starting run | The Dreamer, Aeron and Gwendolyn, all three marching, 2 Life Potions, the Iron Sword and four spells of two steps at most set in the four slots; the other eighteen standing about the Tower to be met |
-| Recruits | Eighteen `Npc` nodes at spots of mine about the Tower; a body still while the eye is over 64 m off; a recruit at the leader's level |
+| The starting run | The Dreamer, Aeron and Gwendolyn, all three marching, 2 Life Potions, the Iron Sword and four spells of two steps at most set in the four slots; the other eighteen standing in the city to be met |
+| Recruits | Eighteen `Npc` nodes at spots of mine, a ring of 15 m round the city's plaza; a body still while the eye is over 64 m off; a recruit at the leader's level |
 | Mist | A foe topples over 0.75 s, lies 0.25 s and is gone at 2 s, the mist taking the last of it; a recruit or a companion leaving for the Tower 1 s; the puff three wisps rising 1 m and spreading 0.6 m (times the body's size), growing from 1.4 to 2.6, 45% toward a pale blue-white, from half a metre up the body |
 | The HUD | The party, the spells and the Sora up for 4 s after a change and fading over 0.5 s; a fight over 3 s after nothing is after the party; news held 2.5 s, a notice 3 s; the Sora held 0.6 s and counted over 0.9 s |
 | Bars of Life | The white held 0.5 s and drained over 0.5 s; a foe's bar 96 × 8 px, 2.1 m over its feet (times its size), up 3 s after a blow, its sum held 1.5 s, gone 1.25 s after its foe, none over a foe more than 48 m from the eye; a boss's sum held 1.5 s, gone 2 s after the band, fading over 0.5 s |
@@ -4694,7 +4750,10 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
                           plain_maker.gd (writes the maps from world/layout.tres)
                           authoring/  bake_trees.gd  README.md (behind a .gdignore)
                           maps/  height.exr  colour.png  ground.png  terrain.tscn
-                                 map.png  build.json  desert.png  moon_shade.png
+                                 map.png  desert.png  moon_shade.png
+             world_layout.gd  world_biome.gd  layout.tres (the placeholder plane's biomes)
+             blocks/      block.gd  stone  sand  grass  wood (.tres, the grounds' paint)
+             places/      city  mesas  hills  mountain (.tscn, scenes of blocks)
              library/     wisps  husks  wraiths  warband  golems  great_golem (.tres, the
                           encounters)
              tower/       tower.gd/.tscn  tower_building.gd  tower_shaft.gd  tower_lift.gd

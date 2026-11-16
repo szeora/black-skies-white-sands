@@ -19,7 +19,7 @@ rectangle, the sea's levels and margin, and the biomes painted on it in order (`
 | Canyon | -500 to 500, 400 to 700 | 0.5 | 0.6 | Golden grass, a few canyon pines |
 | Hills | -500 to 60, 700 to 1600 | 0.25 | 0.72 | Green grass, no trees |
 | Forest | 60 to 500, 700 to 1600 | 0 | 0.66 ± 0.14 | Green grass and the forest's trees |
-| City | -480 to -260, 1250 to 1470 | 0.25 | 0 | Nothing: its floor is stone |
+| City | -480 to -260, 1250 to 1470 | 0.25 | 0, rock 0.6 | Nothing: its floor is stone, and sounds so |
 
 What grows where follows from the region and life the grass fields and the scatter already read
 (`GrassField.regions`, `ScatterKind.regions` and `life`); nothing about the biomes is written

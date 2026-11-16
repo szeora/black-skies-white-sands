@@ -130,7 +130,7 @@ fiction as display text.
   (`PortraitStudio.face_of()`, shown by `Face`), never from a picture.
 - **A journey begins with three, and the rest are met in the world** (`GameState.new_run()`;
   `new_run(true)` is everyone, for what must be tried with all of them): the eighteen stand
-  about the Tower as `Npc`s with `Role.RECRUIT`, nodes of `world/overworld.tscn` at
+  round the city's plaza as `Npc`s with `Role.RECRUIT`, nodes of `world/overworld.tscn` at
   placeholder spots for Roberto to move. With room in the party a recruit joins it; with
   three marching `RecruitPanel` asks whose place they take, or the Tower. Whoever goes to the
   Tower, and every foe that falls, leaves in mist (`Avatar.vanish()`).
@@ -190,7 +190,10 @@ fiction as display text.
   §15a): 1 km by 2 km at height 0 with the sea round it, its biomes laid out as rectangles in
   `world/layout.tres` and written into the terrain's maps by `world/terrain/plain_maker.gd`
   (then import and bake the moon's shade). **What grows where follows from the biomes' region
-  and life**, never from code; mountains and buildings are blocks. A probe that needs a slope or
+  and life**, never from code. **Mountains and buildings are `Block`s** (`world/blocks/`) in
+  scenes of places (`world/places/`), and the city's are sized to what the walker reaches
+  (architecture §15a's table, measured: measure again when a movement's number changes; the
+  motion probe climbs the city's ledges). A probe that needs a slope or
   a cliff builds its own rather than leaning on the level, which is Roberto's to change.
 - **The world runs standalone** from the editor, starting a fresh journey when none exists; the
   Tower stands in the world and a fresh journey starts inside it, so running the world runs

@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/blocks/block.gd" id="1_block"]
+
+[node name="Hills" type="Node3D"]
+
+[node name="Hill1" type="Node3D" parent="."]
+
+[node name="Tier1" type="StaticBody3D" parent="Hill1"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -80.0, 0.0, -300.0)
+script = ExtResource("1_block")
+size = Vector3(90.0, 2.0, 70.0)
+ground = "grass"
+
+[node name="Tier2" type="StaticBody3D" parent="Hill1"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -80.0, 2.0, -300.0)
+script = ExtResource("1_block")
+size = Vector3(70.2, 2.0, 54.6)
+ground = "grass"
+
+[node name="Tier3" type="StaticBody3D" parent="Hill1"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -80.0, 4.0, -300.0)
+script = ExtResource("1_block")
+size = Vector3(50.4, 2.0, 39.2)
+ground = "grass"
+
+[node name="Ramp" type="StaticBody3D" parent="Hill1"]
+transform = Transform3D(-1.0, 0.0, 0.0, 0.0, 0.9864, 0.1644, 0.0, 0.1644, -0.9864, -80.0, 0.5068, -259.082)
+script = ExtResource("1_block")
+size = Vector3(8.0, 0.5, 12.1655)
+ground = "grass"
+
+[node name="Hill2" type="Node3D" parent="."]
+
+[node name="Tier1" type="StaticBody3D" parent="Hill2"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 150.0, 0.0, -150.0)
+script = ExtResource("1_block")
+size = Vector3(70.0, 2.0, 90.0)
+ground = "grass"
+
+[node name="Tier2" type="StaticBody3D" parent="Hill2"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 150.0, 2.0, -150.0)
+script = ExtResource("1_block")
+size = Vector3(54.6, 2.0, 70.2)
+ground = "grass"
+
+[node name="Ramp" type="StaticBody3D" parent="Hill2"]
+transform = Transform3D(-1.0, 0.0, 0.0, 0.0, 0.9864, 0.1644, 0.0, 0.1644, -0.9864, 150.0, 0.5068, -99.0822)
+script = ExtResource("1_block")
+size = Vector3(8.0, 0.5, 12.1655)
+ground = "grass"
+
+[node name="Hill3" type="Node3D" parent="."]
+
+[node name="Tier1" type="StaticBody3D" parent="Hill3"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 40.0, 0.0, 220.0)
+script = ExtResource("1_block")
+size = Vector3(110.0, 2.0, 80.0)
+ground = "grass"
+
+[node name="Tier2" type="StaticBody3D" parent="Hill3"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 40.0, 2.0, 220.0)
+script = ExtResource("1_block")
+size = Vector3(85.8, 2.0, 62.4)
+ground = "grass"
+
+[node name="Tier3" type="StaticBody3D" parent="Hill3"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 40.0, 4.0, 220.0)
+script = ExtResource("1_block")
+size = Vector3(61.6, 2.0, 44.8)
+ground = "grass"
+
+[node name="Tier4" type="StaticBody3D" parent="Hill3"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 40.0, 6.0, 220.0)
+script = ExtResource("1_block")
+size = Vector3(37.4, 2.0, 27.2)
+ground = "grass"
+
+[node name="Ramp" type="StaticBody3D" parent="Hill3"]
+transform = Transform3D(-1.0, 0.0, 0.0, 0.0, 0.9864, 0.1644, 0.0, 0.1644, -0.9864, 40.0, 0.5068, 265.918)
+script = ExtResource("1_block")
+size = Vector3(8.0, 0.5, 12.1655)
+ground = "grass"
+
+[node name="Hill4" type="Node3D" parent="."]
+
+[node name="Tier1" type="StaticBody3D" parent="Hill4"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -180.0, 0.0, -120.0)
+script = ExtResource("1_block")
+size = Vector3(60.0, 2.0, 60.0)
+ground = "grass"
+
+[node name="Tier2" type="StaticBody3D" parent="Hill4"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -180.0, 2.0, -120.0)
+script = ExtResource("1_block")
+size = Vector3(46.8, 2.0, 46.8)
+ground = "grass"
+
+[node name="Ramp" type="StaticBody3D" parent="Hill4"]
+transform = Transform3D(-1.0, 0.0, 0.0, 0.0, 0.9864, 0.1644, 0.0, 0.1644, -0.9864, -180.0, 0.5068, -84.0822)
+script = ExtResource("1_block")
+size = Vector3(8.0, 0.5, 12.1655)
+ground = "grass"

@@ -17,6 +17,10 @@ const BY_LEDGE: Vector3 = Vector3(80.0, 0.1, 19.25)
 const TARGET: Vector3 = Vector3(-80.0, 0.9, 0.0)
 const IN_REACH: Vector3 = Vector3(-80.0, 0.1, 1.5)
 const OUT_OF_REACH: Vector3 = Vector3(-80.0, 0.1, 8.0)
+const CITY: String = "res://world/places/city.tscn"
+const CITY_AT: Vector3 = Vector3(0.0, 0.0, 100.0)
+const CLIMB_RUNS: Array[float] = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5]
+const CLIMB_TICKS: int = 120
 
 # -------------------------------------------------------------------------------------------------
 
@@ -51,6 +55,7 @@ func _ready() -> void:
 	await _check_slides()
 	await _check_wall_kick()
 	await _check_ledge()
+	await _check_city_ledges()
 	await _check_follower()
 	await _check_holds()
 	await _check_mount()
@@ -881,6 +886,65 @@ func _frames_to_loose() -> int:
 		await _frames(1)
 		waited += 1
 	return waited
+
+# The city's ledges are sized to the walker's reach (Roberto's movement gym, its measures the
+# walker's own): its row of ledges stood in the yard, the walker climbs the one a jump and its
+# mantle just reach and not the one past it, and with a double jump the next pair the same.
+func _check_city_ledges() -> void:
+	var city: Node3D = (load(CITY) as PackedScene).instantiate() as Node3D
+	_yard.add_child(city)
+	city.global_position = CITY_AT
+	for child: Node in city.get_children():
+		if child.name != &"Ledges":
+			child.free()
+	await _frames(4)
+	var climbed: Array[bool] = []
+	for pair: Array in [[&"Ledge2_9", false], [&"Ledge3_4", false], [&"Ledge3_4", true],
+			[&"Ledge4_6", true], [&"Ledge5_2", true]]:
+		var ledge: Block = city.get_node("Ledges/%s" % pair[0]) as Block
+		climbed.append(await _climb(ledge, pair[1]))
+	city.queue_free()
+	await _frames(2)
+	_expect(climbed == [true, false, true, true, false],
+			"the city's ledges are sized to the walker: from a jump 2.9 m is climbed and 3.4 m "
+			+ "not, from a double jump 3.4 m and 4.6 m are and 5.2 m not: %s" % [climbed])
+	pass
+
+# Whether the walker can come to stand on a block's top by running at it: from each of a row
+# of distances back from its face it runs, jumps (and, asked, jumps again at the top of the
+# first) and holds jump for the mantle, and any one run that ends on top is enough, as a
+# player finds the run-up that works.
+func _climb(ledge: Block, twice: bool) -> bool:
+	for back: float in CLIMB_RUNS:
+		if await _climb_from(ledge, back, twice):
+			return true
+	return false
+
+# Whether one run at a block, from so far back from its face, ends on its top.
+func _climb_from(ledge: Block, back: float, twice: bool) -> bool:
+	var face: Vector3 = ledge.global_position + Vector3(0.0, 0.0, ledge.size.z * 0.5 + back)
+	await _place(Vector3(face.x, 0.1, face.z))
+	_hero.stamina.fill()
+	_hold(Vector2(0.0, -1.0))
+	Input.action_press(MotionInput.JUMP)
+	await _frames(2)
+	var again: bool = false
+	var stood: bool = false
+	for tick: int in range(CLIMB_TICKS):
+		if twice and not again and _hero.velocity.y <= 0.0 and _hero.airborne:
+			again = true
+			Input.action_release(MotionInput.JUMP)
+			await _frames(1)
+			Input.action_press(MotionInput.JUMP)
+		await get_tree().physics_frame
+		var down: bool = _hero.is_on_floor() and not _hero.airborne
+		stood = down and _hero.global_position.y > ledge.size.y - 0.3
+		if stood or (down and tick > 8):
+			break
+	Input.action_release(MotionInput.JUMP)
+	_hold(Vector2.ZERO)
+	await _frames(4)
+	return stood
 
 # Builds the yard: level ground, a wall, a ramp, a stair of built stone, a ledge, a dummy to
 # strike, the leader and one companion behind them.
