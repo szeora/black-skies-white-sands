@@ -186,6 +186,12 @@ fiction as display text.
   steps, as many as the journey has open (`SaveData.steps_open`, two at first; `open_step()`
   opens one for a grant, once: a band whose `Encounter.opens_step`, a `Pickup` that does).
   SOURCE.md still describes turns and a party of four, and stays his to rewrite.
+- **The world is a flat placeholder plane** (the `[Effects]` branch, November 2026; architecture
+  §15a): 1 km by 2 km at height 0 with the sea round it, its biomes laid out as rectangles in
+  `world/layout.tres` and written into the terrain's maps by `world/terrain/plain_maker.gd`
+  (then import and bake the moon's shade). **What grows where follows from the biomes' region
+  and life**, never from code; mountains and buildings are blocks. A probe that needs a slope or
+  a cliff builds its own rather than leaning on the level, which is Roberto's to change.
 - **The world runs standalone** from the editor, starting a fresh journey when none exists; the
   Tower stands in the world and a fresh journey starts inside it, so running the world runs
   the Tower. Keep it that way — it is how everything gets tested.

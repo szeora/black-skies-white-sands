@@ -1569,7 +1569,7 @@ World (Node3D)
 │   ├── Player (PlayerBody)
 │   ├── Pack1..5 (EnemyGroup)               Pack4 walks a route of Waypoint markers
 │   ├── Boss1 (EnemyGroup, boss)            the placeholder boss band, north-east of the Tower
-│   ├── Golems1..5 (EnemyGroup, dormant)    lying in wait as boulders in the mountains' basins
+│   ├── Golems1 (EnemyGroup, dormant)       lying in wait as boulders on the hills
 │   ├── Relic1..4 (Pickup)
 │   ├── StepFind (Pickup)                   a placeholder find that opens a step for the spells
 │   ├── Recruit… (Npc, eighteen)            who is still to be met, at placeholder spots
@@ -2100,11 +2100,12 @@ World (Node3D)
   chart's own coordinates and the pixels of the control that draws it, which the tree of skills is
   looked over with too (§17); the map keeps no transform code of its own. The sheet is drawn as one
   textured polygon (the control's rectangle) whose corners carry the sheet's coordinates, so
-  turning, zooming and panning are all one mapping. **The Gaea baker paints the sheet**, north up
-  (`WorldMap.sheet_turn` 0°), from the same height and colour fields it exports. Its rectangular
-  world extent is `WorldMap.sheet_size` (4608 × 10240 m), centred at `WorldMap.sheet_middle` (0,
-  3072). The mapping preserves equal scale on both axes instead of stretching the long continent
-  into a square. No window is needed to rebuild it. It fills the **Map page** of the pause menu,
+  turning, zooming and panning are all one mapping. **The plain maker paints the sheet**, north
+  up (`WorldMap.sheet_turn` 0°), from the same height and colour it writes (§15a), and the map
+  lays it over what the maps cover, read from the layout (`WorldMap.sheet_size` and
+  `sheet_middle` are `WorldLayout.canvas()`'s size and middle, 1400 × 2400 m round (0, 600)), so
+  a layout changed needs nothing changed here. The mapping preserves equal scale on both axes
+  instead of stretching the long world into a square. No window is needed to rebuild it. It fills the **Map page** of the pause menu,
   where `pinning` is on: clicking the sands drops a pin, clicking a pin lifts it, and the pins live
   on the run (`SaveData.map_pins`, saved). Elden Ring's "find the map fragments" comes later; today
   the whole sheet is shown.
@@ -2166,15 +2167,15 @@ World (Node3D)
   it has stood up, nor any pack while the pause overlay holds it. It walks on the ground
   (`Terrain.ground_at()`) and only where the world's `_walkable()` lets it — dry enough to stand,
   not a cliff — so it never wades after the party. A foe's body masks the world, the barriers, the
-  ground and the party's bodies. **A pack can lie in wait** (`dormant`, the mountains'
-  `Golems1..5`), after the reference project's golems: in **DORMANT** each foe lies as a boulder
+  ground and the party's bodies. **A pack can lie in wait** (`dormant`, the hills'
+  `Golems1`), after the reference project's golems: in **DORMANT** each foe lies as a boulder
   (`guise`, a rock scan sized by `guise_size` and the foe's stature, painted with the ground's own
   stone and sunk a quarter into the ground), its figures hidden, the pack still and off the map,
   with only a slow breath out of step between the rocks to give it away. Once the party is within
   `rouse_range` (7 m) it goes **ROUSING**: the rocks shake and rise over `rouse_time` (1.25 s),
   nothing stops it, and then the foes stand where they lay and **CHASE**. Back home after a chase it
-  lies down again. Its basin is a clearing in the rock with rough boulders strewn round its rim, so
-  the golems' rocks are among others.
+  lies down again. (Its basin used to be a clearing in the old mountains' rock, its rocks among
+  others; on the placeholder hills they lie in the open.)
 - **`Npc`** (`world/npc.gd`/`.tscn`) is someone standing in the world who talks: a `Character`
   sheet, a `role` and, for a merchant, its `stock`. A **recruit** joins
   the roster once spoken to, and is not placed again once the run has them; a **healer** makes
@@ -2266,36 +2267,46 @@ point or `Vector3.INF`). The probes keep their own direct queries, as an indepen
 
 ## 15a. The terrain — `world/terrain/`
 
-The playable world is the **Gaea assembly**, 4608 × 10240 m at 2 m spacing. The white desert
-and Tower are north, the vertical canyon leads south between mountain and ridge, the cliff
-joins the mountain's western coast, and the open hills meet the forest diagonally. There are
-no placed inland rivers or lakes. Imported cliffs retain their height and may require authored
-routes; the baker does not claim every slope is walkable.
+The playable world is a **flat placeholder plane** (Roberto, November 2026: the Gaea mishmash
+"lacks resolution, and lacks detail. We are better off without it"; "a rectangular plane of half
+the size", with the biomes on it and "blocks as if everything was made from LEGO or Minecraft
+building blocks for mountains and stuff"). It is 1 km wide and 2 km long, at height 0, with the
+sea all round it. North (−Z) is the white **desert** with the Tower at the origin; south of it a
+band of **canyon** carpeted with golden grass; south of that the green **hills** to the west, with
+the **city** in their south-west corner, and the **forest** to the east. It replaced the Gaea
+assembly of seven exports (4608 × 10240 m), whose sources, baker and layout are in the history.
 
-**File ownership.** `world/terrain/authoring/` contains `bake.py`, `layout.json`, `requirements.txt`, the
-pipeline README and the original exports in `world/terrain/authoring/source/`, all excluded from Godot's import scan
-by `.gdignore`. `world/terrain/maps/` contains the generated runtime assets: `height.exr`, `colour.png`,
-`ground.png`, `terrain.tscn`, `map.png`, `build.json`, plus `desert.png` (the
-unaltered desert colour export for standalone ground) and separately baked `moon_shade.png`.
-The combination draft is never a source. The obsolete procedural generator, its maps, lava
-system, rock-formation layouts, inland-water scene instances and terrain preview were removed.
-Open `world/overworld.tscn` for inspection; there is one playable composition.
+**The layout is the source.** `world/layout.tres` (`WorldLayout`, `world/world_layout.gd`) holds
+the plane's rectangle (`plane`, X −500 to 500, Z −400 to 1600), the sea's (`sea_level` −11 m,
+`seabed` −32 m, `shore` 40 m from the rim to the waterline, `shelf` 120 m more to the seabed,
+`margin` 200 m of sea mapped round it), the samples' spacing (`pixel_size` 2 m) and the biomes,
+painted in order (`WorldBiome`, `world/world_biome.gd`: an `area`, the ground map's `region`,
+`life`, `rock` and `damp` there, a `colour`, and how much a slow noise stirs the life and the
+colour). **What grows where follows from region and life alone**, which the grass fields and
+the scatter already read: the desert region 1 and no life (the Tower's blue grass grows from its
+own mask); the canyon 0.5 with life 0.6 (golden grass, a few canyon pines); the hills 0.25 with
+life 0.72 (green grass and no trees, the trees' regions ending at 0.12 eased over 0.15); the
+forest 0 with life 0.66 stirred by 0.14 (green grass, and the four kinds of tree by their own
+bands of life); the city 0.25 with no life (nothing grows on its floor). Mountains, mesas and
+buildings are not terrain: they are blocks standing on the plane.
 
-**The bake.** Each square source has its own translation, rotation, footprint, vertical scale
-and offset. Height and colour share these transforms. Coverage is feathered independently of
-the exported texture, colours blend in linear light, exclusive interiors retain their source
-heights, and local seam smoothing joins overlaps. A curved continent outline is independent
-of source edges; only uncovered connecting ground is extrapolated. Directional fades protect
-the mountain core from the coastal cliff and join the ridge/cliff into northern hills. The
-Tower's plaza is protected at zero. Southern beaches use the desert texture tinted golden,
-with a gentle ramp, damp control and grass exclusion; grading preserves waterline membership.
-The baker rejects accidental reduction below native source spacing unless explicitly permitted.
-`build.json` records source hashes, layout hash, spacing and height range.
+**The plain maker writes the maps.** `world/terrain/plain_maker.gd` (run with `--script`)
+reads the layout and writes, under `world/terrain/maps/`: `height.exr` (0 on the plane; past
+its rim the ground falls over the shore to the waterline and over the shelf to the seabed, as
+far as the margin), `ground.png` (the biomes' controls; past the rim no life, damp toward the
+water, and the region of the biome beside it, so the music does not change at the shore),
+`colour.png` (the biomes' colours, sanded into the beach and darkened into the deep), `map.png`
+(the pause map's sheet: that colour, the sea sunk toward a sea tint by its depth) and
+`terrain.tscn` (the terrain placed at the canvas's middle, 701 × 1201 samples, with a marker
+at the middle of every biome named for it). Then `bake_moon_shade.tscn` bakes the moon's
+shade. `world/terrain/authoring/` keeps the README of the pipeline and `bake_trees.gd` (the
+tree captures), behind a `.gdignore`; `desert.png` beside the maps is the desert texture the
+ground's material falls back to. **Roberto's own terrain is a drop-in of the same files**.
 
 **Height format.** `Terrain` reads absolute float EXR heights in metres; top is north (−Z),
 right east (+X). Width and height need not match. A W × H image spans
 (W − 1) × (H − 1) × `pixel_size` metres, centred on its node. The generated node is at
-(0, 0, 3072), giving bounds (−2304, −2048) through (2304, 8192). `height_scale` and
+(0, 0, 600), giving bounds (−700, −600) through (700, 1800). `height_scale` and
 `height_offset` support normalized exports too. Heights are imported uncompressed with
 HDR-as-sRGB and mipmaps disabled; the renderer makes its own mip chain. Control maps are
 lossless linear data without alpha-border correction; colours are sRGB with mipmaps.
@@ -2308,22 +2319,19 @@ on the Ground layer, distinct from built World obstacles. CPU readers use `heigh
 therefore agree with collision and rendering. `Terrain` is a `@tool`; editor cameras also drive
 patch selection. Without a heightmap, standalone battles get a flat surface.
 
-**Gaea supplies the ground appearance.** `assets/shaders/ground.gdshader` samples
+**The colour map supplies the ground's appearance.** `assets/shaders/ground.gdshader` samples
 `Terrain.colour_map` directly, aligned to the heightmap. There are no procedural sand ripples,
 soil, rock layers, grain or brush recolouring over the texture. `world/terrain/surface.tres`
-uses the unchanged desert texture when no composite colour map is supplied. Lighting uses the
-heightmap normal, ordinary roughness and moon shadows. Footprints deform the normal and darken
-the pressed surface; wet prints and shoreline swash retain darkening, gloss, film and residue.
+uses the desert texture when no colour map is supplied. Lighting uses the heightmap normal,
+ordinary roughness and moon shadows. Footprints deform the normal and darken the pressed
+surface; wet prints and shoreline swash retain darkening, gloss, film and residue.
 `colour_at()` bilinearly samples in linear light and returns sRGB; `dust_at()` converts that
 colour back to linear for particles. Changing the texture invalidates its CPU cache.
 
 **Controls describe behaviour, not albedo.** `ground.png` stores rock in red, dampness in green,
-life in blue and region in alpha (desert 1, canyon/mountains about 0.5, hills 0.2, forest 0).
-`laid_at()` and `region_at()` serve gameplay and placement. Rocky source regions start at
-life 0.12; `life_patches` raises only sparse exported erosion depressions toward 0.72. These
-patches provide occasional golden grass and rare canyon pines, rather than a green valley.
-Hills remain life 0.7 and forest 0.78. Existing tools may still paint controls independently
-of the source colour map.
+life in blue and region in alpha (desert 1, canyon 0.5, hills and city 0.25, forest 0).
+`laid_at()` and `region_at()` serve gameplay and placement; `footing_at()` names the ground the
+footfalls hear. The layout's biomes are what writes them now; a tool may still paint them.
 
 **Grass.** `GrassField` keeps individual blades near the viewer and registers a persistent
 terrain canopy with `Terrain.add_cover()`. The canopy (`assets/shaders/grass_canopy.gdshader`)
@@ -2403,9 +2411,11 @@ Terrain collision stays off the World layer so it does not count as an arena blo
 remain authored markers stood on the actual map. Mountains, trees and routes can be replaced
 with authored meshes without replacing these shared readers.
 
-**Verification.** `tests/terrain_bake_test.py` checks transforms, precision, preservation,
-continuity, source colours, coastline grading, sparse erosion growth and invalid inputs. The
-`terrain` probe exercises the imported surface directly; `landscape` exercises the playable
+**Verification.** The `terrain` probe reads the maps as the plain maker writes them: the
+layout's samples and canvas, the whole plane flat at 0, collision and the colour lookups
+agreeing with the maps, every biome painted where its marker stands with its region and
+life, the beach falling to the waterline grassless and damp and keeping the region of the
+biome beside it on every side, and the maps ending in deep water; `landscape` exercises the playable
 Tower, sea, reflected sky, shore field, shadows, map, grass and biome-specific tree coverage.
 The `foliage` probe checks horizon cover, all tree models' reduced LOD meshes, eight-view captures, resident
 representations, clutter removal and cover lifetime. `tests/look.sh foliage` captures approaches
@@ -3703,7 +3713,7 @@ the code and the data is the source language, and no translation ships yet. The 
   the screen's fades (he asked for a plain fade to black), surfaces of the interface (soft
   gradients over surfaces were refused), and the spells' placeholders (their looks are his to
   draw; the include is there when he wants smoke in them).
-- **`assets/shaders/ground.gdshader`** draws the imported Gaea surface (§15a), with its
+- **`assets/shaders/ground.gdshader`** draws the ground from its colour map (§15a), with its
   material in `world/terrain/surface.tres`. Heightmap normals, lighting, footprints, wetness
   and swash remain; the old procedural sand/rock/soil/ripple recolouring has been removed.
 - **The rock** is a reusable material for mesh boulders and enemy disguises — from
@@ -3806,12 +3816,13 @@ the code and the data is the source language, and no translation ships yet. The 
   cells at a time, carrying the height of the shadow's top surface (each cell takes the higher of
   what stands on it and the surface coming from the cell toward the moon, lowered by the moon's
   rise over the distance), and writes how much moonlight reaches the ground, a cell every 2 m
-  for the Gaea map, softened over `PENUMBRA` (1.5 m), into
-  `world/terrain/maps/moon_shade.png` (2305 × 5121). What
+  for the world's map, softened over `PENUMBRA` (1.5 m), into
+  `world/terrain/maps/moon_shade.png` (701 × 1201). What
   stands on the ground in this bake is the terrain itself and the Tower (its wall up to its
   parapet);
   `world/terrain/bake_moon_shade.tscn` runs it, a scene rather than a bare script so the world's
-  own scripts compile against the game's autoloads. Run it after the Gaea bake. The Terrain
+  own scripts compile against the game's autoloads. Run it after the plain maker. The blocks
+  of the placeholder world cast no shade into it (only real shadows, near the eye). The Terrain
   hands it to every shader (`moon_shade`,
   `moon_shade_area`; `Terrain.moon_shade_area()`), and the ground's and the rock's light() fold it
   into the moon's light alone (`moon_shade.gdshaderinc`, `with_moon_shade()`: the directional
@@ -4150,7 +4161,7 @@ Roberto to rewrite.
 | The deep sea's guard | Hunts over sea deeper than 17 m; strikes after 4 s; circles from 10 m in to 5 m; sinks away twice as fast |
 | A pack | Sees 20 m in a 160° cone ahead of its leader, past nothing solid; hears a walk from 6 m, a run from 12 and a dash, a swing or a landing from 18, a crouch never; shouts bands within 24 m awake; stops 0.75 s on noticing, then runs at 5.5 m/s (the party walks 6); gives up after 3 s unseen and unheard or 32 m from home; wanders 8 m round home at 1.5 m/s, resting 1.5–4 s; comes to blows within 8 m; foes 2 m apart; asleep while the party is over 96 m off |
 | Lying in wait | Boulders 1.4 m across (times stature), sunk a quarter, breathing 2.5% at 1.3 rad/s; rouses within 7 m, shaking 12 cm and rising 0.7 m over 1.25 s |
-| The continent / the Tower | Gaea canvas 4608 × 10240 m at 2 m spacing, desert centred on world origin / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
+| The world / the Tower | A flat plane 1000 × 2000 m at height 0 (X −500 to 500, Z −400 to 1600), the sea 40 m past its rim at −11 m and the seabed 120 m further at −32 m, mapped 200 m round at 2 m spacing (`world/layout.tres`) / round, its wall 22 m out, a ground floor of 16 m on a 1.2 m base and ten storeys of 12 m over it (137 m to the roof), 24 columns 2 m thick 25 m out, four doorways 4.8 m wide and 7 m high, stairs 4 m wide at 34° a landing of 15° apart, Floor 1's rooms from 9 m out, the lift's shaft 5 m round and the lift at 6 m/s easing over its last 3 m, its riders round its deck over all but the 60° either side of its doorway 2.6 m out, boarding in through the doorway for at most 6 s |
 | Exploration camera | 14° over the horizon, 45° around to start, 10 m back (4 m at the lowest tilt, a quarter longer looking down, a fifth longer mounted), FOV 55°, looking 2.2 m over the leader's feet; turned at 120°/s and tilted at 45°/s on the stick, 0.15° and 0.1° a pixel on the mouse (all times the camera sensitivity, a quarter to double), tilt −25° to 60°; its arm a 0.2 m ball swept from the leader's head (1.6 m over their feet), drawn in against anything solid at once and let out at 2 a second, looking 2.2 m over their feet at full reach and at their head as it comes in, the leader faded only under 0.2 m, never under water by 0.25 m; the trees' circle cut round the leader 4 m wide at their middle (1 m over their feet), clear in its inner half, sparing the last 0.5 m in front of them and anything under 0.25 m over their feet, and every leaf within 2 m of the lens (gone by 4 m), dissolving in clumps three to the metre |
 | The night | Sand 0.92 shading to 0.84, ambient (0.6, 0.67, 0.9) at 0.9, exposure 0.4, contrast 1.0, saturation 1.15; the moon (0.82, 0.88, 1.0) at 1.4 and the fill (0.5, 0.52, 0.86) at 0.4; bloom from 0.8 at 0.9 intensity, screen blend over levels 2–6; depth fog from 60 m to 4 km, 0.6 at most, the cameras drawing 16 km and the sea 20 km out; volumetric fog 0.006, forward-scattering 0.4, over 48 m, the moon lighting it at 1.5; twin crescent moons 0.03 rad round, 0.085 rad apart, each less a disc 0.9 of its size shifted 0.3 of it, lit at 6 with nothing behind them, a 0.11 rad halo at 0.1; the night deep (0.075, 0.035, 0.115) to a rim of (0.12, 0.06, 0.17) under a first wash at 0.2, watercolour washes of deep blue, violet and rose with pale blooms over it (the band 0.4 wide at 0.5, a warm core); SMAA, nothing that works over time; a star never narrower than 0.8 of a drawn pixel |
 | Wet | Up to 0.2 m over the waterline wading, 2.4 m swimming; dry in 45 s; 42% darker, roughness 0.22 below the line; prints as wet as the foot, drying over 25 s; up to 6 drips a second, 3–7 cm, within 0.35 m |
@@ -4172,7 +4183,7 @@ Roberto to rewrite.
 | The brushwork (off) | Sweeps 9 × 2.6 m, bristles 5–11 cm apart, grooves 3.5 mm deep swinging the tone 8%; ripples at 35% under it; light in three values at 0, 0.42 and 1, mixed 20% over the smooth light; the ground map warped 0.9 m |
 | Vignette | 0.3 toward the corners, from 55% of the way out |
 | Party spacing | Yield inside 1.2 m (more round a mount), stepping aside at 0.5 × the leader's speed |
-| The map sheet | 691 × 1536 pixels over the whole canvas, 4608 × 10240 m round (0, 3072), north up; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px (`PanZoom`, the tree of skills' too); pins 6 px wide, grabbed within 14 px |
+| The map sheet | 701 × 1201 pixels over the whole canvas, 1400 × 2400 m round (0, 600), north up; the pause map zooming 1.25× a wheel step up to 12×, a drag starting past 4 px (`PanZoom`, the tree of skills' too); pins 6 px wide, grabbed within 14 px |
 | The rim | A band 0.18 of the way in from the silhouette, 0.02 soft, 1.4 times the key light's colour, near-white, from a 0.3 facing toward it; only from directional lights over 2.5 |
 | Mannequins | Walk from 0.3 m/s, run from 3.2, the walk carrying 1.4 m/s and the run 4.2 at normal speed, clips blended over 0.2 s; plates steel (0.8, 0.82, 0.86) 45% toward the Character's colour, metallic 0.85, roughness 0.36; joints the colour at 0.3, roughness 0.75; a landing and a jump's take-off at 1.8 times; leaning 0.35 rad into a climb and 0.2 back against a descent from a grade of 0.15 to 0.5; swimming sunk 0.7 m under way, 1.2 treading water, never past the shoulders; the sprint carrying 5.25 m/s (so a run at 9 m/s steps quicker than a walk at 6, which plays the run clip) at normal speed, the dash played at 1.5 times |
 | Render scale | The 3D at 1080 lines at High (0.8 of them at Medium, 0.6 at Low), never under 0.3 of the window, FSR 1 below 0.95 |
@@ -4582,8 +4593,7 @@ string table (`locale/messages.pot`) from every text a player reads and lists th
 that break the rule on case (§17b): run it when text changes. `python3 tests/doccheck.py` reads
 every code span in the design documents and reports the paths, classes, members and calls the
 codebase no longer backs; it over-reports (node names, enum members, asset file names), so read
-its output rather than gating on it. `tests/terrain_bake_test.py` checks the terrain bake's
-compositing, registration, colour space and exported height precision (§15a).
+its output rather than gating on it.
 
 Traps this project has already hit are listed in the `robertinho-developer:godot` mode's traps
 index (`~/Downloads/Skills/robertinho-developer/skills/godot/references/traps-index.md`); the ones
@@ -4681,8 +4691,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
                           scatter.gd  scatter_kind.gd  scatter_placer.gd  scatter_cell.gd
                           distant_trees.gd  prop_mesh.gd  tree_lods/
                           scatter/ (tree and ground-prop resources)
-                          authoring/  bake.py  bake_trees.gd  layout.json  requirements.txt
-                                      README.md  source/ (archived Gaea exports and graph)
+                          plain_maker.gd (writes the maps from world/layout.tres)
+                          authoring/  bake_trees.gd  README.md (behind a .gdignore)
                           maps/  height.exr  colour.png  ground.png  terrain.tscn
                                  map.png  build.json  desert.png  moon_shade.png
              library/     wisps  husks  wraiths  warband  golems  great_golem (.tres, the
@@ -4755,7 +4765,7 @@ documents/   SOURCE.md (the design, Roberto's)  ARCHITECTURE.md  ROADMAP.md
              references/  Class Cards (PT BR).pdf and books on game architecture
 tests/       run.sh  probes/  (the committed probe suite, §22)  look.sh  looks/  hook.gd (the
              TestHook autoload, which adds a run's script)  doccheck.py  strings.py
-             terrain_bake_test.py  walk_reach.gd (where a walker can go on a heightmap)
+             walk_reach.gd (where a walker can go on a heightmap)
 locale/      messages.pot (the string table, §17b)
 ```
 

@@ -232,36 +232,8 @@ encounter = ExtResource("97_boss")
 boss = true
 
 [node name="Golems1" parent="Actors" unique_id=1477024366 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -732, 0, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -200, 0, 880)
 key = &"golems_1"
-encounter = ExtResource("64_golems")
-dormant = true
-guise = ExtResource("65_guise")
-
-[node name="Golems2" parent="Actors" unique_id=1836401738 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1090, 0, -35)
-key = &"golems_2"
-encounter = ExtResource("64_golems")
-dormant = true
-guise = ExtResource("65_guise")
-
-[node name="Golems3" parent="Actors" unique_id=765151779 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -760, 0, -160)
-key = &"golems_3"
-encounter = ExtResource("64_golems")
-dormant = true
-guise = ExtResource("65_guise")
-
-[node name="Golems4" parent="Actors" unique_id=1752897527 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -820, 0, 180)
-key = &"golems_4"
-encounter = ExtResource("64_golems")
-dormant = true
-guise = ExtResource("65_guise")
-
-[node name="Golems5" parent="Actors" unique_id=1834296872 instance=ExtResource("5_pack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -998, 0, 177)
-key = &"golems_5"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")

@@ -31,15 +31,15 @@ func _ready() -> void:
 			"the Tower's blue cover stays inside its actual growth mask")
 	_expect(_cover_nodes(world.terrain, meadow.canopy) == 2,
 			"grass shares both near and horizon terrain patches instead of a short draw radius")
-	for position: Vector3 in [Vector3(512.0, 0.0, 4736.0), Vector3(768.0, 0.0, 5104.0),
-			Vector3(-512.0, 0.0, 6464.0)]:
+	for position: Vector3 in [Vector3(-220.0, 0.0, 1150.0), Vector3(-100.0, 0.0, 1500.0),
+			Vector3(280.0, 0.0, 1150.0)]:
 		world.player.global_position = world.terrain.ground_at(position)
 		world.player.reset_physics_interpolation()
 		world.scatter.follow(world.player)
 		await _frames(8)
 	_expect(_cover_nodes(world.terrain, meadow.canopy) == 2
-			and meadow.richness_at(512.0, 4736.0) > 0.8,
-			"moving kilometres does not create or remove the distant grass layer")
+			and meadow.richness_at(-220.0, 1150.0) > 0.8,
+			"moving across the world does not create or remove the distant grass layer")
 	_expect(meadow.detail_reach().x > GrassField.CLOSE_TO + GrassField.FADE_OVER,
 			"Low draw distance preserves a complete middle grass ring")
 	var plain: bool = true

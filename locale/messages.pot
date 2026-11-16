@@ -613,6 +613,10 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: world/layout.tres:16
+msgid "Canyon"
+msgstr ""
+
 #: world/terrain/scatter/canyon_pines.tres:12
 msgid "Canyon Pine"
 msgstr ""
@@ -671,6 +675,10 @@ msgstr ""
 
 #: core/settings.gd:49 magic/shapes/circle.tres:10
 msgid "Circle"
+msgstr ""
+
+#: world/layout.tres:46
+msgid "City"
 msgstr ""
 
 #: characters/races/colossus.tres:8
@@ -799,6 +807,10 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:397
 msgid "Delete this whole journey?"
+msgstr ""
+
+#: world/layout.tres:8
+msgid "Desert"
 msgstr ""
 
 #: core/settings.gd:33
@@ -997,6 +1009,10 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
+#: world/layout.tres:36
+msgid "Forest"
+msgstr ""
+
 #: characters/skills/library/divergence/fork.tres:9 magic/modifiers/fork.tres:7
 msgid "Fork"
 msgstr ""
@@ -1115,6 +1131,10 @@ msgstr ""
 
 #: core/graphics.gd:24 core/graphics.gd:48
 msgid "High"
+msgstr ""
+
+#: world/layout.tres:26
+msgid "Hills"
 msgstr ""
 
 #: interface/settings/access.tscn:95

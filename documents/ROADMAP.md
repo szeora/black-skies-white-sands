@@ -99,6 +99,14 @@ is a placeholder of mine for him to restyle.
   HUD's slots show the spells' pictures. The keys are 1 Left, 2 Up, 3 Right, 4 Down.
   **Left open**: a name needs a keyboard (no on-screen one), and moving along a row of
   cells does not choose, a press does.
+- **A flat world** (architecture §15a): the Gaea assembly is replaced by a placeholder plane, 1 km
+  by 2 km at height 0 with the sea all round, laid out in `world/layout.tres` as biomes (the
+  desert and the Tower, the golden canyon, the green hills with the city's floor, the forest)
+  and written into the terrain's maps by `world/terrain/plain_maker.gd`. Grass and trees grow
+  where they did, by the same region and life. The GAEA sources (119 MB), their baker and the
+  old maps left the tree; four golem bands that stood in the old mountains (now the sea) were
+  removed and one moved onto the hills. **Every rectangle is a placeholder of mine** for Roberto
+  to move in the inspector. Blocks, the city and bands in every biome are next.
 - **Fighting from the saddle** (architecture §15): a rider's attack is a sweep down the side a
   foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
   long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not
@@ -824,8 +832,9 @@ from the models), and everyone starting on the roster (eighteen are met in the w
    for the Nightmares, who wear the mannequin in black until they have their own, and for the
    mounts, companions and shapes (a horse, a wolf and a stag stand in). A face is drawn from
    the model (`PortraitStudio`), so a new model brings its face with it.
-2. **Roberto's terrain, then streaming.** The pipeline exists (architecture §15a): his terrain is a
-   drop-in replacement of `world/terrain/maps/height.exr`, `ground.png` (its alpha the region), the
+2. **Roberto's terrain, then streaming.** The world is a flat placeholder plane today (November
+   2026, written by `world/terrain/plain_maker.gd` from `world/layout.tres`). The pipeline exists
+   (architecture §15a): his terrain is a drop-in replacement of `world/terrain/maps/height.exr`, `ground.png` (its alpha the region), the
    rivers' courses and the rock meshes' layout — S, whenever he has one, plus re-rendering the map
    sheet and moving the few probe checks that name places on today's map. The sea follows
    whatever coast it has. **Streaming** — L — waits until the world outgrows one file: today's

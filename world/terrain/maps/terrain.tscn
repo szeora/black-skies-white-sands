@@ -6,29 +6,23 @@
 [ext_resource type="Texture2D" path="res://world/terrain/maps/colour.png" id="4_colour"]
 
 [node name="Terrain" instance=ExtResource("1_terrain")]
-position = Vector3(0.0, 0, 3072.0)
+position = Vector3(0.0, 0, 600.0)
 heightmap = ExtResource("2_height")
 pixel_size = 2.0
 ground_map = ExtResource("3_ground")
 colour_map = ExtResource("4_colour")
 
 [node name="Desert" type="Marker3D" parent="."]
-position = Vector3(0.0, 0, -3072.0)
+position = Vector3(0.0, 0, -600.0)
 
-[node name="Mountain" type="Marker3D" parent="."]
-position = Vector3(-768.0, 0, -320.0)
-
-[node name="Valley" type="Marker3D" parent="."]
-position = Vector3(0.0, 0, -320.0)
-
-[node name="Ridge" type="Marker3D" parent="."]
-position = Vector3(896.0, 0, 64.0)
-
-[node name="Cliff" type="Marker3D" parent="."]
-position = Vector3(-1280.0, 0, 320.0)
+[node name="Canyon" type="Marker3D" parent="."]
+position = Vector3(0.0, 0, -50.0)
 
 [node name="Hills" type="Marker3D" parent="."]
-position = Vector3(512.0, 0, 1664.0)
+position = Vector3(-220.0, 0, 550.0)
 
 [node name="Forest" type="Marker3D" parent="."]
-position = Vector3(-512.0, 0, 3392.0)
+position = Vector3(280.0, 0, 550.0)
+
+[node name="City" type="Marker3D" parent="."]
+position = Vector3(-370.0, 0, 760.0)

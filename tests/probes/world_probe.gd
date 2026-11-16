@@ -1,5 +1,11 @@
 extends Node
 
+const SLOPE_LONG: float = 64.0
+const SLOPE_WIDE: float = 12.0
+const SLOPE_FALL: float = 14.0
+const CRAG_SIDE: float = 16.0
+const CRAG_HIGH: float = 8.0
+
 var _fails: int = 0
 var _left_lying_in: Node = null
 var _lock_changes: int = 0
@@ -898,11 +904,8 @@ func _strike(world: Overworld, pack: EnemyGroup, swings: int) -> float:
 func _check_formation(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var rock: Vector3 = Vector3(-110.0, 0.0, -95.0)
-	var reach: float = 0.0
-	while world.terrain.height_at(rock.x + reach, rock.z) > world.terrain.height_at(
-			rock.x + 60.0, rock.z) + 1.0:
-		reach += 0.5
-	reach += 2.5
+	var cliff: StaticBody3D = _crag(world, rock, Vector3(CRAG_SIDE, CRAG_HIGH, CRAG_SIDE))
+	var reach: float = CRAG_SIDE * 0.5 + 2.5
 	hero.global_position = world.terrain.ground_at(rock + Vector3(reach, 0.0, 0.0))
 	world.followers.form(hero, GameState.save_data.party(), true)
 	await _frames(30)
@@ -931,6 +934,7 @@ func _check_formation(world: Overworld) -> void:
 	_hold(Vector2.ZERO)
 	print("formation round the rock: %.1f m from place at worst, %d stuck frames, %.2f m apart" % [
 			worst, stuck, closest])
+	cliff.queue_free()
 	_expect(worst < 8.0 and stuck < 30,
 			"the followers keep their places round a cliff: %.1f m at worst" % worst)
 	_expect(closest > 0.7, "and never walk into one another: %.2f m apart" % closest)
@@ -1105,11 +1109,11 @@ func _check_moves(world: Overworld) -> void:
 	run.inventory.currency = held
 	await _frames(120)
 	hero.stamina.fill()
-	var top: Vector3 = Vector3(1120.0, 0.0, -888.0)
-	print("slide: from %.1f m down to %.1f m over 64 m of white dunes" % [
-			world.terrain.height_at(top.x, top.z),
-			world.terrain.height_at(top.x + 64.0, top.z)])
-	hero.global_position = world.terrain.ground_at(top)
+	var slope: StaticBody3D = _slope(world, Vector3(240.0, 0.0, -300.0))
+	var top: Vector3 = slope.global_transform * Vector3(-SLOPE_LONG * 0.5 + 4.0, 0.5, 0.0)
+	print("slide: down a slope of sand %.0f m long, falling %.0f degrees toward the east" % [
+			SLOPE_LONG, SLOPE_FALL])
+	hero.global_position = top + Vector3.UP * 0.1
 	hero.reset_physics_interpolation()
 	world.camera.face(-90.0)
 	await _frames(10)
@@ -1136,6 +1140,7 @@ func _check_moves(world: Overworld) -> void:
 			% [slid, walked])
 	_expect(hissing and quiet, "the sand hisses under the slide, and no footfall is laid")
 	_expect(not hero.sliding, "and letting go of the button stands them up again")
+	slope.queue_free()
 	hero.global_position = world.terrain.ground_at(Vector3(24.0, 0.0, -24.0))
 	hero.reset_physics_interpolation()
 	world.call(&"_muster", true)
@@ -1187,8 +1192,8 @@ func _check_wildlife(world: Overworld) -> void:
 	var hero: PlayerBody = world.player
 	var coast: Vector3 = (world.terrain.get_node("Forest") as Marker3D).global_position
 	while world.sea.depth_at(coast.x, coast.z) < 0.25:
-		coast += Vector3.LEFT
-	hero.global_position = world.terrain.ground_at(coast + Vector3.RIGHT * 4.0)
+		coast += Vector3.RIGHT
+	hero.global_position = world.terrain.ground_at(coast + Vector3.LEFT * 4.0)
 	hero.reset_physics_interpolation()
 	world.wildlife.rolls.seed = Wildlife.SEED
 	await _frames(600)
@@ -1695,6 +1700,32 @@ func _check_overlay_hold(world: Overworld) -> void:
 			% pack.where().distance_to(stood))
 	world.player.shelter(0.0)
 	pass
+
+# A slope of sand standing on the plane for the slide to go down: a slab falling toward the east
+# from a corner point, on the world's layer and in the sand's group, which the footfalls read.
+func _slope(world: Overworld, from: Vector3) -> StaticBody3D:
+	var slab: StaticBody3D = _crag(world, from, Vector3(SLOPE_LONG, 1.0, SLOPE_WIDE))
+	slab.add_to_group(&"sand")
+	var fall: float = deg_to_rad(SLOPE_FALL)
+	slab.rotation.z = -fall
+	slab.global_position = world.terrain.ground_at(from) + Vector3(SLOPE_LONG * 0.5,
+			SLOPE_LONG * 0.5 * sin(fall), 0.0)
+	return slab
+
+# A block of stone standing on the plane, on the world's layer: a cliff for the followers to
+# walk round, the level having none of its own to lean on.
+func _crag(world: Overworld, at: Vector3, size: Vector3) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	var hull: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	hull.shape = box
+	body.add_child(hull)
+	body.collision_layer = PhysicsLayers.WORLD
+	body.collision_mask = 0
+	world.add_child(body)
+	body.global_position = world.terrain.ground_at(at) + Vector3.UP * size.y * 0.5
+	return body
 
 # Waits a number of frames.
 func _frames(count: int) -> void:

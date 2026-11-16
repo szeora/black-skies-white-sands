@@ -1,10 +1,12 @@
 class_name WorldMap
 extends Control
 
-# The Gaea aerial sheet (world/terrain/maps/map.png) with marks painted over it from
-# world coordinates: the pause menu's map, the only one there is (the corner map over the world
-# was let go, Roberto, October 2026: the continent is too large for it to say much, and the map
-# is a key away). The sheet was taken looking along `sheet_turn` and is shown turned to `turn`.
+# The world's aerial sheet (world/terrain/maps/map.png, written with the terrain's maps by the
+# plain maker from the world's layout) with marks painted over it from world coordinates: the
+# pause menu's map, the only one there is (the corner map over the world was let go, Roberto,
+# October 2026: the continent is too large for it to say much, and the map is a key away). The
+# sheet was taken looking along `sheet_turn` and is shown turned to `turn`; it covers what the
+# layout's maps cover (`WorldLayout.canvas()`), which is where it is laid.
 # With `pinning` it zooms in and out round the pointer and is dragged about like an image
 # program's hand tool (`view`, a PanZoom, the hand the tree of skills is looked over with
 # too); in marker mode (`marking`), a click that does not drag sets or lifts a pin. The sheet
@@ -32,13 +34,15 @@ const STAR_REACH: float = 3.4
 const OUTLINE: float = 2.0
 const SEA_STEP: int = 16
 const ZOOM_MOST: float = 12.0
+const LAYOUT: WorldLayout = preload("res://world/layout.tres")
 
 # -------------------------------------------------------------------------------------------------
 
 @export var sheet_turn: float = 0.0
-@export var sheet_size: Vector2 = Vector2(4608.0, 10240.0)
-@export var sheet_middle: Vector2 = Vector2(0.0, 3072.0)
 @export var pinning: bool = false
+
+var sheet_size: Vector2 = LAYOUT.canvas().size
+var sheet_middle: Vector2 = LAYOUT.canvas().get_center()
 
 static var _sea_tint: Color = Color.TRANSPARENT
 

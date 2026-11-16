@@ -4,13 +4,17 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
+const LAYOUT: WorldLayout = preload("res://world/layout.tres")
+const SHORE_LEAST: int = 600
+
 var _fails: int = 0
 
 # =================================================================================================
 # HOOKS
 # =================================================================================================
 
-# Exercises the new playable world, its Tower, coast, vegetation, shadows and map registration.
+# Exercises the placeholder world (a flat plane, its biomes, the sea round it), its Tower, coast,
+# vegetation, shadows and map registration.
 func _ready() -> void:
 	await get_tree().process_frame
 	GameState.start_run(GameState.new_run())
@@ -19,9 +23,10 @@ func _ready() -> void:
 	var world: Overworld = get_tree().current_scene as Overworld
 	var terrain: Terrain = world.terrain
 	world.player.shelter(9999.0)
-	_expect(terrain.extent() == Rect2(-2304.0, -2048.0, 4608.0, 10240.0)
-			and is_equal_approx(terrain.pixel_size, 2.0),
-			"the playable world covers 4.6 by 10.2 km with registered two-metre samples")
+	_expect(terrain.extent() == LAYOUT.canvas()
+			and is_equal_approx(terrain.pixel_size, LAYOUT.pixel_size),
+			"the playable world is the layout's plane and its sea, at its samples: %s"
+			% terrain.extent())
 	var desert: Vector3 = (terrain.get_node("Desert") as Marker3D).global_position
 	_expect(Walker.flat(world.tower.global_position - desert).length() < 0.01
 			and terrain.region_at(desert.x, desert.z) > 0.95,
@@ -30,7 +35,7 @@ func _ready() -> void:
 			and world.player.global_position.distance_to(world.tower.arrival().origin) < 1.0,
 			"a fresh run still starts safely inside the Tower")
 	_expect(terrain.colour_map != null and terrain.colour_map.resource_path.ends_with(
-			"maps/colour.png"), "the playable ground uses the imported Gaea colours")
+			"maps/colour.png"), "the playable ground uses the colours the plain maker writes")
 	_expect(world.waters().size() == 1
 			and get_tree().get_nodes_in_group(WaterBody.RIVERS).is_empty(),
 			"the sea is the only water body; no lakes or rivers remain")
@@ -61,8 +66,8 @@ func _check_sea(world: Overworld) -> void:
 	_expect(world.sea.terrain == world.terrain and surf.sea == world.sea
 			and surf.ripples == world.ripples and world.ripples.waters == world.waters(),
 			"the existing sea, surf and ripples all follow the new landscape")
-	_expect(world.sea.surf > 0.0 and world.sea.swash > 0.0 and surf.shore.size() > 1000,
-			"breaking waves and shoreline sounds cover the new coast: %d samples" %
+	_expect(world.sea.surf > 0.0 and world.sea.swash > 0.0 and surf.shore.size() > SHORE_LEAST,
+			"breaking waves and shoreline sounds cover the coast all round: %d samples" %
 			surf.shore.size())
 	var shade: ShaderMaterial = world.sea.get(&"_paint") as ShaderMaterial
 	var sky: ShaderMaterial = world.get_world_3d().environment.sky.sky_material as ShaderMaterial
@@ -103,10 +108,11 @@ func _check_map(terrain: Terrain) -> void:
 	add_child(map)
 	var first: Vector2 = map.call(&"_sheet_share", terrain.extent().position) as Vector2
 	var last: Vector2 = map.call(&"_sheet_share", terrain.extent().end) as Vector2
-	var at: Vector2 = Vector2(-512.0, 6464.0)
+	var forest: Vector3 = (terrain.get_node("Forest") as Marker3D).global_position
+	var at: Vector2 = Vector2(forest.x, forest.z)
 	_expect(first.length() < 0.001 and last.distance_to(Vector2.ONE) < 0.001
 			and map.place_of(map.to_pixels(at)).distance_to(at) < 0.01,
-			"the pause map preserves the continent's proportions and world coordinates")
+			"the pause map lays its sheet over the layout's canvas, in world coordinates")
 	map.queue_free()
 	pass
 
@@ -132,9 +138,9 @@ func _check_green(world: Overworld, landmark: String) -> void:
 		_expect(trees < 5, "the rolling hills stay open: %d trees nearby" % trees)
 	pass
 
-# Checks that the canyon has a rocky floor, a separate golden grass field and few trees.
+# Checks that the canyon is golden grass of its own field, with no green grass and few trees.
 func _check_canyon(world: Overworld) -> void:
-	var at: Vector3 = (world.terrain.get_node("Valley") as Marker3D).global_position
+	var at: Vector3 = (world.terrain.get_node("Canyon") as Marker3D).global_position
 	world.player.global_position = world.terrain.ground_at(at)
 	world.scatter.follow(world.player)
 	await _frames(8)
@@ -144,13 +150,13 @@ func _check_canyon(world: Overworld) -> void:
 	for kind: String in ["Stone Pine", "Holm Oak", "Olive", "Cypress", "Canyon Pine"]:
 		trees += world.scatter.spots_of(kind).size()
 	_expect(green.richness_at(at.x, at.z) < 0.05 and trees < 8,
-			"the canyon stays rocky instead of forested: %d trees nearby" % trees)
-	_expect(dry.richness_at(-298.0, 2622.0) > 0.5
-			and green.richness_at(-298.0, 2622.0) < 0.05,
-			"exported canyon erosion hollows contain sparse golden grass patches")
+			"the canyon stays open, not forested: %d trees nearby" % trees)
+	_expect(dry.richness_at(at.x, at.z) > 0.5 and dry.richness_at(at.x + 300.0, at.z) > 0.5,
+			"the canyon is carpeted with golden grass from side to side: %.2f"
+			% dry.richness_at(at.x, at.z))
 	_expect(dry.grass.tip_tint.r > dry.grass.tip_tint.g
 			and dry.grass.tip_tint.g > dry.grass.tip_tint.b,
-			"the canyon's sparse grass uses golden mountain colours")
+			"the canyon's grass uses golden colours")
 	pass
 
 # Lets deferred scene construction, vegetation and physics settle.
