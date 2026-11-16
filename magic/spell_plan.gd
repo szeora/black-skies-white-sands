@@ -70,6 +70,11 @@ func parts() -> Array[SpellPart]:
 func blow(share: float) -> int:
 	return maxi(roundi(float(damage) * share), 1)
 
+# How many of a part one casting of the spell makes: as many as it is, times as many as there
+# are of what it is made at the end of; one of the part several become (Convergence).
+func many_of(wanted: SpellPart) -> int:
+	return _many_under(root, wanted, 1)
+
 # What sets this plan apart from any other, as text: its parts, what its modifiers add and
 # how it looks. A picture of the spell is kept under it (SpellStudio).
 func signature() -> String:
@@ -77,3 +82,21 @@ func signature() -> String:
 		return ""
 	return "%s|%s|%d|%d|%s" % [root.signature(), element.key if element != null else &"",
 			arcs, copies, pierces]
+
+# =================================================================================================
+# OPERATIONS
+# =================================================================================================
+
+# How many of a part are made under another part, so many of which are made; none when it is
+# not under it.
+func _many_under(at: SpellPart, wanted: SpellPart, above: int) -> int:
+	if at == null:
+		return 0
+	var here: int = above * at.count
+	if at == wanted:
+		return here
+	for next: SpellPart in at.after:
+		var found: int = _many_under(next, wanted, here)
+		if found > 0:
+			return found
+	return _many_under(at.joins, wanted, 1)

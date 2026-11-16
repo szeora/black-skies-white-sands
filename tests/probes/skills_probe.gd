@@ -326,9 +326,10 @@ func _check_spell_plans() -> void:
 			"each of the %d spell skills changes the plan of a spell and says so: unchanged %s"
 			% [count, ", ".join(same)])
 	var sown: SpellPlan = SpellCompiler.compile(spell, [_skill(&"seed").spell_modifier], 0, 0)
-	_expect(sown.root.echoes[0].linger <= 0.0 and sown.root.linger > 0.0
+	_expect(sown.root.again == 1 and sown.root.linger > 0.0
 			and plain.root.linger <= 0.0 and sown.cooldown > plain.cooldown,
-			"Seed has the spell stay a moment where it ends, and adds its weight to the cooldown")
+			"Seed has the spell stay a moment where it ends, made again as it is with Creation, "
+			+ "and adds its weight to the cooldown")
 	pass
 
 # Everything of a plan a spell skill may change, as one string to compare two plans by.

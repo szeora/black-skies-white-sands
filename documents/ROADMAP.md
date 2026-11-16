@@ -153,7 +153,13 @@ is a placeholder of mine for him to restyle.
   fight (`SHOT_FIGHT`). **A beam is held**: its caster stands rooted in the casting pose until
   it goes out, turned toward where the camera looks at 60° a second at most, the mount
   standing for a rider; a reel puts it out (`SpellCasting`, `ActionCast`). **Placeholders**: the
-  beam's 3 s, its turn and the lean toward a foe a seeking beam has.
+  beam's 3 s, its turn and the lean toward a foe a seeking beam has. **Every step builds on all
+  of what is there**: Creation makes again the spell as it ends up; Convergence joins several
+  (three beams, three bolts, the bursts three bolts end in) into one larger, which the steps
+  after it change, three beams bending back to rejoin as a larger beam (`SpellGathering`);
+  a beam bursts at its tip, stays where it was laid, is drawn back into the hand, and shares
+  its blow among the foes along it. **Placeholders**: where several meet, how much larger the
+  one they become is, the bend.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

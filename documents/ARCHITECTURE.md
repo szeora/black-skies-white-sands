@@ -1073,20 +1073,39 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   **parts**: a `SpellPart` (`magic/spell_part.gd`) is one stage of the spell, in numbers every
   shape reads (its shape, how many of it, and shares of that shape's own size, reach and
   speed; what a blow lands; whether it passes through, seeks, draws foes in, comes back,
-  stays; what is made again after it, `echoes`; what is made where it ends, `after`). The
-  compiler gives the plan a first part from the spell's shape and hands it to each step's rule
-  in turn: `StepRule.apply(plan, part)` changes that part and **hands back the part the next
-  step is to change**. Most hand back the one they were given. One that gives the spell a new
-  stage hands that stage on: after Calamity, what follows changes the burst and not what
-  burst. So:
+  stays; how many times it is made again a beat later, `again`; what is made where it ends,
+  `after`; and the one, larger, its several become where they meet, `joins`). The compiler
+  gives the plan a first part from the spell's shape and hands it to each step's rule in turn:
+  `StepRule.apply(plan, part)` changes that part and **hands back the part the next step is to
+  change**. Most hand back the one they were given. One that gives the spell a new stage hands
+  that stage on: after Calamity, what follows changes the burst and not what burst; after
+  Convergence joins several, it changes the one they became.
+
+  **Every step after builds on all of what is there** (Roberto, November 2026: "everything
+  should build on top of what's already there"; a beam split by Divergence and then
+  Convergence was to rejoin as a larger beam, and stayed three). Creation's second making is
+  no copy taken at its step: it is the spell as it ends up (`SpellPart.again`, the same part
+  made again), so every step after Creation changes both makings. Convergence joins the
+  several of the part in hand into one, larger, however they came to be several
+  (`SpellPlan.many_of()`: three bolts are several, and so are the bursts three bolts end in).
+  And a step means to a shape what the shape is: a beam bursts at its tip, stays where it was
+  laid, comes back by being drawn into the hand, and shares its blow among the foes along it.
+  So:
 
   | Spell | What is cast |
   | --- | --- |
   | Circle, Divergence | Three circles standing round the caster at its radius |
   | Circle, Divergence, Calamity | Those three, each ending in a burst |
   | Circle, Calamity, Divergence | One circle, whose burst is three bursts round it |
-  | Bolt, Creation, Divergence | Three bolts, and one more after them |
-  | Bolt, Divergence, Creation | Three bolts, and three more after them |
+  | Bolt, Creation, Divergence | Three bolts, made again a beat later as three |
+  | Bolt, Divergence, Creation | The same: the spell made again is the spell as it ends up |
+  | Bolt, Creation, Calamity | A bolt and a second a beat later, each ending in a burst |
+  | Bolt, Calamity, Creation | One bolt, whose burst breaks out twice |
+  | Beam, Divergence, Convergence | Three beams that fan out, bend back and rejoin, and from where they meet one larger beam, held as they are |
+  | Beam, Divergence, Convergence, Calamity | Those, the larger beam bursting at its tip |
+  | Bolt, Divergence, Convergence | Three bolts that curve in and fly on as one, larger, their blow together |
+  | Circle, Divergence, Convergence | Three circles that strike nothing, slide onto their caster and strike as one, larger |
+  | Bolt, Divergence, Calamity, Convergence | Three bolts whose bursts flare and draw together into one larger burst |
 
   A rule is a script of its own (`magic/rules/`, ten today) named by its nature's file, its
   numbers as exports there; none knows a shape, and nothing branches on a Principium's key.
@@ -1094,7 +1113,7 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
 
   | Principium | Rule | What it does to the part |
   | --- | --- | --- |
-  | Creation | `RuleEcho` | It is made again a moment later, as it is so far, lesser |
+  | Creation | `RuleEcho` | It is made again a moment later, lesser, as it ends up (`again`) |
   | Calamity | `RuleBurst` | It ends in a burst, and the burst is handed on |
   | Regression | `RuleReturn` | It comes back, striking again, and gives Life back |
   | Perpetuity | `RuleLinger` | It stays where it is or ends and strikes on in beats |
@@ -1103,19 +1122,25 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   | Revocation | `RuleQuicken` | It is quicker, and cuts a wind-up short |
   | Domination | `RuleWeigh` | It is larger, heavier and slower, and seeks |
   | Divergence | `RuleMultiply` | It is three, set as its shape sets several of itself |
-  | Convergence | `RuleDraw` | It draws foes toward itself, and several of it close on one point |
+  | Convergence | `RuleDraw` | Several of it close on one point and become one, larger, their blow together (`joins`), which is handed on; it draws foes toward itself |
 
   The probe compiles all fifty of a shape and one Principium and refuses any that left the
   plan as the bare shape's, casts each at a foe and counts a blow from it, and asserts the
   table above and his example out in a yard.
 - **Shapes.** A `SpellShape` (`magic/spell_shape.gd`; a file a shape in `magic/shapes/`, its
-  script in `world/magic/shapes/`) says three things, each a hook its script overrides.
-  **How several of it stand** (`arrange()`): bolts and beams fan from the hand, circles stand
-  round the caster, glyphs lie in a row across the aim, bursts stand round the point; this is
-  all Divergence is to each. **What one of it does** (`begin()`, `advance()`, `on_hit()`,
-  `end()`). **How it comes back** when a step has it do so (`turn_back()`, `come_back()`); a
-  shape with no way of its own strikes once more where it is. Five a mage may choose
-  (`SpellShape.ORDER`) and one a spell ends in:
+  script in `world/magic/shapes/`) says what each step means to it, each a hook its script
+  overrides. **How several of it stand** (`arrange()`): bolts and beams fan from the hand,
+  circles stand round the caster, glyphs lie in a row across the aim, bursts stand round the
+  point; this is all Divergence is to each. **Where several close on one point**
+  (`meeting_point()`, `meeting_ahead()`; `meet` of their reach): bolts on the way to what they
+  were cast at, beams that far ahead of the hand, circles and bursts on the middle they stand
+  round, glyphs on the aim; this is what Convergence is to each. **What one of it does**
+  (`begin()`, `advance()`, `on_hit()`, `end()`) and **where it ends** (`end_point()`: a beam's
+  tip). **How it comes back** when a step has it do so (`turn_back()`, `come_back()`); a shape
+  with no way of its own strikes once more where it is. **How it stays** when a step has it do
+  so (`stays_as_itself()`, `stay()`, `strike_on()`); one with no way of its own stays as a
+  field. **What it is drawn as** in the spell's picture (`pieces()`: a beam that bends is two).
+  Five a mage may choose (`SpellShape.ORDER`) and one a spell ends in:
 
   | Shape | Script | By itself |
   | --- | --- | --- |
@@ -1149,18 +1174,32 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   spell, and keeps every spell (§14, the save file).
 - **The body.** `SpellBody` (`world/magic/spell_body.tscn`) is one of the things a part makes,
   out in the world. `SpellBody.cast()` makes them: as many bodies as the part has of itself,
-  each stood where its shape stands the nth of several, then the bodies of its echoes, which
-  wait their moment. A body lives through what its part says: it **acts** (its shape moves
-  it, opens its hit box and says when it is done), **returns** if its part comes back,
-  **lingers** if its part stays, striking on in beats, and is over, when what its part ends
-  in is cast where it ended; all the while it draws foes in, if its part does
-  (`Foe.draw_toward()`). The steps of a spell are therefore what one body does, never things
-  set off one after another. What leaves the caster is stood anew by where they are when its
-  moment comes (`reseat()`), so an echo leaves the hand where the hand then is and a beam
-  stays with it. It **strikes through the game's own `HitBox`** on the layer the foes are
+  each stood where its shape stands the nth of several, and for a part made again as many again
+  a beat later and lesser (`again_after()`, `again_strength()`; a held beam is made again once
+  the first is out), which wait their moment. A body lives through what its part says: it
+  **acts** (its shape moves it, opens its hit box and says when it is done), **returns** if
+  its part comes back, **lingers** if its part stays, striking on in beats, and is over, when
+  what its part ends in is cast where its shape says it ended; all the while it draws foes
+  in, if its part does (`Foe.draw_toward()`). The steps of a spell are therefore what one body
+  does, never things set off one after another. What leaves the caster is stood anew by where
+  they are when its moment comes (`reseat()`), so a second making leaves the hand where the
+  hand then is and a beam stays with it. **Several that join** come to one `SpellGathering`
+  (`world/magic/spell_gathering.gd`, one a part and a making in the casting,
+  `SpellCasting.gathering_for()`), each saying where its shape would have them meet; they
+  meet at the middle of those, each going there its own way (a bolt curves in, a circle,
+  glyph or burst strikes nothing and slides there once all have come, `close_in()`; a beam is
+  laid bent at once, its second leg a body of its own, `bend()`), and **end there**: what the
+  part would do after, the one they become does, made once all have come
+  (`SpellBody.cast_joined()`: held from the hand for a beam, from as far ahead as they met,
+  `SpellPart.ahead`; else at the point, facing on toward what the spell was cast at). One
+  still to come is waited for 1.5 s at most. A copy's several and a second making's join apart
+  (`lineage`). It **strikes through the game's own `HitBox`** on the layer the foes are
   hurt on, so a spell's blow is taken like any other (`Foe.take_hit()`); a blow that `breaks`
   cuts a wind-up short whatever its weight. Every body of one cast shares one tally of the
-  foes struck. The body knows nothing of Principia, and nothing of what it looks like (next).
+  foes struck. A blow shared evenly (Equilibrium) is divided among the foes it reaches: round
+  the body (`strike_round()`), along a beam at every beat (`strike_along()`), or in the path a
+  bolt or a wave is cast along (`ShapeBolt.path_share()`; `foes_in_box()`). The body knows
+  nothing of Principia, and nothing of what it looks like (next).
 - **Looks.** A body says what happens to it and draws nothing. A shape names what the spell
   looks like by key (its `look`), through two calls of the body's: `take_form()` for what the
   spell is from then on (`bolt`, `beam`, `wave`, `field`, `glyph`; no key for none, as a
@@ -4317,7 +4356,7 @@ Roberto to rewrite.
 | Movement skills | Flight after jump is held 0.5 s in the air, lifting at 3 m/s and carried at 1.25 times the pace, for 0.75 of a charge a second (a quarter of one to begin); Glide after 0.25 s held, falling no faster than 2 m/s, free; Slam a dive at 32 m/s for a charge, bursting for 16 in a box 8 m wide and deep, standing 0.25 s; Wall Run from 8 m/s within 0.75 m of a wall, at 9 m/s for 1 s sinking 1 m/s, once the leap rises under 3 m/s; Water Stride at a run of 4 m/s or more over water deeper than 0.5 m, for half a charge a second; Overbear a dash that shoves for 4; Blink a dash in the air at 24 m/s that no blow reaches; Momentum a slide that runs on for half a charge a second |
 | Sword skills | Fourth Swing a fourth of 12; Charged Swing 16 in 1 s, heavy; Twin Cut a second strike at 0.4; Riposte a swing out of a dash at 1.5 times; Poise a swing no blow under 6 stops; Unbroken the combo's count kept through a dash; Sunder the last swing breaking a wind-up; Ruin a Calamity burst loosed by the last swing at half; Shifting Edge a Change spell loosed by every swing at a quarter; Spellblade the first slot's spell loosed by the last swing at half; the bridges Dominion (poise 4 and the count kept) and Reckoning (a second strike at 0.25 and the last swing breaking); a second strike 0.125 s after the first |
 | Spell skills | Each 0.5 s on the cooldown but Echoes (1 s) and Rewind (none): Siphon a fifth of what a blow takes back as Life; Balance 0.15 more for every foe struck; Silence a struck foe's blows held back 2 s; Homing flights that seek (6); Fork one more part to every split; Gather draws reaching 1.5 times as far; Linger fields lasting 1.5 times as long; Aftershock a burst breaking out again at half; Transmute passing through what it strikes; Seed a field left at the spell's end (2.5 m round for 2 s, a quarter every 0.5 s); Rewind a quarter of the cooldown back when the spell struck; Echoes 2 copies at 0.35 after Creation; the bridges Embers, Hunt, Mutation, Prism, Renewal, Reversal, Tide and Undertow blending their neighbours' at lower numbers |
-| Spells | Up to 10 steps, 2 open at first and one more a grant; a blow of 12 at a whole share, times 1 + 0.08 a point of Psyche; a cooldown of 2 s and what the steps weigh (1 to 2.5 s each) and each modifier (up to 1 s), less 4% a point of Intellect (60% at most, never under 0.5 s); a bolt at 20 m/s over 28 m in a box 0.8 m a side; a beam 14 m long for 1.2 s, 0.25 every 0.2 s; a wave 4 m wide at 14 m/s over 12 m, 0.8; a circle 4 m round at 0.8, standing 0.6 s; a glyph 2.5 m round set up to 8 m off, 1.2 after 0.6 s; a burst 4 m round at 0.8; Creation again after 0.4 s at 0.7; Regression half back as Life; Perpetuity 4 s, 0.4 every 0.8 s; Change 1.6 times as large at 0.8; Equilibrium an even blow of twice; Revocation 1.6 times as quick at 0.8; Domination 1.8 at 0.7 the speed and 1.3 the size; Divergence three at half each; Convergence a draw of 6 m at 7 m/s; an arc to 2 foes within 6 m for half; 2 copies at 0.35; a cast of 0.45 s, loosed at 0.15 s, the legs at 0.8 of their pace; 24 pages, 4 slots |
+| Spells | Up to 10 steps, 2 open at first and one more a grant; a blow of 12 at a whole share, times 1 + 0.08 a point of Psyche; a cooldown of 2 s and what the steps weigh (1 to 2.5 s each) and each modifier (up to 1 s), less 4% a point of Intellect (60% at most, never under 0.5 s); a bolt at 20 m/s over 28 m in a box 0.8 m a side; a beam 14 m long for 3 s, 0.25 every 0.2 s, held and turned 60° a second at most, beams that rejoin bending at 0.3 of their reach and meeting at 0.6; a wave 4 m wide at 14 m/s over 12 m, 0.8; a circle 4 m round at 0.8, standing 0.6 s; a glyph 2.5 m round set up to 8 m off, 1.2 after 0.6 s; a burst 4 m round at 0.8; Creation again after 0.4 s at 0.7; Regression half back as Life; Perpetuity 4 s, 0.4 every 0.8 s; Change 1.6 times as large at 0.8; Equilibrium an even blow of twice; Revocation 1.6 times as quick at 0.8; Domination 1.8 at 0.7 the speed and 1.3 the size; Divergence three at half each; Convergence a draw of 6 m at 7 m/s, several joined into one a quarter larger for each more, their blows together, met at 0.6 of their reach (bolts at 0.6 of the way to their foe), standing ones sliding together over 0.35 s; an arc to 2 foes within 6 m for half; 2 copies at 0.35; a cast of 0.45 s, loosed at 0.15 s, the legs at 0.8 of their pace; 24 pages, 4 slots |
 | The sword's swings | The combo 4, 4 and 8 in 0.5, 0.5 and 0.75 s, the legs at a quarter of their pace; a lunge out of a dash 8; a running and a sliding attack 4; a jump attack 8, open until it lands; the count kept 1 s; bare hands half the damage and three quarters of the reach; the Iron Sword 32 Sora |
 | Energy | 3 charges, one back every 4.5 s; a dash, a jump in the air, a dash in the air and a jump out of a dash a charge each |
 | Nightmares | Wisp 32 Life, Wraith 48, Husk 64, Golem 96, Behemoth 200, the Great Golem and the Leviathan 480; poise 1, 3, 3, 4, 6, 8, 8; leaving 2, 4, 4, 10, 8, 48 and 32 Sora as they fall; the Wisp 0.8 of a body's size, the Golem 1.4, the Behemoth 2, the Great Golem 2.4, the Leviathan 3 |
@@ -4696,16 +4735,23 @@ became skills and the kits probe roster.
   all of it, and one saved before shapes read as the shape its first step made; compiling
   pure and priced by the shape and the steps; **a step changing the spell as it stands**: his
   example (a circle with Divergence is three circles and nothing beside them), two orders of
-  the same steps giving different plans, Creation making again what the spell is so far, and
-  all fifty of a shape and one Principium differing from the bare shape; a ring's and a
+  the same steps giving different plans, Creation making again the spell as it ends up (both
+  makings bursting with Calamity after it, the burst twice with Calamity before), Convergence
+  joining three beams into one larger beam ahead of the hand and the bursts of three bolts
+  into one, and all fifty of a shape and one Principium differing from the bare shape; a ring's and a
   skill's modifiers shaping the plan, a rule reading what they give; his example cast in a
   yard, three circles round the caster and nothing shot; every element in the plan of a
   spell made of it and doing what it says to a foe struck (burning, poisoned, slowed, rooted,
   cursed, thrown back, staggered, arced from, Life given back); every Principium on every shape
   landing on a foe and gone again; what each shape and each step does, measured on the foes it
   meets (a beam stopping at a wall, a glyph set on the foe aimed at, a bolt come back, a burst
-  that is three); and the four slots: a press casting on the move, a slot on cooldown
-  refusing, an empty one too.
+  that is three); what the steps build on, cast (three beams rejoining, two of them bent, the
+  larger beam held from where they met and alone reaching the foe past it; three bolts flying
+  on as one; three circles striking only as one; a beam bursting at its tip, staying where it
+  was laid as its caster turns away, drawn back into the hand, its shared blow divided along
+  it); the four slots: a press casting on the move, a slot on cooldown refusing, an empty one
+  too; and a held beam rooting its caster, turned toward the camera no faster than its turn,
+  free once it is out, put out by a reel.
 - **roster** — the roster and the Nightmares as authored: the twenty and the Dreamer, two of
   each race, each race starting on its Olrún's principium, starting attributes of eight points
   over a base of 1, every Nightmare with Life and a temper to fight by; one picture of a face a
@@ -4865,7 +4911,8 @@ world/       exploration_area.gd  overworld.gd/.tscn  night.tscn  game_environme
                           actions/  ready  attack  cast  stagger (.gd)
              damage/      hit_box.gd  hurt_box.gd  attack_move.gd  hit_stop.gd  attack_tokens.gd
                           library/  <the swings and the foes' blows>.tres
-             magic/       spell_book.gd  spell_body.gd/.tscn  shapes/  shape_<key>.gd
+             magic/       spell_book.gd  spell_body.gd/.tscn  spell_casting.gd
+                          spell_gathering.gd  shapes/  shape_<key>.gd
                           spell_look.gd  spell_look_set.gd
                           looks/    set.tres (a key ▶ a scene)  bolt  wave  field  beat  vortex
                                     burst  split  cast  impact  arc  crackle (.tscn)

@@ -53,6 +53,8 @@ func _ready() -> void:
 	await _check_every_step()
 	await _check_shapes()
 	await _check_steps()
+	await _check_building()
+	await _check_beams()
 	await _check_elements()
 	await _check_modified_casts()
 	await _check_casting()
@@ -192,10 +194,40 @@ func _check_compiling() -> void:
 			2, 2)
 	var echo_last: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"creation"]), [],
 			2, 2)
-	_expect(echo_first.root.count == 3 and echo_first.root.echoes[0].count == 1
-			and echo_last.root.count == 3 and echo_last.root.echoes[0].count == 3,
-			"Creation makes again what the spell is so far: before Divergence one more bolt "
-			+ "follows the three, after it three more do")
+	var bursts_both: SpellPlan = SpellCompiler.compile(_spell([&"creation", &"calamity"]), [],
+			2, 2)
+	var bursts_twice: SpellPlan = SpellCompiler.compile(_spell([&"calamity", &"creation"]), [],
+			2, 2)
+	_expect(echo_first.root.count == 3 and echo_first.root.again == 1
+			and echo_last.root.count == 3 and echo_last.root.again == 1
+			and bursts_both.root.again == 1 and bursts_both.root.after[0].again == 0
+			and bursts_twice.root.again == 0 and bursts_twice.root.after[0].again == 1,
+			"Creation makes again the spell as it ends up, every step after it changing both "
+			+ "makings (Roberto: everything builds on what is there): three bolts made again "
+			+ "either way round Divergence; with Calamity after it both burst, before it the "
+			+ "burst breaks out twice")
+	var lens: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"convergence"],
+			&"beam"), [], 2, 2)
+	var several: SpellPart = lens.root
+	var one: SpellPart = several.joins
+	var beam: SpellShape = SpellShape.find(&"beam")
+	_expect(several.count == 3 and one != null and one.count == 1 and one.size > several.size
+			and is_equal_approx(one.share, several.share * 3.0)
+			and is_equal_approx(one.ahead, beam.reach * beam.meet) and one.draw > 0.0
+			and several.draw <= 0.0 and lens.parts().size() == 2,
+			"his example: Divergence then Convergence rejoins three beams as one larger beam, "
+			+ "the three's blow together, which begins where they meet and draws foes in")
+	var joined_burst: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"convergence",
+			&"calamity"], &"beam"), [], 2, 2)
+	var spread_burst: SpellPlan = SpellCompiler.compile(_spell([&"divergence", &"calamity",
+			&"convergence"]), [], 2, 2)
+	_expect(joined_burst.root.after.is_empty() and joined_burst.root.joins.after.size() == 1
+			and spread_burst.root.count == 3 and spread_burst.root.after[0].count == 1
+			and spread_burst.many_of(spread_burst.root.after[0]) == 3
+			and spread_burst.root.after[0].joins != null,
+			"and what comes after builds on the one they became: Calamity after Convergence is "
+			+ "the larger beam's; and three bolts that each burst are several bursts, which "
+			+ "Convergence joins into one")
 	var blends: PackedStringArray = []
 	for cast_as: StringName in SHAPES:
 		var plain: SpellPlan = SpellCompiler.compile(_spell([], cast_as), [], 2, 2)
@@ -503,6 +535,148 @@ func _check_steps() -> void:
 	var apart: float = pair.foes[0].global_position.distance_to(pair.foes[1].global_position)
 	_expect(apart < 2.5, "Convergence has a glyph draw the foes together: %.1f m apart from 5"
 			% apart)
+	pair.queue_free()
+	await _frames(2)
+	pass
+
+# What Convergence builds on, cast in the yard (Roberto, November 2026): three beams rejoin as
+# one larger beam that begins where they meet and alone reaches past it, the two side ones laid
+# bent; three bolts curve in and fly on as one, larger, which lands the three's blow together;
+# three circles strike nothing themselves and slide together onto their caster, where the one
+# they become strikes round them, larger.
+func _check_building() -> void:
+	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -18.0), 2)
+	pair.foes[0].global_position = Vector3(0.0, 0.0, -18.0)
+	pair.foes[1].global_position = Vector3(60.0, 0.0, 0.0)
+	await _frames(2)
+	var lens: SpellPlan = _mage.plan_of(_spell([&"divergence", &"convergence"], &"beam"))
+	_cast([&"divergence", &"convergence"], &"beam")
+	await _frames(4)
+	var several: int = 0
+	var bent: int = 0
+	var joined: SpellBody = null
+	for node: Node in get_tree().get_nodes_in_group(SpellBody.GROUP):
+		var body: SpellBody = node as SpellBody
+		if body.part == lens.root.joins or body.part.signature() == lens.root.joins.signature():
+			joined = body
+		else:
+			several += 1
+			bent += 1 if body.leg == 1 else 0
+	var hand: Vector3 = SpellBody.origin_of(_hero) * ShapeBeam.HAND
+	var begins: float = Walker.flat(joined.global_position - hand).length() if joined != null \
+			else -1.0
+	var holding: bool = joined != null and joined.holds_caster()
+	var beam: SpellShape = SpellShape.find(&"beam")
+	await _spent()
+	var only_joined: bool = not _blows.is_empty()
+	for blow: Array in _blows:
+		only_joined = only_joined and blow[0] == pair.foes[0] \
+				and blow[1] == lens.blow(lens.root.joins.share)
+	_expect(several == 5 and bent == 2 and holding
+			and absf(begins - beam.reach * beam.meet) < 0.3 and only_joined,
+			"three beams rejoin as one larger beam: %d bodies of the three, %d of them the "
+			% [several, bent] + "bent legs, and the one they became held from %.1f m ahead, "
+			% begins + "alone reaching the foe past where they met: %d blows of %s (%d each)"
+			% [_blows.size(), str(_blows.map(func(blow: Array) -> int: return blow[1])),
+			lens.blow(lens.root.joins.share)])
+	var bolts: SpellPlan = _mage.plan_of(_spell([&"divergence", &"convergence"]))
+	_cast([&"divergence", &"convergence"])
+	var met: bool = false
+	var largest: float = 0.0
+	while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty():
+		for node: Node in get_tree().get_nodes_in_group(SpellBody.GROUP):
+			var body: SpellBody = node as SpellBody
+			if body.part.count == 1 and body.part.size > bolts.root.size:
+				met = true
+				largest = maxf(largest, body.part.size)
+		await get_tree().physics_frame
+	await _frames(3)
+	_expect(met and _blows.size() == 1 and _blows[0][0] == pair.foes[0]
+			and _blows[0][1] == bolts.blow(bolts.root.joins.share),
+			"three bolts curve in and fly on as one, %.2f as large, landing the three's blow "
+			% largest + "together: %s" % [_blows.map(func(blow: Array) -> int: return blow[1])])
+	pair.foes[0].global_position = Vector3(-3.0, 0.0, 0.0)
+	pair.foes[1].global_position = Vector3(3.0, 0.0, 0.0)
+	await _frames(2)
+	var rings: SpellPlan = _mage.plan_of(_spell([&"divergence", &"convergence"], &"circle"))
+	_cast([&"divergence", &"convergence"], &"circle")
+	await _frames(6)
+	var early: int = _blows.size()
+	await _spent()
+	_expect(early == 0 and _blows.size() == 2 and _blows[0][0] != _blows[1][0]
+			and _blows[0][1] == rings.blow(rings.root.joins.share),
+			"three circles strike nothing themselves, close on their caster and strike round "
+			+ "them as one, larger: %d blows at first, then %d" % [early, _blows.size()])
+	pair.queue_free()
+	await _frames(2)
+	pass
+
+# What the other steps build on a beam (Roberto, November 2026: everything builds on what is
+# there): it bursts at its tip; it stays where it was laid, let go of by the hand, once its time
+# is over, whichever way its caster turns; it is drawn back into the hand, shorter and shorter;
+# and its shared blow is divided among the foes along it.
+func _check_beams() -> void:
+	var pair: EnemyGroup = await _band(Vector3(0.0, 0.0, -4.0), 2)
+	pair.foes[0].global_position = Vector3(60.0, 0.0, 0.0)
+	pair.foes[1].global_position = Vector3(-60.0, 0.0, 0.0)
+	await _frames(2)
+	_cast([&"calamity"], &"beam")
+	var tip: float = -1.0
+	while not get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty():
+		for node: Node in get_tree().get_nodes_in_group(SpellBody.GROUP):
+			var body: SpellBody = node as SpellBody
+			if body.part.shape.key == &"burst":
+				tip = maxf(tip, Walker.flat(body.global_position - _hero.global_position).length())
+		await get_tree().physics_frame
+	await _frames(3)
+	var beam: SpellShape = SpellShape.find(&"beam")
+	_expect(tip > beam.reach * 0.9, "Calamity bursts a beam at its tip, %.1f m out" % tip)
+	var stays: Array[SpellBody] = _cast([&"perpetuity"], &"beam")
+	var laid: SpellBody = stays[0] if not stays.is_empty() else null
+	var waited: int = 0
+	while is_instance_valid(laid) and laid.stage != SpellBody.Stage.LINGERING and waited < 600:
+		await get_tree().physics_frame
+		waited += 1
+	var where: Transform3D = laid.global_transform if is_instance_valid(laid) \
+			else Transform3D.IDENTITY
+	_hero.face(Vector3.RIGHT)
+	await _frames(10)
+	var kept: bool = is_instance_valid(laid) and laid.form == &"beam" \
+			and not laid.holds_caster() and laid.global_transform.is_equal_approx(where)
+	_hero.face(Vector3.FORWARD)
+	await _spent()
+	_expect(kept, "Perpetuity has a beam stay where it was laid, itself, let go of by the hand, "
+			+ "when its caster turns away")
+	var drawn: Array[SpellBody] = _cast([&"regression"], &"beam")
+	var back: SpellBody = drawn[0] if not drawn.is_empty() else null
+	var lengths: PackedFloat32Array = PackedFloat32Array()
+	while is_instance_valid(back):
+		if back.stage == SpellBody.Stage.RETURNING:
+			lengths.append(back.flown)
+		await get_tree().physics_frame
+	await _frames(3)
+	var shrinking: bool = lengths.size() > 4
+	for index: int in range(1, lengths.size()):
+		shrinking = shrinking and lengths[index] <= lengths[index - 1] + 0.01
+	_expect(shrinking and lengths[lengths.size() - 1] < 2.0,
+			"Regression draws a beam back into the hand, shorter every tick: from %.1f m to %.1f"
+			% [lengths[0] if not lengths.is_empty() else 0.0,
+			lengths[lengths.size() - 1] if not lengths.is_empty() else 0.0])
+	pair.foes[0].global_position = Vector3(0.0, 0.0, -4.0)
+	pair.foes[1].global_position = Vector3(0.0, 0.0, -8.0)
+	await _frames(2)
+	var even: SpellPlan = _mage.plan_of(_spell([&"equilibrium"], &"beam"))
+	_cast([&"equilibrium"], &"beam")
+	await _spent()
+	var shared: int = _blows[0][1] if not _blows.is_empty() else 0
+	pair.foes[1].global_position = Vector3(60.0, 0.0, 0.0)
+	await _frames(2)
+	_cast([&"equilibrium"], &"beam")
+	await _spent()
+	var alone: int = _blows[0][1] if not _blows.is_empty() else 0
+	_expect(shared == even.blow(even.root.share * 0.5) and alone == even.blow(even.root.share),
+			"Equilibrium divides a beam's blow among the foes along it: %d each of two, %d on "
+			% [shared, alone] + "one alone")
 	pair.queue_free()
 	await _frames(2)
 	pass

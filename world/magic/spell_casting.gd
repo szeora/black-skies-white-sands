@@ -9,13 +9,17 @@ extends RefCounted
 # moment, doing what it does or coming back. The caster's cast turns them meanwhile by no more
 # than the quickest held part may turn (`turn_rate()`), leaning toward what a seeking part is
 # cast at (`seeking()`, `target()`), and a blow that reels the caster puts it all out
-# (`put_out()`).
+# (`put_out()`). It keeps, too, where the several of a part close on one point to become one
+# (`gathering_for()`, SpellGathering): one gathering a part whose several join, in each making
+# of the spell and each copy of it, so the copies' and the second making's several join apart.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 var bodies: Array[SpellBody] = []
+
+var _gatherings: Dictionary[String, SpellGathering] = {}
 
 # =================================================================================================
 # METHODS
@@ -25,6 +29,14 @@ var bodies: Array[SpellBody] = []
 func add(body: SpellBody) -> void:
 	bodies.append(body)
 	pass
+
+# Where the several of a part close on one point in one making of the spell (`lineage`, which
+# also tells its copies apart), made the first time it is asked for, expecting so many.
+func gathering_for(part: SpellPart, lineage: int, many: int) -> SpellGathering:
+	var key: String = "%d:%d" % [part.get_instance_id(), lineage]
+	if not _gatherings.has(key):
+		_gatherings[key] = SpellGathering.new(part, many, lineage)
+	return _gatherings[key]
 
 # Whether any body of the cast is still held from its caster's hand.
 func holding() -> bool:

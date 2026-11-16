@@ -193,7 +193,13 @@ fiction as display text.
   (`SpellShape`, `SpellPart`), and each step's rule changes the part it is handed and hands
   on the part the next step changes (`StepRule.apply()`), so a circle with Divergence is three
   circles, never a circle and a shot, and order is meaning. **A step never adds a thing of its
-  own beside what was there.** What a Principium does is its rule's file
+  own beside what was there, and every later step builds on all of what is there** (Roberto,
+  November 2026): Creation makes again the spell as it ends up (`SpellPart.again`), and
+  Convergence joins the several of the part in hand into one, larger (`joins`,
+  `SpellGathering`: three beams bend back and rejoin as a larger beam), which the steps after
+  it change; what a step means to a shape is the shape's hook (where several meet, where one
+  ends, how it stays, how it comes back), never a branch on its key. What a Principium does is
+  its rule's file
   (`magic/library/<nature>/<principium>.tres`, its script in `magic/rules/`), written against
   any shape; how a spell is cast is its shape's file and script (`magic/shapes/`,
   `world/magic/shapes/`: how several of it stand, what one does, how it comes back); a ring's

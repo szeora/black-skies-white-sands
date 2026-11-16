@@ -43,8 +43,7 @@ const KEY: StringName = &"spell_picture"
 const KEPT_MOST: int = 64
 const AHEAD: float = 3.0
 const AFTER_SHARE: float = 0.6
-const ECHO_SHARE: float = 0.7
-const ECHO_BACK: float = 1.75
+const AGAIN_BACK: float = 1.75
 const ROOM: float = 1.1
 const LEAST_REACH: float = 0.5
 const EYE_WAY: Vector3 = Vector3(0.45, 0.8, 1.0)
@@ -108,8 +107,8 @@ static func drawn(picture: Texture2D) -> bool:
 	return picture != null and not _drawing.has(str(picture.get_meta(KEY, "")))
 
 # Stages a plan as it is drawn, every effect held at its moment, and says how many effects that
-# took: every one of its first part, what lies under each and what each ends in, and what it
-# is made again as.
+# took: every one of its first part, what lies under each and what each ends in, the one the
+# several become where they meet, and, behind, each making of it again.
 func stage_plan(plan: SpellPlan) -> int:
 	clear_stage()
 	if plan == null or plan.root == null:
@@ -118,9 +117,9 @@ func stage_plan(plan: SpellPlan) -> int:
 	_least = Vector3.INF
 	_most = -Vector3.INF
 	var staged: int = _stage_part(plan, plan.root, from, 1.0)
-	for index: int in range(plan.root.echoes.size()):
-		var back: Transform3D = from.translated(Vector3.BACK * ECHO_BACK * float(index + 1))
-		staged += _stage_part(plan, plan.root.echoes[index], back, ECHO_SHARE)
+	for making: int in range(1, plan.root.again + 1):
+		var back: Transform3D = from.translated(Vector3.BACK * AGAIN_BACK * float(making))
+		staged += _stage_part(plan, plan.root, back, plan.root.again_strength(making))
 	return staged
 
 # Takes everything off the stage.
@@ -172,19 +171,27 @@ func _draw_plan(plan: SpellPlan) -> void:
 	_busy = false
 	pass
 
-# Stages one part at a share of its size, from where the spell comes: each of it where its
-# shape stands it, what flies a little way out, with what lies under it and what it ends in.
-# How many effects that took.
+# Stages one part at a share of its size, from where the spell comes: each of it as the pieces
+# its shape draws it as (a beam that bends, two), what flies a little way out, with what lies
+# under it and what it ends in, unless it is one of several that join, which end in the one
+# they become, staged where they meet (from the hand, for a held shape). How many effects that
+# took.
 func _stage_part(plan: SpellPlan, part: SpellPart, from: Transform3D, share: float) -> int:
 	var staged: int = 0
 	for index: int in range(part.count):
 		var at: Transform3D = part.shape.arrange(part, index, from, null)
 		if part.shape.speed > 0.0:
 			at.origin -= at.basis.z * minf(part.span(), AHEAD)
-		var large: Vector3 = part.shape.form_size(part) * share
-		staged += _show(plan, LOOKS.find(part.shape.look), at, large)
-		staged += _show(plan, plan.element.flourish, at, large)
-		if part.linger > 0.0:
+		for piece: Transform3D in part.shape.pieces(part, index, from):
+			var stood: Transform3D = Transform3D(piece.basis.orthonormalized(), piece.origin)
+			if part.shape.speed > 0.0:
+				stood.origin = at.origin
+			var large: Vector3 = piece.basis.get_scale() * share
+			staged += _show(plan, LOOKS.find(part.shape.look), stood, large)
+			staged += _show(plan, plan.element.flourish, stood, large)
+		if part.joins != null:
+			continue
+		if part.linger > 0.0 and not part.shape.stays_as_itself():
 			staged += _show(plan, LOOKS.find(SpellBody.FIELD), at,
 					Vector3.ONE * part.linger_radius() * share)
 		if part.draw > 0.0:
@@ -195,6 +202,10 @@ func _stage_part(plan: SpellPlan, part: SpellPart, from: Transform3D, share: flo
 				var then: Transform3D = next.shape.arrange(next, place, at, null)
 				staged += _show(plan, LOOKS.find(next.shape.look), then,
 						next.shape.form_size(next) * share * AFTER_SHARE)
+	if part.joins != null:
+		var meeting: Transform3D = from if part.joins.shape.held else Transform3D(from.basis,
+				part.shape.meeting_point(part, from, null))
+		staged += _stage_part(plan, part.joins, meeting, share)
 	return staged
 
 # Widens what the lens must hold to take in everything of an effect that is drawn as it is held:

@@ -4,7 +4,15 @@ extends SpellShape
 # A burst: a blow that breaks out all round where the spell is, at once, and holds a moment.
 # It is what a spell ends in (Calamity), never a shape a mage chooses. It breaks out again
 # after its moment as often as its caster's modifiers have bursts repeat, at the share they
-# give a repeat. Several of it break out round the point, each its own radius out.
+# give a repeat. Several of it break out round the point, each its own radius out. Several that
+# join (Convergence) only flare where they are, with no blow, and close on their middle, where
+# the one they become, larger, breaks out.
+
+# =================================================================================================
+# ELEMENTS
+# =================================================================================================
+
+const FLARE: float = 0.5
 
 # =================================================================================================
 # HOOKS
@@ -21,17 +29,24 @@ func arrange(part: SpellPart, index: int, origin: Transform3D, _aim: Node3D) -> 
 func form_size(part: SpellPart) -> Vector3:
 	return Vector3.ONE * part.radius()
 
-# Breaks out.
+# Breaks out; one of several that join only flares where it is.
 func begin(body: Node3D) -> void:
 	var blast: SpellBody = body as SpellBody
 	blast.clock = 0.0
 	blast.again = blast.plan.burst_repeats
+	if blast.gathering != null:
+		blast.take_form(&"")
+		blast.display(look, blast.part.radius() * FLARE)
+		return
 	_break_out(blast, 1.0)
 	pass
 
-# Done once it has held its moment, and every repeat of it after.
+# Done once it has held its moment, and every repeat of it after; one of several that join
+# closes on where they meet.
 func advance(body: Node3D, delta: float) -> bool:
 	var blast: SpellBody = body as SpellBody
+	if blast.gathering != null:
+		return blast.close_in(delta)
 	blast.clock += delta
 	if blast.clock < blast.part.lasts():
 		return false

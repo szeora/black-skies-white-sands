@@ -146,7 +146,7 @@ func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
 			off = COPY_ASIDE * ceilf(float(copy) / 2.0) * (1.0 if copy % 2 == 1 else -1.0)
 		made.append_array(SpellBody.cast(plan, plan.root, caster, at,
 				SpellBody.origin_of(caster, off), true,
-				share * (1.0 if copy == 0 else plan.copy_share), room, off, casting))
+				share * (1.0 if copy == 0 else plan.copy_share), room, off, casting, copy))
 	if not made.is_empty():
 		made[0].displayed.emit(CAST, 1.0, SpellBody.origin_of(caster) * HAND)
 	return made

@@ -10,11 +10,16 @@ extends Resource
 # edited for it. The hooks are handed the body out in the world as a plain node, as this file
 # knows nothing of the world.
 #
-# A shape says three things. **How several of it stand** (`arrange()`): bolts fan, circles
-# stand round the caster, glyphs lie in a row, which is what Divergence means to each. **What
-# one of it does** (`begin()`, `advance()`, `on_hit()`, `end()`). **How it comes back**, when
-# a step has it do so (`turn_back()`, `come_back()`); one with no way of its own strikes once
-# more where it is. A shape that is **held** (`held`: the beam; Roberto, November 2026) roots
+# A shape says these things. **How several of it stand** (`arrange()`): bolts fan, circles
+# stand round the caster, glyphs lie in a row, which is what Divergence means to each, and
+# **where several close on one point** (`meeting_point()`, `meeting_ahead()`), which is what
+# Convergence means. **What one of it does** (`begin()`, `advance()`, `on_hit()`, `end()`),
+# and where it ends (`end_point()`). **How it comes back**, when a step has it do so
+# (`turn_back()`, `come_back()`); one with no way of its own strikes once more where it is.
+# **How it stays**, when a step has it do so (`stay()`, `strike_on()`); one with no way of its
+# own stays as a field. **What it is drawn as** in the spell's picture (`pieces()`). Every hook
+# acts on what the spell is at that point, so a step always builds on what is there (Roberto,
+# November 2026). A shape that is **held** (`held`: the beam; Roberto, November 2026) roots
 # its caster in a casting pose for as long as it lasts, and is turned with the camera by no more
 # than `turn` degrees a second (ActionCast). Every name and number is a placeholder of mine for
 # Roberto.
@@ -46,6 +51,7 @@ const FIRST: StringName = &"bolt"
 @export var spread: float = 15.0
 @export var held: bool = false
 @export var turn: float = 0.0
+@export var meet: float = 0.6
 
 # =================================================================================================
 # METHODS
@@ -79,6 +85,43 @@ func arrange(_part: SpellPart, _index: int, origin: Transform3D, _aim: Node3D) -
 # the world and in the spell's picture alike.
 func form_size(part: SpellPart) -> Vector3:
 	return Vector3.ONE * part.size
+
+# Every piece the nth of several of it is drawn as, from where the spell comes: where each
+# stands and how large, as the spell's picture draws it. One piece where its shape stands it,
+# as large as its look, unless the shape draws one of it in more (a beam that bends).
+func pieces(part: SpellPart, index: int, origin: Transform3D) -> Array[Transform3D]:
+	var at: Transform3D = arrange(part, index, origin, null)
+	return [Transform3D(at.basis * Basis.from_scale(form_size(part)), at.origin)]
+
+# How far ahead of where they come from several of it meet, for the one they become to begin
+# there when it is held from the hand (a beam); nothing for a shape that is not.
+func meeting_ahead(_part: SpellPart) -> float:
+	return 0.0
+
+# Where several of it close on one point (Convergence), given where they come from and what the
+# spell was cast at: where they stand round, unless the shape says otherwise.
+func meeting_point(_part: SpellPart, origin: Transform3D, _aim: Node3D) -> Vector3:
+	return origin.origin
+
+# Where one of it ends, on its body, for what it ends in to be made there: where the body is,
+# unless the shape says otherwise (a beam's tip).
+func end_point(body: Node3D) -> Vector3:
+	return body.global_position
+
+# Whether one of it that stays on (Perpetuity) stays as itself, its own way, rather than as a
+# field round where it is: what its body and the spell's picture both go by.
+func stays_as_itself() -> bool:
+	return false
+
+# One of it stays on where it is (Perpetuity), on its body, its own way when it stays as
+# itself; false when it has none, and its body stays as a field round where it is.
+func stay(_body: Node3D) -> bool:
+	return stays_as_itself()
+
+# One beat of one of it staying on, on its body; false when it has no way of its own, and its
+# body strikes all round where it is.
+func strike_on(_body: Node3D) -> bool:
+	return false
 
 # One of it begins, on its body, where it was arranged.
 func begin(_body: Node3D) -> void:

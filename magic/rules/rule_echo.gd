@@ -1,9 +1,10 @@
 class_name RuleEcho
 extends StepRule
 
-# The spell is made again: what it is so far is cast a second time a moment later, lesser.
-# What it becomes after this step, the second casting does not: an echo is of the spell as
-# it stood when it was made.
+# The spell is made again: a moment later it is cast a second time, lesser. It is the spell as
+# it ends up that is made again, so every step after this one changes the second making too
+# (Roberto, November 2026: everything builds on what is there): with Calamity after it both
+# burst, and Calamity before it has the burst break out twice.
 
 # =================================================================================================
 # ELEMENTS
@@ -16,10 +17,9 @@ extends StepRule
 # HOOKS
 # =================================================================================================
 
-# Hangs a copy of the part off it, to follow it.
+# Has the part made once more, a moment after, at a share of its blow.
 func apply(_plan: SpellPlan, part: SpellPart) -> SpellPart:
-	var again: SpellPart = part.copied()
-	again.delay = delay
-	again.share *= share
-	part.echoes.append(again)
+	part.again += 1
+	part.again_delay = delay
+	part.again_share = share
 	return part

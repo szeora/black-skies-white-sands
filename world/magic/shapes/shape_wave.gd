@@ -18,12 +18,13 @@ const LOOK_WIDE: float = 1.5
 func form_size(part: SpellPart) -> Vector3:
 	return Vector3(radius * part.size / LOOK_WIDE, part.size, part.size)
 
-# Begins as a bolt does, then takes its width and passes through what it strikes.
+# Begins as a bolt does, then takes its width and passes through what it strikes, its blow
+# divided among the foes in its wide path when it is shared.
 func begin(body: Node3D) -> void:
 	super.begin(body)
 	var wave: SpellBody = body as SpellBody
 	wave.pierces = true
 	wave.box = Vector3(radius * 2.0 * wave.part.size, box.y, box.z)
 	wave.girth = form_size(wave.part)
-	wave.arm(wave.part.share)
+	wave.arm(path_share(wave))
 	pass
