@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="QuestSet" format=3]
+
+[ext_resource type="Script" path="res://quests/quest_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://quests/quest.gd" id="2_quest"]
+[ext_resource type="Resource" path="res://quests/library/canyon_band.tres" id="3_canyon"]
+
+[resource]
+script = ExtResource("1_set")
+quests = Array[ExtResource("2_quest")]([ExtResource("3_canyon")])

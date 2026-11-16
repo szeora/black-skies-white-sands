@@ -11,9 +11,9 @@ extends Node
 # `merchant` at their service); the pause `overlay`, and over it the question put before quitting
 # (`confirm`); the `party` page on the Dreamer's profile, on that of a companion with a cognomen
 # (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
-# `journal`; the `map` (the party stood off the Tower and turned, so its arrow shows apart from
-# the Tower's star, and every site to rest at found, so their rows and marks show); and the
-# `system` page. Each is saved as SHOTS/name.png
+# `journal` (every quest begun, so its entries show); the `map` (the party stood off the Tower
+# and turned, so its arrow shows apart from the Tower's star, and every site to rest at found,
+# so their rows and marks show); and the `system` page. Each is saved as SHOTS/name.png
 # and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3 Ultra, "keep" for the
 # player's own; Low by default). Asked for `stars` (never by default), it walks every portrait of
 # the Party page and prints, for each, whether any star of their constellation stands behind their
@@ -152,8 +152,12 @@ func _shoot_pages() -> void:
 			if held != null and held.slot() == Article.Slot.RING and stores._wearer(held) != null:
 				(row as Button).grab_focus()
 		await _shot("ring")
+	var asked: Dictionary[StringName, int] = run.quests.duplicate()
+	for quest: Quest in QuestSet.every().quests:
+		run.quests[quest.key] = maxi(run.quest_stage(quest.key), 1)
 	PauseMenu.open_page(&"journal")
 	await _shot("journal")
+	run.quests = asked
 	PauseMenu.open_page(&"grimoire")
 	await _shot("grimoire")
 	var stood: Vector2 = run.world_position

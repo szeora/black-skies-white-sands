@@ -78,6 +78,8 @@
 [ext_resource type="PackedScene" path="res://world/places/hills.tscn" id="1300_hills"]
 [ext_resource type="PackedScene" path="res://world/places/mountain.tscn" id="1300_mountain"]
 [ext_resource type="PackedScene" path="res://world/rest_site.tscn" id="1301_site"]
+[ext_resource type="Resource" path="res://characters/npcs/quest_giver.tres" id="1302_giver"]
+[ext_resource type="Resource" path="res://quests/library/canyon_band.tres" id="1302_quest"]
 
 [node name="World" type="Node3D" unique_id=292607419]
 script = ExtResource("1_world")
@@ -283,6 +285,12 @@ key = &"golems_2"
 encounter = ExtResource("64_golems")
 dormant = true
 guise = ExtResource("65_guise")
+
+[node name="QuestGiver" parent="Actors" instance=ExtResource("110_npc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -364, 0, 1352)
+record = ExtResource("1302_giver")
+role = 5
+quest = ExtResource("1302_quest")
 
 [node name="SiteCanyon" parent="Actors" instance=ExtResource("1301_site")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 404)

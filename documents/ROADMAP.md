@@ -122,6 +122,13 @@ is a placeholder of mine for him to restyle.
   sites' places, names and look, the bands' spots. **For Roberto to say**: a fall leaves the
   bands beaten beaten, where Elden Ring's death brings them back as a rest does; a journey from
   the Map only carries the party, where Elden Ring's also rests them.
+- **Quests and their giver** (architecture §15): a quest is data (`quests/library/`, listed in
+  `quests/set.tres`): stages that end on a band beaten, a relic found or a word with the giver,
+  the giver's words at each turn, and a reward of Sora and a spell's step. `QuestWatch` moves
+  them on from what the save already says; an `Npc` of the QUEST role gives one; the news says
+  a quest begun or done and the Journal lists them. **Placeholders**: the one quest (Maren on
+  the city's plaza asks for the warband in the canyon; 40 Sora and a step), its words and its
+  giver.
 - **Fighting from the saddle** (architecture §15): a rider's attack is a sweep down the side a
   foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
   long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not

@@ -23,6 +23,7 @@ var _hud: WorldHud = null
 var _conversation: Conversation = null
 var _service: ServicePanel = null
 var _offer: RecruitPanel = null
+var _quests: QuestWatch = null
 var _talking: bool = false
 
 # =================================================================================================
@@ -48,6 +49,11 @@ func set_offer(panel: RecruitPanel) -> void:
 	_offer.decided.connect(_on_decided)
 	pass
 
+# Gives the host the watch that moves the quests on, which a quest's giver talks through.
+func set_quests(watch: QuestWatch) -> void:
+	_quests = watch
+	pass
+
 # Wires one NPC, or frees it at once when it is a recruit the run already has; says whether it
 # stays.
 func adopt(npc: Npc) -> bool:
@@ -60,14 +66,19 @@ func adopt(npc: Npc) -> bool:
 	npc.departed.connect(_on_departed)
 	return true
 
-# Starts a talk with the NPC the party stands by, and says whether there was one.
+# Starts a talk with the NPC the party stands by, and says whether there was one: the words of
+# their quest's stage for one who gives a quest, else their own.
 func interact() -> bool:
 	if guest == null or not is_instance_valid(guest) or _talking:
 		return false
 	_talking = true
 	_player.freeze(PlayerBody.Hold.NPC)
 	guest.face(_player.global_position)
-	_conversation.open(_save_data.leader(), guest.record, guest.record.talk())
+	var words: Dialogue = guest.record.talk()
+	if guest.role == Npc.Role.QUEST and guest.quest != null and _quests != null:
+		var told: Dialogue = _quests.words_for(guest.quest)
+		words = told if told != null else words
+	_conversation.open(_save_data.leader(), guest.record, words)
 	return true
 
 # Whether a talk or a service is open.
@@ -98,7 +109,8 @@ func _on_departed(npc: Npc) -> void:
 
 # The talk is over: a recruit joins the roster (the party when there is room; when there is
 # not, the page asks whose place they take, or the Tower has them), a healer,
-# smith or merchant opens its service, and anyone else lets the party go. A talk the host did not
+# smith or merchant opens its service, one who gives a quest moves it on, and anyone else lets
+# the party go. A talk the host did not
 # start (a resident's in the tower hall) is not its own.
 func _on_talked() -> void:
 	if not _talking:
@@ -119,6 +131,9 @@ func _on_talked() -> void:
 			_service.open(_save_data, npc)
 			_hud.step_aside(true)
 			return
+		Npc.Role.QUEST:
+			if _quests != null and npc.quest != null:
+				_quests.told(npc.quest)
 	_release()
 	pass
 

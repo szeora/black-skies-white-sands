@@ -4,7 +4,9 @@ extends Node3D
 # Someone standing in the world who talks (GAME.md, NPCs). Every one carries a full Character
 # sheet, as GAME.md's Sheet asks of everyone. A recruit joins the roster once spoken to (GAME.md,
 # Characters: the Dreamer starts alone and meets the others out here); a healer mends wounds,
-# a smith raises a ring's tier, and a merchant sells what it stocks, each after the talk.
+# a smith raises a ring's tier, and a merchant sells what it stocks, each after the talk; and
+# one who gives a quest (QUEST, its `quest`) says the words of the quest's stage, and the talk
+# moves it on (QuestWatch).
 
 # =================================================================================================
 # ELEMENTS
@@ -15,12 +17,12 @@ signal departed(npc: Npc)
 
 # -------------------------------------------------------------------------------------------------
 
-enum Role { NONE, RECRUIT, HEALER, SMITH, MERCHANT }
+enum Role { NONE, RECRUIT, HEALER, SMITH, MERCHANT, QUEST }
 
 const MIST_TIME: float = 1.0
 const AWAKE: float = 64.0
 
-const ROLE_NAMES: Array[String] = ["", "", "Healer", "Smith", "Merchant"]
+const ROLE_NAMES: Array[String] = ["", "", "Healer", "Smith", "Merchant", ""]
 const TURN_RATE: float = 8.0
 
 # -------------------------------------------------------------------------------------------------
@@ -28,6 +30,7 @@ const TURN_RATE: float = 8.0
 @export var record: Character = null
 @export var role: Role = Role.NONE
 @export var stock: Array[Article] = []
+@export var quest: Quest = null
 
 # -------------------------------------------------------------------------------------------------
 

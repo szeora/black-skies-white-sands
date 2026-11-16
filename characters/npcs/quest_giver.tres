@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Character" format=3]
+
+[ext_resource type="Script" path="res://characters/character.gd" id="1"]
+[ext_resource type="Resource" path="res://characters/races/human.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"quest_giver"
+display_name = "Maren"
+story = "Placeholder NPC: stands on the city's plaza and asks the party to fell the warband in the canyon."
+gender = 0
+outfit = "Placeholder Outfit"
+race = ExtResource("2")

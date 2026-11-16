@@ -41,7 +41,7 @@ DISPLAY_CONSTANTS = {
     'interface/pause/tabs/sheet.gd': ['EMPTY'],
     'interface/widgets/character_profile.gd': ['FEEDS'],
     'interface/pause/tabs/inventory.gd': ['FILTER_NAMES', 'PLACE_NOTE'],
-    'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE'],
+    'interface/pause/tabs/journal.gd': ['EMPTY', 'EMPTY_NOTE', 'DONE'],
     'interface/pause/tabs/grimoire.gd': ['SLOTS', 'NEW', 'UNWRITTEN', 'FULL', 'COUNT', 'ROOM',
                                          'MADE_NAME'],
     'magic/spell.gd': ['NATURES'],

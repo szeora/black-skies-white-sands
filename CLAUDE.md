@@ -142,6 +142,10 @@ fiction as display text.
   rested at; the Map travels to a site found, never in a fight. **Whatever loads the world anew
   goes through `Overworld._reload()`**: the world writes the party's spot into the save every
   tick, and would write over the spot just set while the fade runs.
+- **A quest is data, never a branch on its key** (the `[Effects]` branch, November 2026;
+  architecture §15): a `Quest` in `quests/library/`, listed in `quests/set.tres`, its stages
+  ending on a band's key, a relic's key or a word with its giver (`QuestStage`), moved on by the
+  `QuestWatch` from what the save already announces; its giver is an `Npc` of `Role.QUEST`.
 - **Magic is gold, and an effect has three tones, never a colour** (the `[Effects]` branch,
   November 2026; architecture §13a and §18, the reasoning in `documents/EFFECTS.md`). A
   spell's look is its plan's `SpellElement`: pure Rún, which is gold, unless the spell was

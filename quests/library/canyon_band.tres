@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="Quest" format=3]
+
+[ext_resource type="Script" path="res://quests/quest.gd" id="1_quest"]
+[ext_resource type="Script" path="res://quests/quest_stage.gd" id="2_stage"]
+[ext_resource type="Script" path="res://dialogue/dialogue.gd" id="3_dialogue"]
+[ext_resource type="Script" path="res://dialogue/line.gd" id="4_line"]
+[ext_resource type="Resource" path="res://characters/npcs/quest_giver.tres" id="5_giver"]
+
+[sub_resource type="Resource" id="Stage_1"]
+script = ExtResource("2_stage")
+line = "Fell the warband that camps in the canyon."
+beaten = &"warband_far"
+
+[sub_resource type="Resource" id="Stage_2"]
+script = ExtResource("2_stage")
+line = "Go back to {giver} on the city's plaza."
+told = true
+
+[sub_resource type="Resource" id="Offer_1"]
+script = ExtResource("4_line")
+voice = 1
+text = "A warband camps in the canyon, {dreamer}, and the road south is shut while it does."
+mood = &"grim"
+
+[sub_resource type="Resource" id="Offer_2"]
+script = ExtResource("4_line")
+voice = 0
+text = "Then it will not camp there long."
+mood = &"calm"
+
+[sub_resource type="Resource" id="Offer_3"]
+script = ExtResource("4_line")
+voice = 1
+text = "Fell it, and come back to me. The city pays its debts."
+mood = &"glad"
+
+[sub_resource type="Resource" id="Offer"]
+script = ExtResource("3_dialogue")
+display_name = "Placeholder Quest Offer"
+lines = Array[ExtResource("4_line")]([SubResource("Offer_1"), SubResource("Offer_2"), SubResource("Offer_3")])
+
+[sub_resource type="Resource" id="Waiting_1"]
+script = ExtResource("4_line")
+voice = 1
+text = "The warband still camps in the canyon. The road south waits on you."
+mood = &"calm"
+
+[sub_resource type="Resource" id="Waiting"]
+script = ExtResource("3_dialogue")
+display_name = "Placeholder Quest Waiting"
+lines = Array[ExtResource("4_line")]([SubResource("Waiting_1")])
+
+[sub_resource type="Resource" id="Thanks_1"]
+script = ExtResource("4_line")
+voice = 1
+text = "The canyon is quiet, they say. Take this, {dreamer}, and the city's thanks."
+mood = &"glad"
+
+[sub_resource type="Resource" id="Thanks_2"]
+script = ExtResource("4_line")
+voice = 0
+text = "Keep the road open, and we are even."
+mood = &"calm"
+
+[sub_resource type="Resource" id="Thanks"]
+script = ExtResource("3_dialogue")
+display_name = "Placeholder Quest Thanks"
+lines = Array[ExtResource("4_line")]([SubResource("Thanks_1"), SubResource("Thanks_2")])
+
+[sub_resource type="Resource" id="After_1"]
+script = ExtResource("4_line")
+voice = 1
+text = "The road south is open again. The city remembers who opened it."
+mood = &"glad"
+
+[sub_resource type="Resource" id="After"]
+script = ExtResource("3_dialogue")
+display_name = "Placeholder Quest After"
+lines = Array[ExtResource("4_line")]([SubResource("After_1")])
+
+[resource]
+script = ExtResource("1_quest")
+key = &"canyon_band"
+title = "The Canyon Warband"
+giver = ExtResource("5_giver")
+stages = Array[ExtResource("2_stage")]([SubResource("Stage_1"), SubResource("Stage_2")])
+sora = 40
+opens_step = true
+offer = SubResource("Offer")
+waiting = SubResource("Waiting")
+thanks = SubResource("Thanks")
+after = SubResource("After")

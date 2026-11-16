@@ -435,7 +435,7 @@ func _check_journal(run: SaveData) -> void:
 		read.append("%s %s" % [column.name, (column.get_node(^"Figure") as Label).text])
 	var first: Label = journal.rows.get_child(0) as Label
 	_expect(read == PackedStringArray(["Beaten %d" % run.encounters_cleared.size(),
-			"Found %d" % run.relics_found.size()])
+			"Found %d" % run.relics_found.size(), "Done 0"])
 			and first.text == "No quests yet." and first.theme_type_variation == &"Name"
 			and is_equal_approx(PauseMenu.dock_rule.size.x, journal.frame.size.x),
 			"the Journal says it has no quests yet, and sets the journey's standing as figures "

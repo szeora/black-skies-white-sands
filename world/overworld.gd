@@ -47,6 +47,7 @@ const BANTERS: Array[String] = ["res://dialogue/library/banter_road.tres",
 
 var riding: PartyRiding = null
 var aggro: AggroWatch = null
+var quests: QuestWatch = null
 
 var sight_eye: Vector3 = Vector3.ZERO
 
@@ -148,6 +149,12 @@ func _ready() -> void:
 	player.interacted.connect(_on_interacted)
 	_host_npcs(false)
 	npcs.set_offer(recruit_panel)
+	quests = QuestWatch.new()
+	quests.name = "Quests"
+	add_child(quests)
+	quests.advanced.connect(_on_quest_advanced)
+	quests.setup(save_data)
+	npcs.set_quests(quests)
 	npcs.sent_home.connect(_on_sent_home)
 	npcs.recruited.connect(func(_one: Character) -> void: _muster(not _indoors))
 	conversation.closed.connect(_on_banter_closed)
@@ -747,6 +754,15 @@ func _on_rested(returning: bool) -> void:
 	tower.settle_folk()
 	if returning:
 		_reload()
+	pass
+
+# A quest moved on: the news says it was begun or done; a stage between is the Journal's.
+func _on_quest_advanced(quest: Quest, stage: int) -> void:
+	if stage == 1:
+		hud.announce(tr("Quest Begun: %s") % tr(quest.title))
+	elif quest.done_at(stage):
+		hud.announce(tr("Quest Done: %s") % tr(quest.title))
+		AudioManager.play_sound(&"raise")
 	pass
 
 # The Map asked to travel to a site.

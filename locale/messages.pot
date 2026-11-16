@@ -61,11 +61,11 @@ msgstr ""
 msgid "%s drinks the Tonic of Rebirth: every node of the tree is given back, with the %d Sora they cost. Where they start stays as it is."
 msgstr ""
 
-#: world/npc_host.gd:151
+#: world/npc_host.gd:166
 msgid "%s goes to the Tower"
 msgstr ""
 
-#: world/npc_host.gd:147
+#: world/npc_host.gd:162
 msgid "%s joins you"
 msgstr ""
 
@@ -137,7 +137,7 @@ msgstr ""
 msgid "A New Companion"
 msgstr ""
 
-#: world/overworld.gd:546
+#: world/overworld.gd:553
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
@@ -333,6 +333,10 @@ msgstr ""
 msgid "A triton tide-singer whose song moves the party as one current."
 msgstr ""
 
+#: quests/library/canyon_band.tres:22
+msgid "A warband camps in the canyon, {dreamer}, and the road south is shut while it does."
+msgstr ""
+
 #: magic/shapes/wave.tres:11
 msgid "A wave sweeps ahead through everything in its way."
 msgstr ""
@@ -465,6 +469,10 @@ msgstr ""
 msgid "Arcing"
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:69
+msgid "Asked by %s"
+msgstr ""
+
 #: characters/roster/astraros.tres:18
 msgid "Astrarós"
 msgstr ""
@@ -525,7 +533,7 @@ msgstr ""
 msgid "Beast"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:35
+#: interface/pause/tabs/journal.gd:46
 msgid "Beaten"
 msgstr ""
 
@@ -617,7 +625,7 @@ msgstr ""
 msgid "Canyon"
 msgstr ""
 
-#: world/overworld.tscn:290
+#: world/overworld.tscn:298
 msgid "Canyon Mouth"
 msgstr ""
 
@@ -689,7 +697,7 @@ msgstr ""
 msgid "City"
 msgstr ""
 
-#: world/overworld.tscn:295
+#: world/overworld.tscn:303
 msgid "City Gate"
 msgstr ""
 
@@ -857,6 +865,10 @@ msgstr ""
 msgid "Dominion"
 msgstr ""
 
+#: interface/pause/tabs/journal.gd:17
+msgid "Done."
+msgstr ""
+
 #: characters/roster/dorn.tres:17
 msgid "Dorn"
 msgstr ""
@@ -997,6 +1009,14 @@ msgstr ""
 msgid "Feb"
 msgstr ""
 
+#: quests/library/canyon_band.tres:34
+msgid "Fell it, and come back to me. The city pays its debts."
+msgstr ""
+
+#: quests/library/canyon_band.tres:11
+msgid "Fell the warband that camps in the canyon."
+msgstr ""
+
 #: core/graphics.gd:69
 msgid "Fine shadows where feet meet the sand and things touch, drawn from what is on screen; how far each may fall. Needs the moon's shadows on."
 msgstr ""
@@ -1025,7 +1045,7 @@ msgstr ""
 msgid "Forest"
 msgstr ""
 
-#: world/overworld.tscn:300
+#: world/overworld.tscn:308
 msgid "Forest Edge"
 msgstr ""
 
@@ -1033,7 +1053,7 @@ msgstr ""
 msgid "Fork"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:36
+#: interface/pause/tabs/journal.gd:47
 msgid "Found"
 msgstr ""
 
@@ -1073,15 +1093,19 @@ msgstr ""
 msgid "Glyph"
 msgstr ""
 
+#: quests/library/canyon_band.tres:16
+msgid "Go back to {giver} on the city's plaza."
+msgstr ""
+
 #: interface/pause/tabs/system.gd:131
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:320
+#: world/overworld.gd:327
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:320
+#: world/overworld.gd:327
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1133,7 +1157,7 @@ msgstr ""
 msgid "Heal"
 msgstr ""
 
-#: world/npc.gd:23
+#: world/npc.gd:25
 msgid "Healer"
 msgstr ""
 
@@ -1437,6 +1461,10 @@ msgstr ""
 msgid "Keep Running after a Dash"
 msgstr ""
 
+#: quests/library/canyon_band.tres:62
+msgid "Keep the road open, and we are even."
+msgstr ""
+
 #: interface/pause/tabs/inventory.gd:30
 msgid "Key"
 msgstr ""
@@ -1553,7 +1581,7 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:287
+#: world/overworld.gd:294
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1567,6 +1595,10 @@ msgstr ""
 
 #: interface/panels/party.gd:62
 msgid "Marching"
+msgstr ""
+
+#: characters/npcs/quest_giver.tres:9
+msgid "Maren"
 msgstr ""
 
 #: interface/settings/sound.tscn:28
@@ -1589,7 +1621,7 @@ msgstr ""
 msgid "Menus arrive at once, and the sky behind them stands still."
 msgstr ""
 
-#: world/npc.gd:23
+#: world/npc.gd:25
 msgid "Merchant"
 msgstr ""
 
@@ -1685,7 +1717,7 @@ msgstr ""
 msgid "No attributes"
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:13
+#: interface/pause/tabs/journal.gd:14
 msgid "No quests yet."
 msgstr ""
 
@@ -1713,7 +1745,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:701
+#: world/overworld.gd:708
 msgid "Nothing happens."
 msgstr ""
 
@@ -1857,6 +1889,10 @@ msgstr ""
 msgid "Placeholder Lift Talk: The Long Ride"
 msgstr ""
 
+#: characters/npcs/quest_giver.tres:10
+msgid "Placeholder NPC: stands on the city's plaza and asks the party to fell the warband in the canyon."
+msgstr ""
+
 #: characters/npcs/healer.tres:10
 msgid "Placeholder NPC: tends the party's wounds, and makes their Life whole again."
 msgstr ""
@@ -1869,12 +1905,28 @@ msgstr ""
 msgid "Placeholder NPC: works rings at the anvil, raising their tier for Sora."
 msgstr ""
 
-#: characters/npcs/healer.tres:12 characters/npcs/merchant.tres:12 characters/npcs/smith.tres:12 characters/roster/aeron.tres:29 characters/roster/amora.tres:20 characters/roster/amphelise.tres:20
+#: characters/npcs/healer.tres:12 characters/npcs/merchant.tres:12 characters/npcs/quest_giver.tres:12 characters/npcs/smith.tres:12 characters/roster/aeron.tres:29 characters/roster/amora.tres:20
 msgid "Placeholder Outfit"
 msgstr ""
 
 #: interface/pause/tabs/inventory.tscn:101
 msgid "Placeholder Picture"
+msgstr ""
+
+#: quests/library/canyon_band.tres:78
+msgid "Placeholder Quest After"
+msgstr ""
+
+#: quests/library/canyon_band.tres:39
+msgid "Placeholder Quest Offer"
+msgstr ""
+
+#: quests/library/canyon_band.tres:67
+msgid "Placeholder Quest Thanks"
+msgstr ""
+
+#: quests/library/canyon_band.tres:50
+msgid "Placeholder Quest Waiting"
 msgstr ""
 
 #: items/library/sealed_letter.tres:8
@@ -2061,6 +2113,18 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
+#: world/overworld.gd:762
+msgid "Quest Begun: %s"
+msgstr ""
+
+#: world/overworld.gd:764
+msgid "Quest Done: %s"
+msgstr ""
+
+#: interface/pause/tabs/journal.gd:48
+msgid "Quests Done"
+msgstr ""
+
 #: core/settings.gd:80
 msgid "Quick Load"
 msgstr ""
@@ -2173,7 +2237,7 @@ msgstr ""
 msgid "Rest"
 msgstr ""
 
-#: world/overworld.gd:762
+#: world/overworld.gd:778
 msgid "Rest Site Found: %s"
 msgstr ""
 
@@ -2401,7 +2465,7 @@ msgstr ""
 msgid "Slide"
 msgstr ""
 
-#: world/npc.gd:23
+#: world/npc.gd:25
 msgid "Smith"
 msgstr ""
 
@@ -2421,7 +2485,7 @@ msgstr ""
 msgid "Softest"
 msgstr ""
 
-#: world/npc.gd:50
+#: world/npc.gd:53
 msgid "Someone"
 msgstr ""
 
@@ -2529,11 +2593,11 @@ msgstr ""
 msgid "Taken."
 msgstr ""
 
-#: world/npc.gd:46 world/tower/tower.gd:210
+#: world/npc.gd:49 world/tower/tower.gd:210
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:288
+#: world/overworld.gd:295
 msgid "Talk with %s"
 msgstr ""
 
@@ -2547,6 +2611,10 @@ msgstr ""
 
 #: interface/saves/save_browser.gd:374 interface/screens/title.gd:408
 msgid "That save could not be read."
+msgstr ""
+
+#: quests/library/canyon_band.tres:84
+msgid "The Canyon Warband"
 msgstr ""
 
 #: characters/skills/skill_node.gd:38 interface/pause/tabs/skills.gd:119 interface/pause/tabs/skills.gd:135 interface/widgets/character_profile.gd:204
@@ -2601,6 +2669,10 @@ msgstr ""
 msgid "The camera shakes when the leader takes a blow."
 msgstr ""
 
+#: quests/library/canyon_band.tres:56
+msgid "The canyon is quiet, they say. Take this, {dreamer}, and the city's thanks."
+msgstr ""
+
 #: characters/skills/library/creation/fourth_swing.tres:16
 msgid "The combo has a fourth swing, heavier than the third."
 msgstr ""
@@ -2649,7 +2721,7 @@ msgstr ""
 msgid "The next node costs %d Sora."
 msgstr ""
 
-#: world/overworld.gd:584
+#: world/overworld.gd:591
 msgid "The party falls."
 msgstr ""
 
@@ -2661,6 +2733,10 @@ msgstr ""
 msgid "The rest went unkept."
 msgstr ""
 
+#: quests/library/canyon_band.tres:73
+msgid "The road south is open again. The city remembers who opened it."
+msgstr ""
+
 #: dialogue/library/greeting.tres:15
 msgid "The sands were loud enough for both of us."
 msgstr ""
@@ -2669,8 +2745,16 @@ msgstr ""
 msgid "The strong rule the weak: heavy blows, Breaking, cowing the weaker, a tamed beast."
 msgstr ""
 
+#: quests/library/canyon_band.tres:45
+msgid "The warband still camps in the canyon. The road south waits on you."
+msgstr ""
+
 #: core/graphics.gd:69
 msgid "The world mirrored in what is glossy."
+msgstr ""
+
+#: quests/library/canyon_band.tres:28
+msgid "Then it will not camp there long."
 msgstr ""
 
 #: dialogue/library/greeting.tres:21
@@ -2909,7 +2993,7 @@ msgstr ""
 msgid "What it strikes is slowed for a while."
 msgstr ""
 
-#: interface/pause/tabs/journal.gd:14
+#: interface/pause/tabs/journal.gd:15
 msgid "What the tower asks of you, and what the sands ask back, will be written here."
 msgstr ""
 

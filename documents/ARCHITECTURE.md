@@ -1134,9 +1134,9 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   | --- | --- | --- |
   | `band/<key>` | a band whose `Encounter.opens_step` is set falls | `great_golem.tres` |
   | `find/<key>` | a `Pickup` whose `opens_step` is set is taken | a torn page out in the desert |
+  | `quest/<key>` | a quest whose `opens_step` is set is done (`QuestWatch`, §15) | the Canyon Warband |
 
-  A quest's stage has the same call to make once a quest exists: none does yet, so none is
-  wired. A journey saved before steps were opened has as many open as its longest written
+  A journey saved before steps were opened has as many open as its longest written
   spell, and keeps every spell (§14, the save file).
 - **The body.** `SpellBody` (`world/magic/spell_body.tscn`) is one of the things a part makes,
   out in the world. `SpellBody.cast()` makes them: as many bodies as the part has of itself,
@@ -1349,8 +1349,8 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
 | `dropped_sora`, `dropped_at: Vector3` | The Sora a fall left behind, and where the leader fell |
 
 `flags` and `quests` are read and set through `flag()`, `set_flag()`, `quest_stage()` and
-`advance_quest()` (a stage only ever goes forward); nothing sets them yet — the quest-gated
-keepers and the dialogue will.
+`advance_quest()` (a stage only ever goes forward); the quests' stages are the `QuestWatch`'s to
+set (§15), and nothing sets a flag yet — the quest-gated keepers and the dialogue will.
 
 **It says what changed as it changes**: its mutators emit typed signals — `party_changed`,
 `bag_changed`, `tower_raised(level)`, `relic_found(key)`, `encounter_cleared(key)`,
@@ -2225,7 +2225,8 @@ World (Node3D)
   lies down again. (Its basin used to be a clearing in the old mountains' rock, its rocks among
   others; on the placeholder hills they lie in the open.)
 - **`Npc`** (`world/npc.gd`/`.tscn`) is someone standing in the world who talks: a `Character`
-  sheet, a `role` and, for a merchant, its `stock`. A **recruit** joins
+  sheet, a `role` and, for a merchant, its `stock`, or for one who gives a quest, its `quest`
+  (`Role.QUEST`: the talk is the quest's words for its stage, and moves it on, below). A **recruit** joins
   the roster once spoken to, and is not placed again once the run has them; a **healer** makes
   a hurt Character's Life whole (a placeholder service, since scars are gone), a **smith**
   raises a ring's tier and a **merchant** sells, each through the `ServicePanel`
@@ -2235,6 +2236,28 @@ World (Node3D)
   the Tower's residents can share its `Conversation`. The Healer, the Smith and the Merchant
   keep Floor 1 of the Tower, and every companion on the roster who is not marching waits
   there too (§13, §16).
+- **Quests are data, and someone gives them** (`quests/`; the `[Effects]` branch, November 2026:
+  Roberto asked for "an NPC that gives a quest" in the city; after his prototype's quests, kept
+  here as resources). A **`Quest`** (`quests/quest.gd`, one file in `quests/library/` each, every
+  one listed in `quests/set.tres`, a `QuestSet`) has a `key` the save keeps its stage under
+  (`SaveData.quests`: 0 never begun, then the stage open counted from 1, and past the last once
+  it is done), a `title`, its `giver` (the `Character` an `Npc` of `Role.QUEST` stands for, which
+  names the quest it gives), its stages in order, the words its giver says at each turn (`offer`
+  before it is begun, `waiting` while a stage stands open, `thanks` at a stage a word with them
+  ends, `after` once it is done; `Quest.words_at()`), and what it gives when it is done: `sora`
+  and, with `opens_step`, a step for the spells (the grant `quest/<key>`, once). A
+  **`QuestStage`** (`quests/quest_stage.gd`) is the line the Journal shows while it stands open
+  (`{giver}` names the giver) and what ends it: a band beaten (`beaten`, its key), a relic found
+  (`found`), or a word with the giver (`told`). **`QuestWatch`** (`quests/quest_watch.gd`, made
+  by the world) moves them on from what the save already announces (`encounter_cleared`,
+  `relic_found`) and from a word with a giver (`told()`, which the host calls after the talk):
+  a quest is begun by its giver's first word, a stage met hands on to the next at once (a band
+  beaten before the quest was begun counts as it opens; one beaten and brought back by a rest
+  must be beaten again), and the stage past the last gives the reward. It says each turn
+  (`advanced`), and the news says a quest begun or done. **Never a branch on a quest's key**: a
+  new quest is a file and a line of the set. The one there is, "The Canyon Warband", given by
+  Maren on the city's plaza (fell the warband in the canyon, come back; 40 Sora and a step),
+  and every quest, line, name and number, is a placeholder of mine for Roberto to rewrite.
 - **Companions are met in the world** (the `[Action]` branch, November 2026). A journey
   begins with the three who set out (`GameState.new_run()`; `new_run(true)` is everyone, for
   what must be tried with all of them, and `GameState.cast()` is everyone there is to meet);
@@ -2276,7 +2299,7 @@ World (Node3D)
   taken** (`Pickup.opens_step`, with or without anything to carry; the grant is named
   `find/<key>`, so once a find; §13a): `StepFind` by the dunes holds nothing and is read
   rather than taken ("Read the Torn Page", a placeholder name and place). Bands and finds
-  are the two grants wired; a quest's stage has the same call to make once a quest exists.
+  and a quest done (`quest/<key>`) are the grants wired.
 - **`TowerStation`** (`world/tower/tower_station.tscn`) is an `Area3D` reach box with a tinted
   plinth and a floating name; the world's tower door hides both.
 - **Sight.** Relics fade in within the PlayerBody's `sight` (24 m) over an 8 m band, and out
@@ -2609,8 +2632,8 @@ that only says "Nothing happens." The Healer makes a hurt Character's Life whole
 service: scars, which the Healer took away, went in November 2026), the Smith raises a ring's tier
 and the Merchant sells the Life potion and the Tonic of Rebirth (the grenade left its stock with
 the fight of turns, when it and the potions of Power and Essence went); every price and stock is
-a placeholder. They were to join through quests (roadmap §2); until quests exist they simply stand
-there. **Every floor is open in this phase**: raising the tower (`TowerPanel`) still counts its
+a placeholder. They were to join through quests (roadmap §2); quests exist now (§15), and the
+keepers still simply stand there. **Every floor is open in this phase**: raising the tower (`TowerPanel`) still counts its
 level and lists the floors it opens (`TowerFloor`, `world/tower/library/`), but no floor is barred
 by it yet.
 
@@ -3315,10 +3338,12 @@ it runs through the party as it marches and then everyone at the tower by race (
 `GameState.by_race()`), the Dreamer first, those at the tower in greys as on the Party page
 (`Widgets.greyscale()`).
 
-**Journal** (`JournalTab`). The quest log on the left panel — empty until quests exist (roadmap §2):
-it says so in a line (`Name`) and a quieter one under it (`Flavour`) — and on the right one **the
-journey's standing as figures under small words** (`%Standing`: the packs beaten, the relics found;
-the difficulty that stood there went with difficulty itself, November 2026).
+**Journal** (`JournalTab`). The quest log on the left panel: **the quests begun** (`QuestSet`,
+§15), the open ones first, each its title, who asked it and the line of the stage open, the giver
+named in it, or "Done." (`Flavour`); with none begun it says so in a line (`Name`) and a quieter
+one under it. On the right **the journey's standing as figures under small words** (`%Standing`:
+the packs beaten, the relics found, the quests done; the difficulty that stood there went with
+difficulty itself, November 2026).
 
 **Map** (`MapTab`, `interface/pause/tabs/map.gd`). **The sheet fills the screen** (`WorldMap`), the
 Tower and the party marked on it **by shape alone, with no names** (`MapMark.Mark`; Roberto, October
@@ -4387,9 +4412,13 @@ up the boss band that is `hunting()`), and nothing else about it differs. The Gr
 
 **A step grant.** `SaveData.open_step()` opens one more step for the Grimoire's spells, once
 for whatever names itself as the `grant`. A band grants one when its `Encounter` says so
-(`opens_step`), a find when its `Pickup` does (`opens_step`); a quest's stage has the same call
-to make once a quest exists, and none does yet. `SaveData.step_opened` is what the news line
-hears.
+(`opens_step`), a find when its `Pickup` does (`opens_step`), a quest when it is done
+(`Quest.opens_step`). `SaveData.step_opened` is what the news line hears.
+
+**A quest.** A `Quest` file in `quests/library/` (its key, title, giver, stages, words and
+reward; §15) and its line in `quests/set.tres`; then an `Npc` in the world's `Actors` with its
+giver as `record`, `Role.QUEST` and the quest as `quest`. A stage ends on a band's key, a relic's
+key or a word with the giver; the watch, the host, the news and the Journal do the rest.
 
 **A HUD bar.** A bar of Life is a `LifeBar` (`interface/widgets/life_bar.gd`): told
 `show_life()`, it draws its own dark well, the Life left and what the last blows took in white.
@@ -4693,6 +4722,12 @@ became skills and the kits probe roster.
   ground to be talked to, the page that asks whose place a recruit takes, the Tower sending
   them off in mist, a companion's place taken, and a recruit joining with nothing asked when
   there is room; and the pause overlay holding every pack where it stands.
+- **quests** — the placeholder quest seen through in the world: a word with its giver on the
+  city's plaza beginning it in their offer, the news and the Journal saying so; asked again
+  before its band is beaten the giver only waiting; the band beaten moving it on to going back,
+  the giver named in the Journal's line; a word with the giver again ending it in their
+  thanks, with its Sora and a step, once, the Journal saying it is done; a band beaten before a
+  quest is begun counting as it opens; and the journey keeping the stage reached.
 - **tower** — the Tower standing in the world with no scene ever changing: a new journey
   starting inside it by its door; its residents on solid floor in their circles; the muster
   station's party panel; a talk with a resident; **a panel of the Tower standing as a page
@@ -4845,6 +4880,8 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  layout.gd (the one
              settings/    page.gd  sound  looks  keys  access (.gd/.tscn) — shared by System
                           and the title's settings window
              dialogue/    conversation.gd/.tscn  bust.gd/.tscn
+quests/      quest.gd  quest_stage.gd  quest_set.gd  quest_watch.gd  set.tres (every quest)
+             library/     canyon_band (.tres, a placeholder quest)
 dialogue/    line.gd  dialogue.gd
              library/     greeting  banter_road  banter_rest  lift_small_talk  lift_silence
                           (.tres, placeholders)
