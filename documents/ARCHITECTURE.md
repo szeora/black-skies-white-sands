@@ -229,7 +229,7 @@ made in the same millisecond list in no fixed order), with a picture of the mome
 the world without the menu). The kinds are `SaveEntry.Kind`: **MANUAL** (made on the Saves page, all
 kept), **QUICK** (the quick save key, the last `QUICK_KEPT` 3 kept) and **AUTO** (crossings, rests
 and New Game, the last `AUTO_KEPT` 3 kept), the oldest let go as a new one lands (`_prune()`).
-`VERSION = 17`, which keeps the sites to rest at; a save from `OLDEST` (10) on still loads.
+`VERSION = 18`, which gives a leader with no sword the start's; a save from `OLDEST` (10) on still loads.
 
 `save(save_data, kind, place, picture) -> SaveEntry` (a run with no journey is given one),
 `load_save(path) -> SaveData` (the run knows its journey by the folder), `delete(path)` (its backup
@@ -388,7 +388,12 @@ double, set on the Controls page and read by `WorldCamera`), the **graphics opti
 an index for each of `Graphics.OPTIONS`; below) and the key bindings. Emits `changed()`.
 `WorldCamera.jolt()` obeys `screen_shake`. **`hud_always`** ("Always Show the HUD", off) keeps the
 party, the spells and the Sora on the screen where they would otherwise show only while they are
-needed (§17): for whoever wants them up, and for testing.
+needed (§17): for whoever wants them up, and for testing. **A game run inside the editor's Game
+view leaves its window to the editor** (`apply_display()` does nothing while
+`Engine.is_embedded_in_editor()`): sizing and centring it there only made the engine say it
+could not. Played that way the game runs far slower on this PC than in a window of its own
+(Roberto, November 2026: everything lagged, the music too), which is the editor's embedding and
+not the game; "Embed Game on Next Play", in the Game view's menu, turns it off.
 
 **Bindings.** A binding saved under an action since renamed is read under its new name
 (`RENAMED_ACTIONS`: `slide` became `dash`), and one saved under an action the game no longer has
@@ -920,7 +925,7 @@ The world probe counts the flicks of everyone as the party walks, stops and turn
 | `Mystic` | Mystic | Things that bear on how the story goes |
 | `KeyItem` | Key | A quest's own, named by its `key` |
 | `Ring` | Ring | Worn, five at most: a `passive` multiplied by the ring's tier (`effect_at()`), a `spell_modifier` that changes the spells its bearer casts (Roberto, November 2026), or both; `raise_cost(tier)` is what a smith asks |
-| `Weapon` | Weapon | Wielded in the right hand: its `model`, the `size` and `turn` that set it in the fist, the `might` its swings land with and how much further they `reach`. One today, a placeholder sword on a CC0 model (`assets/models/weapons/SOURCE.md`) |
+| `Weapon` | Sword | Wielded in the right hand: its `model`, the `size` and `turn` that set it in the fist, the `might` its swings land with and how much further they `reach`. One today, a placeholder sword on a CC0 model (`assets/models/weapons/SOURCE.md`); the Inventory's Swords pocket lists it (Roberto, November 2026: the sword has a section of its own) |
 
 **An `Item` is an article at a `tier`, with a `count`**; rings never stack, everything else stacks
 by article and tier. The `Inventory` is the party's: `currency` (Sora) and `items`.
@@ -1018,7 +1023,11 @@ attributes; `Character.dreamer()` makes the player — race Dreamer (immortal, s
 Dream), cognomen **"Vanquisher of the Night"** (`Character.DREAMER_COGNOMEN`). **The leader is
 locked into the party**, and starts with the placeholder sword in hand
 (`GameState.START_WEAPON`) and, for this developmental phase, four placeholder spells written in
-the Grimoire and set in its four slots (`GameState.START_SPELLS`, §13a).
+the Grimoire and set in its four slots (`GameState.START_SPELLS`, §13a). **New Game's Dreamer
+takes up what the start's carried** (`SaveData.lead()`: the weapon and the rings, equipment being
+the leader's alone): until November 2026 the page's Dreamer took the start's place without them,
+so a journey begun from New Game had no sword (Roberto: the player starts with it), and save
+version 18 gives one back (§14).
 
 ---
 
@@ -1439,7 +1448,7 @@ tower, resting and a defeat clear `in_world`, which brings the party back at the
 
 ### The save file
 
-`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 17` (10 to 11 names resources by their
+`user://saves/<journey>/<kind>-<unix ms>.json`, `VERSION = 18` (10 to 11 names resources by their
 keys rather than their paths, and adds the story's flags and quests; 11 to 12 carried a Character
 from a class and archetypes to the web of that time; 12 to 13 adds a Character's `weapon`,
 which a save of 12 simply lacks; 13 to 14 adds the Grimoire's `spells`, each its nature and its
@@ -1494,7 +1503,7 @@ file renames its key; an item says how it is kept
 tree's nodes by their keys (§13).
 
 **A save of another version is refused, never half-read.** `readable()` takes a version from
-`OLDEST` (10) to `VERSION` (17): the steps that once carried saves up from version 2 (the renames,
+`OLDEST` (10) to `VERSION` (18): the steps that once carried saves up from version 2 (the renames,
 the regroup's moved paths, the gear the rework dropped, the three slots of before the journeys)
 were taken out in October 2026, when no save older than 10 was left to carry. `_migrate()` raises
 a copy a version at a time: 10 to 11 turns every path into its key
@@ -1504,8 +1513,11 @@ gone, the level one lower since levels begin at 0, nothing taken on the tree, th
 down kept as Life lost), 12 to 13 only raises the number (nobody held a weapon), 13 to 14
 starts the Grimoire empty, and 14 to 15, 15 to 16 and 16 to 17 only raise the number again
 (a save of 16 has no sites to rest at and reads as having rested at the Tower; a boss it beat is
-kept for good when the world meets the band again, `Overworld._adopt()`); the sheet
-probe loads a version-10 save through them all and a version-13 one with no spell.
+kept for good when the world meets the band again, `Overworld._adopt()`), and 17 to 18 puts
+the start's sword (`GameState.START_WEAPON`) in the hand of a leader who holds no weapon and has
+none in the bag (`_arm_leader()`: a journey begun from New Game had lost it, below); the sheet
+probe loads a version-10 save through them all and a version-13 one with no spell, and the items
+probe a version-17 one with no sword, and one whose sword was put away.
 
 **Version 16 gives a spell its base** (November 2026): its `title`, its `shape` and its
 `element` beside its nature and steps (`Spell.packed()`). A spell of 15 has none of them and
@@ -3295,12 +3307,14 @@ it can take the focus, and a turn cut short always finishes; its back is set at 
 that fits (`_fit_words()`).
 
 **Inventory** (`InventoryTab`, `interface/pause/tabs/inventory.gd`). The pockets across the top of
-the left panel — All, Rings, Consumables, General, Mystic, Key — centred between the keys that turn
+the left panel — All, Swords, Rings, Consumables, General, Mystic, Key (Swords since November
+2026: the sword in the leader's hand and any in the bag) — centred between the keys that turn
 them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty
 pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the
 focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or
-clicked, the world running on. Each row is a button: the item, its category, who wears it, and what
-it does under that, the rows chained up and down, the list following the focus; the bag's count
+clicked, the world running on. Each row is a button: the item, its category, who wears or wields
+it, and what it does under that, the rows chained up and down, the list following the focus; the
+bag's count
 stands under it as a small word. **The centre panel shows all the while the item whose row holds the
 focus** (`preview()`), **the way the Party page shows a Character** (the drawn layer, October 2026):
 at its head a stage (`%Stage`) where **its name is the panel's one large word**, in the name's own

@@ -142,6 +142,12 @@ is a placeholder of mine for him to restyle.
   foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
   long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not
   built: what a blow does to a rider, companions fighting mounted.
+- **After Roberto's review** (November 2026). **The sword from New Game**: the page's Dreamer
+  took the start's place without its sword (`SaveData.lead()` now hands it over; save version
+  18 gives it to a journey that lost it), and the Inventory has a **Swords** pocket. **The lag
+  he saw running from the editor** is its embedded Game view (`embed_on_play` on; the game in a
+  window of its own runs at 107 to 375 fps), which he turns off in that view's menu; the game no
+  longer tries to size the editor's window.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

@@ -73,13 +73,20 @@ var journey: String = ""
 func leader() -> Character:
 	return roster[0] if not roster.is_empty() else null
 
-# Seats a Character at the head of the roster as the Dreamer.
+# Seats a Character at the head of the roster as the Dreamer, who takes up whatever the one in
+# that place carried and has nothing of their own (equipment is the leader's alone): New Game's
+# Dreamer takes the start's sword this way (Roberto, November 2026: the player starts with it).
 func lead(one: Character) -> void:
 	one.in_party = true
 	if roster.is_empty():
 		roster.append(one)
-	else:
-		roster[0] = one
+		return
+	var before: Character = roster[0]
+	if one.weapon == null:
+		one.weapon = before.weapon
+	if one.rings.is_empty():
+		one.rings = before.rings.duplicate()
+	roster[0] = one
 	pass
 
 # The roster Character with that id, or null.

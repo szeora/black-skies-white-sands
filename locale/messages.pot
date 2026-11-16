@@ -5,7 +5,11 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/pause/tabs/inventory.gd:331
+#: interface/pause/tabs/inventory.gd:334
+msgid "    wielded by %s"
+msgstr ""
+
+#: interface/pause/tabs/inventory.gd:335
 msgid "    worn by %s"
 msgstr ""
 
@@ -25,7 +29,7 @@ msgstr ""
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:176
+#: interface/pause/tabs/inventory.gd:178
 msgid "%d in the bag"
 msgstr ""
 
@@ -57,7 +61,7 @@ msgstr ""
 msgid "%s Entry"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:584
+#: interface/pause/tabs/inventory.gd:590
 msgid "%s drinks the Tonic of Rebirth: every node of the tree is given back, with the %d Sora they cost. Where they start stays as it is."
 msgstr ""
 
@@ -369,7 +373,7 @@ msgstr ""
 msgid "Air"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
+#: interface/pause/tabs/inventory.gd:31
 msgid "All"
 msgstr ""
 
@@ -413,7 +417,7 @@ msgstr ""
 msgid "An eerie being born of the souls of the damned."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:539
+#: interface/pause/tabs/inventory.gd:545
 msgid "An empty ring slot"
 msgstr ""
 
@@ -513,7 +517,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:136 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:595 interface/saves/save_browser.gd:337
+#: core/settings.gd:80 interface/panels/new_game.gd:136 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:601 interface/saves/save_browser.gd:337
 msgid "Back"
 msgstr ""
 
@@ -617,7 +621,7 @@ msgstr ""
 msgid "Camera Sensitivity"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:502 interface/widgets/confirm_box.tscn:75
+#: interface/pause/tabs/inventory.gd:508 interface/widgets/confirm_box.tscn:75
 msgid "Cancel"
 msgstr ""
 
@@ -681,11 +685,11 @@ msgstr ""
 msgid "Choose Who Marches"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:40
+#: interface/pause/tabs/inventory.gd:42
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:382
+#: interface/pause/tabs/inventory.gd:388
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -713,7 +717,7 @@ msgstr ""
 msgid "Coming to water at a run, you run on over it for as long as your Energy lasts."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
+#: interface/pause/tabs/inventory.gd:31
 msgid "Consumables"
 msgstr ""
 
@@ -889,11 +893,11 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:474
+#: interface/pause/tabs/inventory.gd:480
 msgid "Drink"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:589
+#: interface/pause/tabs/inventory.gd:595
 msgid "Drink the Tonic"
 msgstr ""
 
@@ -1077,7 +1081,7 @@ msgstr ""
 msgid "Gather"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
+#: interface/pause/tabs/inventory.gd:31
 msgid "General"
 msgstr ""
 
@@ -1161,7 +1165,7 @@ msgstr ""
 msgid "Healer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:403
+#: interface/pause/tabs/inventory.gd:409
 msgid "Held"
 msgstr ""
 
@@ -1465,7 +1469,7 @@ msgstr ""
 msgid "Keep the road open, and we are even."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
+#: interface/pause/tabs/inventory.gd:31
 msgid "Key"
 msgstr ""
 
@@ -1657,7 +1661,7 @@ msgstr ""
 msgid "Mounted"
 msgstr ""
 
-#: core/settings.gd:443
+#: core/settings.gd:446
 msgid "Mouse %d"
 msgstr ""
 
@@ -1669,7 +1673,7 @@ msgstr ""
 msgid "Mutation"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
+#: interface/pause/tabs/inventory.gd:31
 msgid "Mystic"
 msgstr ""
 
@@ -1749,7 +1753,7 @@ msgstr ""
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:305
+#: interface/pause/tabs/inventory.gd:307
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -1761,7 +1765,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:471
+#: interface/pause/tabs/inventory.gd:477
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -2097,11 +2101,11 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:463
+#: interface/pause/tabs/inventory.gd:469
 msgid "Put Away"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:510
+#: interface/pause/tabs/inventory.gd:516
 msgid "Put On %s"
 msgstr ""
 
@@ -2297,7 +2301,7 @@ msgstr ""
 msgid "Ring of Vigor"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:30
+#: interface/pause/tabs/inventory.gd:31
 msgid "Rings"
 msgstr ""
 
@@ -2561,6 +2565,10 @@ msgstr ""
 msgid "Sunder"
 msgstr ""
 
+#: interface/pause/tabs/inventory.gd:31
+msgid "Swords"
+msgstr ""
+
 #: interface/pause/tabs/system.tscn:19
 msgid "System"
 msgstr ""
@@ -2577,7 +2585,7 @@ msgstr ""
 msgid "Take Off"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:505
+#: interface/pause/tabs/inventory.gd:511
 msgid "Take Off %s"
 msgstr ""
 
@@ -2793,7 +2801,7 @@ msgstr ""
 msgid "Tide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:401
+#: interface/pause/tabs/inventory.gd:407
 msgid "Tier"
 msgstr ""
 
@@ -2881,7 +2889,7 @@ msgstr ""
 msgid "Upscaling"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:478
+#: interface/pause/tabs/inventory.gd:484
 msgid "Use on %s"
 msgstr ""
 
@@ -3017,7 +3025,7 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:463
+#: interface/pause/tabs/inventory.gd:469
 msgid "Wield"
 msgstr ""
 
@@ -3033,11 +3041,11 @@ msgstr ""
 msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:424 interface/pause/tabs/inventory.gd:493
+#: interface/pause/tabs/inventory.gd:430 interface/pause/tabs/inventory.gd:499
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:405
+#: interface/pause/tabs/inventory.gd:411
 msgid "Worth"
 msgstr ""
 
@@ -3193,7 +3201,7 @@ msgstr ""
 msgid "travels to the site in focus"
 msgstr ""
 
-#: core/settings.gd:439
+#: core/settings.gd:442
 msgid "unbound"
 msgstr ""
 

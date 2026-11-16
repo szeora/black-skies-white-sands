@@ -26,6 +26,7 @@ extends Article
 func slot() -> Slot:
 	return Slot.WEAPON
 
-# The display category an item list groups this under.
+# The display category an item list groups this under: the Inventory's Swords pocket (Roberto,
+# November 2026), every weapon being a sword today.
 func category() -> String:
-	return "Weapon"
+	return "Sword"

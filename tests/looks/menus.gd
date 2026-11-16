@@ -232,41 +232,48 @@ func _shoot_panels(run: SaveData) -> void:
 	world.set_process(false)
 	world.hud.prompt("")
 	if _wanted.has("muster"):
+		world._show(world.party_panel)
 		world.party_panel.open(run)
 		await _shot("muster")
-		world.party_panel.hide()
+		world._shut()
 	if _wanted.has("unmet"):
 		var everyone: Array[Character] = run.roster.duplicate()
 		run.roster.resize(UNMET_FROM)
+		world._show(world.party_panel)
 		world.party_panel.open(run)
 		await _shot("unmet")
-		world.party_panel.hide()
+		world._shut()
 		run.roster = everyone
 	if _wanted.has("recruit"):
+		world._show(world.recruit_panel)
 		world.recruit_panel.open(run, GameState.cast()[UNMET_FROM])
 		await _shot("recruit")
-		world.recruit_panel.hide()
+		world._shut()
 	if _wanted.has("forge"):
+		world._show(world.tower_panel)
 		world.tower_panel.open(run)
 		await _shot("forge")
-		world.tower_panel.hide()
+		world._shut()
 	if _wanted.has("berth"):
+		world._show(world.rest_panel)
 		world.rest_panel.open(run)
 		await _shot("berth")
-		world.rest_panel.hide()
+		world._shut()
 	if _wanted.has("lift"):
+		world._show(world.lift_panel)
 		world.lift_panel.open(0)
 		await _shot("lift")
-		world.lift_panel.hide()
+		world._shut()
 	var service: ServicePanel = world.get_node("Overlay/Service") as ServicePanel
 	for view: String in KEEPERS:
 		if not _wanted.has(view):
 			continue
 		for keeper: Node in world.tower.keepers.get_children():
 			if keeper is Npc and (keeper as Npc).role == KEEPERS[view]:
+				world._show(service)
 				service.open(run, keeper as Npc)
 				await _shot(view)
-				service.hide()
+				world._shut()
 				break
 	world.set_process(true)
 	pass

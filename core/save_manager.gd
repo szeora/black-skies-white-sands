@@ -14,7 +14,7 @@ extends Node
 # ELEMENTS
 # =================================================================================================
 
-const VERSION: int = 17
+const VERSION: int = 18
 const OLDEST: int = 10
 const QUICK_KEPT: int = 3
 const AUTO_KEPT: int = 3
@@ -353,7 +353,9 @@ func _pack_items(roll: Array[Item]) -> Array:
 # made then (`Spell.unpacked()`), so a save of 15 too is carried by its number alone. 17 keeps
 # the sites found to rest at, the last rested at and the bosses beaten for good; a save of 16
 # has none, reads as having rested at the Tower, and has a boss it beat kept when the world
-# meets the band again (`Overworld._adopt()`), so it too is carried by its number alone.
+# meets the band again (`Overworld._adopt()`), so it too is carried by its number alone. 18
+# puts the start's sword in the hand of a leader who holds none and has none in the bag
+# (`_arm_leader()`): a journey begun from New Game before it had lost the sword.
 func _migrate(raw: Dictionary) -> Dictionary:
 	if not readable(raw):
 		return {}
@@ -385,7 +387,27 @@ func _migrate(raw: Dictionary) -> Dictionary:
 		carried["version"] = 16
 	if int(carried.get("version", 0)) == 16:
 		carried["version"] = 17
+	if int(carried.get("version", 0)) == 17:
+		_arm_leader(carried)
+		carried["version"] = 18
 	return carried
+
+# Puts the start's sword in the hand of a stored run's leader who holds no weapon and whose bag
+# holds none either (Roberto, November 2026: the player starts with the sword); New Game's
+# Dreamer took the leader's place without it until version 18.
+func _arm_leader(raw: Dictionary) -> void:
+	var roll: Array = raw.get("roster", []) as Array
+	if roll.is_empty() or not roll[0] is Dictionary:
+		return
+	var chief: Dictionary = roll[0] as Dictionary
+	if Item.unpacked(chief.get("weapon", null)) != null:
+		return
+	for entry: Variant in raw.get("inventory", []) as Array:
+		var held: Item = Item.unpacked(entry)
+		if held != null and held.article is Weapon:
+			return
+	chief["weapon"] = Item.of(load(GameState.START_WEAPON) as Article).packed()
+	pass
 
 # -------------------------------------------------------------------------------------------------
 

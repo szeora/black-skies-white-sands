@@ -282,8 +282,11 @@ func offered_sizes() -> Array[Vector2i]:
 		offered.append(SIZES[0])
 	return offered
 
-# Puts the window into fullscreen, or windowed at the stored size and centred.
+# Puts the window into fullscreen, or windowed at the stored size and centred; a game run inside
+# the editor's Game view leaves its window to the editor, which sizes and places it.
 func apply_display() -> void:
+	if Engine.is_embedded_in_editor():
+		return
 	if fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return

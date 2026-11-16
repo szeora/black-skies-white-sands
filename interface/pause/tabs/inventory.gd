@@ -2,15 +2,17 @@ class_name InventoryTab
 extends MenuTab
 
 # The party's shared possessions (GAME.md, Inventory), docked on the pause overlay's left with
-# the world running on: the bag in pockets — Rings, Consumables, General, Mystic and Key items,
-# turned with left and right or the pocket keys — one row an item, every ring worn by anyone
-# listed too. The centre panel shows all the while (MenuTab.keeps_panel) the item whose row
-# holds the focus: its picture (a labelled stand-in until it has one) on a slab of its own with
-# its facts as figures beside it (its tier, what it is worth, how many are held), its name,
-# the panel's one large word, set as large as the panel allows and standing on a horizon, its
-# kind as tags under the line, then what it does and its lore, which the list leaves out. The
-# right panel holds what can be done with it for whoever is shown there: a ring put on or
-# taken off, a potion drunk, a Tonic of Rebirth opening their respec (every node of the tree back).
+# the world running on: the bag in pockets — Swords (Roberto, November 2026: the sword has a
+# section of its own), Rings, Consumables, General, Mystic and Key items, turned with left and
+# right or the pocket keys — one row an item, the sword in the leader's hand and every ring
+# worn by anyone listed too. The centre panel shows all the while (MenuTab.keeps_panel) the
+# item whose row holds the focus: its picture (a labelled stand-in until it has one) on a slab
+# of its own with its facts as figures beside it (its tier, what it is worth, how many are
+# held), its name, the panel's one large word, set as large as the panel allows and standing
+# on a horizon, its kind as tags under the line, then what it does and its lore, which the
+# list leaves out. The right panel holds what can be done with it for whoever is shown there:
+# a sword wielded or put away, a ring put on or taken off, a potion drunk, a Tonic of Rebirth
+# opening their respec (every node of the tree back).
 # The centre may be left out (MenuTab.centre_optional), so the leader is seen between the bag
 # and what is done with it. Over a ring's button stand the five ring slots of whoever is
 # shown, to look at only, until "Put On" is pressed: then they alone take the keys, with the
@@ -25,10 +27,11 @@ extends MenuTab
 # ELEMENTS
 # =================================================================================================
 
-enum Filter { ALL, RING, CONSUMABLE, GENERAL, MYSTIC, KEY }
+enum Filter { ALL, WEAPON, RING, CONSUMABLE, GENERAL, MYSTIC, KEY }
 
-const FILTER_NAMES: Array[String] = ["All", "Rings", "Consumables", "General", "Mystic", "Key"]
-const CATEGORIES: Array[String] = ["", "Ring", "Consumable", "General", "Mystic", "Key"]
+const FILTER_NAMES: Array[String] = ["All", "Swords", "Rings", "Consumables", "General", "Mystic",
+		"Key"]
+const CATEGORIES: Array[String] = ["", "Sword", "Ring", "Consumable", "General", "Mystic", "Key"]
 const PICK_SIZE: Vector2 = Vector2(240.0, 48.0)
 const NOW_FACE: float = 88.0
 const NEAR_FACE: float = 56.0
@@ -327,8 +330,12 @@ func _row(item: Item, bearer: Character) -> Button:
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lines)
-	var called: Label = Widgets.text_in("%s    %s%s" % [item.title(), item.article.category(),
-			tr("    worn by %s") % bearer.display_name if bearer != null else ""], &"Strong")
+	var held_by: String = ""
+	if bearer != null:
+		held_by = (tr("    wielded by %s") if item.slot() == Article.Slot.WEAPON
+				else tr("    worn by %s")) % bearer.display_name
+	var called: Label = Widgets.text_in("%s    %s%s" % [item.title(),
+			tr(item.article.category()), held_by], &"Strong")
 	called.name = "Called"
 	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lines.add_child(called)

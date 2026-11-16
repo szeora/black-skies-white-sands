@@ -645,8 +645,8 @@ func _check_stores(run: SaveData) -> void:
 	for mark: Node in stores.tabs.get_children():
 		if mark is Button:
 			pockets.append((mark as Button).text)
-	_expect(pockets == PackedStringArray(["All", "Rings", "Consumables", "General", "Mystic",
-			"Key"]), "the bag's pockets are GAME.md's: %s" % pockets)
+	_expect(pockets == PackedStringArray(["All", "Swords", "Rings", "Consumables", "General",
+			"Mystic", "Key"]), "the bag's pockets are GAME.md's, and the sword's: %s" % pockets)
 	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
 			and not get_tree().paused and not stores.panel_shown() and stores.panel.visible,
 			"the Inventory opens on the overlay's left, the world running on, its panel up")
@@ -818,15 +818,24 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	_expect(not stores.panel_shown() and not get_tree().paused and PauseMenu.docking(),
 			"back closes the panel onto the list, the world running again")
-	stores.filter = InventoryTab.Filter.ALL
+	stores.filter = InventoryTab.Filter.WEAPON
 	stores.refresh(run)
 	await _frames(1)
 	var blade: Button = _row_named(stores, "Iron Sword")
 	var sword: Item = run.leader().weapon
+	var only_swords: bool = true
+	for row: Node in stores.rows.get_children():
+		only_swords = only_swords and row is Button \
+				and ((row as Button).get_meta(&"item") as Item).slot() == Article.Slot.WEAPON
 	_expect(blade != null and sword != null and blade.get_meta(&"item") == sword
-			and _world().player.weapon == sword.article
+			and only_swords and (blade.find_child("Called", true, false) as Label).text
+			.contains("wielded by") and _world().player.weapon == sword.article
 			and _world().player.body.holding(),
-			"the leader's sword is listed as wielded, and is in their hand out in the world")
+			"the Swords pocket lists the leader's sword alone, wielded, and it is in their hand "
+			+ "out in the world")
+	stores.filter = InventoryTab.Filter.ALL
+	stores.refresh(run)
+	await _frames(1)
 	stores.choose(sword, run.leader())
 	await _frames(1)
 	_deed_named(stores, "Put Away").pressed.emit()

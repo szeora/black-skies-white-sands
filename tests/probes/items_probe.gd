@@ -13,6 +13,7 @@ const MIGHT: Article = preload("res://items/library/ring_of_might.tres")
 const VIGOR: Article = preload("res://items/library/ring_of_vigor.tres")
 const HOURGLASS: Article = preload("res://items/library/hourglass_ring.tres")
 const TALISMAN: Article = preload("res://items/library/eagle_talisman.tres")
+const SWORD: Article = preload("res://items/library/iron_sword.tres")
 
 var _fails: int = 0
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_check_uses()
 	_check_rings()
 	_check_ring_gifts()
+	_check_start_sword()
 	print("ITEMS done fails=%d" % _fails)
 	get_tree().quit()
 	pass
@@ -94,6 +96,34 @@ func _check_ring_gifts() -> void:
 	_expect(one.attributes().intellect == score.intellect + 2 and sooner < cooldown,
 			"an Hourglass Ring at the second tier gives 2 Intellect, and so shorter cooldowns: "
 			+ "%.2f s, from %.2f" % [sooner, cooldown])
+	pass
+
+# That a journey begun the way New Game begins one (its own Dreamer put in the start's place)
+# has the start's sword in that Dreamer's hand, and that a save from before version 18 whose
+# leader holds none, and has none in the bag, is given it as it is read, while one whose sword
+# was put away in the bag is left as it was.
+func _check_start_sword() -> void:
+	var run: SaveData = GameState.new_run()
+	var dreamer: Character = Character.dreamer("Probe", null, Character.Gender.FEMALE,
+			Attributes.new())
+	run.lead(dreamer)
+	var held: Item = run.leader().weapon
+	_expect(run.leader() == dreamer and held != null and held.article == SWORD,
+			"a journey begun from New Game has its Dreamer holding the start's sword")
+	var older: Dictionary = SaveManager._pack(run)
+	((older["roster"] as Array)[0] as Dictionary)["weapon"] = null
+	older["version"] = 17
+	var read: SaveData = SaveManager._unpack(older)
+	var given: Item = read.leader().weapon if read != null else null
+	_expect(given != null and given.article == SWORD,
+			"a save of version 17 whose leader holds no weapon anywhere is given the sword")
+	run.sheathe()
+	var stowed: Dictionary = SaveManager._pack(run)
+	stowed["version"] = 17
+	var kept: SaveData = SaveManager._unpack(stowed)
+	_expect(kept != null and kept.leader().weapon == null
+			and kept.inventory.items.any(func(one: Item) -> bool: return one.article == SWORD),
+			"and one whose sword lies in the bag is left as it was")
 	pass
 
 # Records one check: prints PASS or FAIL and counts the failures.
