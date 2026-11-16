@@ -133,18 +133,20 @@ func _physics_process(delta: float) -> void:
 
 # Casts a plan from a walker, heading the way they face and aimed at what they are locked on
 # or the foe most nearly ahead: the spell and the copies its plan has beside it, each landing
-# a share of what it does. The cast is shown at the hand (`CAST`).
+# a share of what it does, all one casting (SpellCasting, which every body made knows). The
+# cast is shown at the hand (`CAST`).
 func _launch(plan: SpellPlan, caster: Walker, share: float) -> Array[SpellBody]:
 	var made: Array[SpellBody] = []
 	var room: Node = caster.get_parent()
 	var at: Node3D = _aim(caster)
+	var casting: SpellCasting = SpellCasting.new()
 	for copy: int in range(plan.copies + 1):
 		var off: float = 0.0
 		if copy > 0:
 			off = COPY_ASIDE * ceilf(float(copy) / 2.0) * (1.0 if copy % 2 == 1 else -1.0)
 		made.append_array(SpellBody.cast(plan, plan.root, caster, at,
 				SpellBody.origin_of(caster, off), true,
-				share * (1.0 if copy == 0 else plan.copy_share), room, off))
+				share * (1.0 if copy == 0 else plan.copy_share), room, off, casting))
 	if not made.is_empty():
 		made[0].displayed.emit(CAST, 1.0, SpellBody.origin_of(caster) * HAND)
 	return made

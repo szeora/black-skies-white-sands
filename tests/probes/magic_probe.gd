@@ -56,6 +56,7 @@ func _ready() -> void:
 	await _check_elements()
 	await _check_modified_casts()
 	await _check_casting()
+	await _check_held()
 	print("MAGIC done fails=%d" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)
 	pass
@@ -679,6 +680,77 @@ func _check_casting() -> void:
 	_expect(casting and pace > 2.0 and loosed >= 1 and not book.rested(0),
 			"a press of the Down spell casts it while the leader walks on: %.1f m/s, %d out"
 			% [pace, loosed])
+	pass
+
+# A beam is held (Roberto, November 2026): casting one roots its caster in a casting pose until
+# it goes out, a walk asked for going nowhere and a jump pressed waiting, and turns them toward
+# where the camera looks by no more than the beam's turn a second; once it is out they walk
+# again, and a blow that reels them puts it out.
+func _check_held() -> void:
+	var book: SpellBook = _hero.spell_book
+	book.learn(_mage, [_spell([], &"beam"), null, null, null])
+	book.rest_all()
+	_hero.face(Vector3.FORWARD)
+	await _frames(2)
+	Input.action_press(&"spell_down")
+	await _frames(2)
+	Input.action_release(&"spell_down")
+	var cast: ActionCast = _hero.actions.find(&"Cast") as ActionCast
+	var waited: int = 0
+	while not (_hero.actions.current_state == cast and cast.holding()) and waited < 60:
+		await get_tree().physics_frame
+		waited += 1
+	var began: int = Engine.get_physics_frames()
+	var eye: Camera3D = Camera3D.new()
+	_yard.add_child(eye)
+	eye.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT),
+			_hero.global_position + Vector3.UP * 2.0)
+	eye.make_current()
+	Input.action_press(&"move_up")
+	_hero.press(MotionInput.JUMP)
+	var from: Vector3 = _hero.global_position
+	var first: float = atan2(-_hero.heading.x, -_hero.heading.z)
+	var last: float = first
+	var steepest: float = 0.0
+	var rooted: bool = true
+	for tick: int in range(60):
+		await get_tree().physics_frame
+		var now: float = atan2(-_hero.heading.x, -_hero.heading.z)
+		steepest = maxf(steepest, absf(angle_difference(last, now)))
+		last = now
+		rooted = rooted and Walker.flat(_hero.velocity).length() < 0.3 and _hero.is_on_floor()
+	var turned: float = rad_to_deg(absf(angle_difference(first, last)))
+	_expect(rooted and Walker.flat(_hero.global_position - from).length() < 0.3
+			and turned > 40.0 and rad_to_deg(steepest) <= 60.0 / 60.0 * 1.05,
+			"a beam roots its caster, the walk asked going nowhere and the jump pressed waiting, "
+			+ "and turns them toward where the camera looks: %.0f degrees in a second, never "
+			% turned + "more than 60 a second")
+	while cast.holding() and Engine.get_physics_frames() - began < 600:
+		await get_tree().physics_frame
+	var held_for: float = float(Engine.get_physics_frames() - began) / 60.0
+	await _frames(20)
+	var walking: float = Walker.flat(_hero.velocity).length()
+	_expect(held_for > 2.5 and held_for < 4.0 and walking > 1.0
+			and _hero.actions.current_state != cast,
+			"it holds them until it goes out, %.1f s, and then they walk again: %.1f m/s"
+			% [held_for, walking])
+	Input.action_release(&"move_up")
+	book.rest_all()
+	await _frames(10)
+	Input.action_press(&"spell_down")
+	await _frames(2)
+	Input.action_release(&"spell_down")
+	waited = 0
+	while not cast.holding() and waited < 60:
+		await get_tree().physics_frame
+		waited += 1
+	var out: bool = cast.holding()
+	_hero.actions.change_state(_hero.actions.find(&"Stagger"), true)
+	await _frames(3)
+	_expect(out and get_tree().get_nodes_in_group(SpellBody.GROUP).is_empty(),
+			"and a blow that reels them puts it out")
+	eye.queue_free()
+	await _frames(30)
 	pass
 
 # -------------------------------------------------------------------------------------------------

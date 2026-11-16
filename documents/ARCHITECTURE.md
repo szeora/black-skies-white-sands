@@ -1120,7 +1120,7 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   | Shape | Script | By itself |
   | --- | --- | --- |
   | Bolt | `ShapeBolt` | Flies from the hand and stops at the first foe it strikes |
-  | Beam | `ShapeBeam` | Held from the hand for its time, striking on along its length, as far as the first wall |
+  | Beam | `ShapeBeam` | Held from the hand for its time (3 s), striking on along its length, as far as the first wall; its caster stands rooted while it lasts and turns it with the camera, 60° a second at most (`held`, `turn`) |
   | Wave | `ShapeWave` | A wide crescent that sweeps ahead through everything |
   | Circle | `ShapeCircle` | Strikes all round the caster at once, and stands a moment |
   | Glyph | `ShapeGlyph` | Set on the ground at the aim, strikes a moment later |
@@ -1312,6 +1312,27 @@ SpellBody ──signals──▶ SpellLook ──▶ Effect (SpellLookSet: a key
   nobody's legs: **a spell is cast on the move**, and from the saddle, half again as slowly
   (`MotionState.cast_share`). A blow that reels the leader before the mark loses the cast and
   spends no cooldown. Companions do not cast.
+- **A spell that is held roots its caster** (`SpellShape.held`, the beam's; Roberto, November
+  2026: "a Beam offense spell should lock the character in place on a casting animation until
+  it extinguishes, and the player can turn the beams either side slowly to accompany the
+  camera movement"). Every body a cast makes, its copies' and what its parts make later too,
+  is one **`SpellCasting`** (`world/magic/spell_casting.gd`, made by `SpellBook._launch()`,
+  known to each body as `casting`), which says whether any of it is still held from the hand
+  (`holding()`: a body of a held shape cast from the caster, waiting its moment, doing what it
+  does or coming back; `SpellBody.holds_caster()`). From the release on, for as long as it is,
+  `ActionCast` keeps the legs at no pace and takes no press for them (`holds_legs()`), loops
+  the held pose on the upper body (`hold_clip`, `channel`: `ActionModifier` plays a clip
+  `looping` until it is let go), and **turns the walker toward where the camera looks**, flat,
+  by no more than the quickest held part may turn a tick (`SpellCasting.turn_rate()`: the
+  shape's `turn`, 60° a second, times the part's speed, so Revocation turns it quicker and
+  Domination slower), a seeking part leaning the turn toward what it was cast at (`lean`, a
+  share for each radian a second it seeks); the walker turns no other way meanwhile
+  (`ActionState.steers()`, which `Walker._turn()` heeds; `Walker.turn_toward()` turns by an
+  angle at most). The beam follows the walker's heading as it always did, so steering the
+  walker steers it. The cast is over once nothing is held; a blow that reels the caster ends
+  it and puts out what is held (`SpellCasting.put_out()`). Riding, the mount stands (the pace
+  share the mount is reined to is the walker's). The beam's 3 s, its 60° and the lean are
+  placeholders.
 - **A swing may loose a spell.** A sword skill can name a spell of its own or a slot of the
   Grimoire (`SwordSkill.looses`, `looses_slot`), and `ActionAttack` asks the book for it as the
   swing's blow opens: `SpellBook.loose_from_swing()` compiles it as the mage would cast it and

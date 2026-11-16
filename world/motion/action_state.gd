@@ -8,7 +8,8 @@ extends State
 # first each tick, so a walker swings while it walks, dashes, slides or falls. An action
 # never writes the walker's velocity: it may slow the pace the legs keep
 # (`Walker.pace_share`) and, while it `holds_legs()`, the legs take no press (a jump, a dash,
-# a slide wait in the buffer), which is how a swing is committed.
+# a slide wait in the buffer), which is how a swing is committed. One that `steers()` turns
+# the walker itself (a beam held from the hand), and the walker then turns no other way.
 
 # =================================================================================================
 # ELEMENTS
@@ -26,6 +27,10 @@ var cast: ActionCast = null
 
 # Whether the legs must take no press while this action lasts.
 func holds_legs() -> bool:
+	return false
+
+# Whether this action turns the walker itself, so that the walker turns no other way.
+func steers() -> bool:
 	return false
 
 # =================================================================================================

@@ -5,7 +5,8 @@ extends SkeletonModifier3D
 # neck and head and both arms (every bone from the Spine up, by Godot's humanoid names) take
 # their turns from the clip, eased in and out, after the animation has posed the whole body.
 # It is what lets a walker swing while it walks, runs, dashes, slides or falls: the legs keep
-# the clip of the way it moves, and only the torso acts. The Avatar hands it the clip.
+# the clip of the way it moves, and only the torso acts. The Avatar hands it the clip. A clip
+# played looping (a pose held while a beam is: ActionCast) runs over and over until it is let go.
 
 # =================================================================================================
 # ELEMENTS
@@ -20,6 +21,7 @@ var _clip: Animation = null
 var _rate: float = 1.0
 var _time: float = 0.0
 var _weight: float = 0.0
+var _looping: bool = false
 var _mapped: bool = false
 var _tracks: PackedInt32Array = PackedInt32Array()
 var _bones: PackedInt32Array = PackedInt32Array()
@@ -28,17 +30,20 @@ var _bones: PackedInt32Array = PackedInt32Array()
 # METHODS
 # =================================================================================================
 
-# Plays a clip on the upper body at a rate, from its start, and returns how long it lasts.
-func play(clip: Animation, rate: float = 1.0) -> float:
+# Plays a clip on the upper body at a rate, from its start, once or over and over until it is
+# let go, and returns how long it lasts once.
+func play(clip: Animation, rate: float = 1.0, looping: bool = false) -> float:
 	_clip = clip
 	_rate = maxf(rate, 0.01)
 	_time = 0.0
+	_looping = looping
 	_mapped = false
 	return clip.length / _rate
 
 # Lets the upper body go back to what the whole body plays, easing out.
 func stop() -> void:
 	if _clip != null:
+		_looping = false
 		_time = maxf(_time, _clip.length - BLEND * _rate)
 	pass
 
@@ -59,7 +64,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	if not _mapped:
 		_map(skeleton)
 	_time += delta * _rate
-	var ending: bool = _time >= _clip.length - BLEND * _rate
+	if _looping and _time >= _clip.length:
+		_time = fposmod(_time, _clip.length)
+	var ending: bool = not _looping and _time >= _clip.length - BLEND * _rate
 	_weight = move_toward(_weight, 0.0 if ending else 1.0, delta / BLEND)
 	if _time >= _clip.length and _weight <= 0.0:
 		_clip = null

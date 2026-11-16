@@ -499,15 +499,15 @@ func holding() -> bool:
 	return _hand != null
 
 # Plays an action's clip, by the game's name for it (`CLIPS`), on the upper body alone and over
-# a time, the legs keeping the clip of the way the body moves (ActionModifier); returns how long
-# it lasts, nothing for a model without the clip or a skeleton, or for a body on a mount or in
-# a beast's shape.
-func play_action(called: StringName, over: float = 0.0) -> float:
+# a time, or over and over until it is let go (`looping`), the legs keeping the clip of the way
+# the body moves (ActionModifier); returns how long it lasts once, nothing for a model without
+# the clip or a skeleton, or for a body on a mount or in a beast's shape.
+func play_action(called: StringName, over: float = 0.0, looping: bool = false) -> float:
 	var playing: StringName = _clip(called)
 	if playing.is_empty() or _action == null or steed != null or form != null:
 		return 0.0
 	var clip: Animation = _player.get_animation(playing)
-	return _action.play(clip, clip.length / over if over > 0.0 else 1.0)
+	return _action.play(clip, clip.length / over if over > 0.0 else 1.0, looping)
 
 # Lets the upper body go back to what the whole body plays.
 func stop_action() -> void:

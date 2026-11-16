@@ -107,10 +107,14 @@ fiction as display text.
   it faces and jumps twice, and never slides, climbs, flies or glides. **Its rider fights from
   the saddle**: an attack riding is the mount's sweep down the side a foe is on
   (`MotionRide.sweep()`, the swing's box set aside by `AttackMove.aside`), and a spell takes
-  longer to cast (`MotionState.cast_share`). What a walker does on the
-  move is its other machine's (`Actions`, `world/motion/actions/`): an ActionState never
-  writes velocity, and its clip plays on the upper body alone. The walker's one hit box is
-  closed only by the state that opened it (`HitBox.open(..., by_whom)`, `close(by_whom)`).
+  longer to cast (`MotionState.cast_share`). **A held spell roots its caster** (the beam,
+  `SpellShape.held`): until all of it is out (`SpellCasting.holding()`) `ActionCast` keeps the
+  legs still, holds the casting pose and turns the walker toward where the camera looks at the
+  shape's `turn`, and the walker turns no other way (`ActionState.steers()`). What a walker
+  does on the move is its other machine's (`Actions`, `world/motion/actions/`): an
+  ActionState never writes velocity, and its clip plays on the upper body alone. The walker's
+  one hit box is closed only by the state that opened it (`HitBox.open(..., by_whom)`,
+  `close(by_whom)`).
   **Only the leader has equipment, spells and skills.** Energy is the walker's stamina, drawn
   as a `ChargeBar`; Life is drawn as a `LifeBar` everywhere (what a blow took in white).
 - **The tree of skills is the leader's, and a skill is one of four mechanisms that already

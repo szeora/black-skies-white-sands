@@ -57,6 +57,7 @@ var plan: SpellPlan = null
 var part: SpellPart = null
 var caster: Walker = null
 var target: Node3D = null
+var casting: SpellCasting = null
 var origin: Transform3D = Transform3D.IDENTITY
 var held: bool = false
 var aside: float = 0.0
@@ -99,11 +100,20 @@ var _own_way: bool = false
 # (`from`: a point at the caster's middle facing as they face, or where the part before it
 # ended), landing a share of the plan's damage. `rooted` is for what leaves the caster: it is
 # stood anew by where they are when its moment comes; `beside` sets it that far to their
-# right. The bodies made: the part's own, then its echoes'.
+# right. Every body made is the casting's (one made here when none is given), and so is every
+# body they make in turn. The bodies made: the part's own, then its echoes'.
 static func cast(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D, from: Transform3D,
-		rooted: bool, share: float, room: Node, beside: float = 0.0) -> Array[SpellBody]:
+		rooted: bool, share: float, room: Node, beside: float = 0.0,
+		into: SpellCasting = null) -> Array[SpellBody]:
 	var tally: Array[Node3D] = []
-	return _cast_part(of, what, by, at, from, rooted, share, room, beside, tally, 0.0)
+	return _cast_part(of, what, by, at, from, rooted, share, room, beside, tally, 0.0,
+			into if into != null else SpellCasting.new())
+
+# Whether the body holds its caster where they stand: a part of a held shape (the beam) cast
+# from the hand, waiting its moment, doing what it does or coming back; not once it stays on
+# by itself.
+func holds_caster() -> bool:
+	return held and part != null and part.shape.held and stage != Stage.LINGERING
 
 # Where a spell cast by a walker comes from: a point at their middle, facing the way they
 # head, so far to their right.
@@ -282,30 +292,33 @@ func _physics_process(delta: float) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Casts one part: a body for each of it, then its echoes after their own waits.
+# Casts one part: a body for each of it, then its echoes after their own waits, all of them
+# the casting's.
 static func _cast_part(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D,
 		from: Transform3D, rooted: bool, share: float, room: Node, beside: float,
-		tally: Array[Node3D], waited: float) -> Array[SpellBody]:
+		tally: Array[Node3D], waited: float, into: SpellCasting) -> Array[SpellBody]:
 	var made: Array[SpellBody] = []
 	var due: float = waited + what.delay
 	for index: int in range(what.count):
 		var body: SpellBody = (load(SCENE) as PackedScene).instantiate() as SpellBody
 		room.add_child(body)
-		body._set_up(of, what, by, at, from, rooted, share, beside, tally, due, index)
+		body._set_up(of, what, by, at, from, rooted, share, beside, tally, due, index, into)
 		made.append(body)
 	for echo: SpellPart in what.echoes:
 		made.append_array(_cast_part(of, echo, by, at, from, rooted, share, room, beside, tally,
-				due))
+				due, into))
 	return made
 
 # Takes what a body is cast with, and stands it where its shape stands it.
 func _set_up(of: SpellPlan, what: SpellPart, by: Walker, at: Node3D, from: Transform3D,
 		rooted: bool, share: float, beside: float, tally: Array[Node3D], due: float,
-		index: int) -> void:
+		index: int, into: SpellCasting) -> void:
 	plan = of
 	part = what
 	caster = by
 	target = at
+	casting = into
+	casting.add(self)
 	origin = from
 	held = rooted
 	aside = beside
@@ -386,7 +399,7 @@ func _close() -> void:
 			else Basis.IDENTITY
 	for next: SpellPart in part.after:
 		_cast_part(plan, next, caster, target, Transform3D(facing, global_position), false,
-				lesser, get_parent(), 0.0, struck, 0.0)
+				lesser, get_parent(), 0.0, struck, 0.0, casting)
 	stage = Stage.WAITING
 	finish()
 	pass

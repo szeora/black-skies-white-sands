@@ -877,6 +877,30 @@ func _check_saddle_fight(swing: ActionAttack) -> void:
 	_expect(casting and mounted < 120 and afoot < 120 and mounted >= afoot + 3,
 			"a rider casts, later than on foot: loosed %d frames after the press, %d afoot"
 			% [mounted, afoot])
+	await _place(HOME)
+	_hero.spell_book.learn(_hero.record, [Spell.of(Spell.Nature.OFFENSIVE, [], &"beam")])
+	_hero.spell_book.rest_all()
+	_hold(Vector2(0.0, -1.0))
+	await _frames(60)
+	var running: float = Walker.flat(_hero.velocity).length()
+	await _tap(MotionInput.SPELLS[0])
+	var cast: ActionCast = _hero.actions.find(&"Cast") as ActionCast
+	var waited: int = 0
+	while not cast.holding() and waited < 120:
+		await _frames(1)
+		waited += 1
+	await _frames(60)
+	var reined: float = Walker.flat(_hero.velocity).length()
+	var held: bool = cast.holding() and _state() == &"Ride"
+	_hold(Vector2.ZERO)
+	while cast.holding() and waited < 600:
+		await _frames(1)
+		waited += 1
+	_hero.spell_book.learn(_hero.record, [])
+	await _frames(20)
+	_expect(running > 3.0 and held and reined < 0.5,
+			"a rider holding a beam has the mount stand while it lasts: %.1f m/s, then %.1f"
+			% [running, reined])
 	pass
 
 # Waits until a spell is out in the yard, and says how many frames that took.

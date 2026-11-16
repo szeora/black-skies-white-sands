@@ -553,11 +553,12 @@ func show_clip(called: StringName) -> void:
 		shown.play_motion(called)
 	pass
 
-# Has the upper body play an action's clip over a time, the legs keeping their own.
-func show_action(called: StringName, over: float) -> void:
+# Has the upper body play an action's clip over a time, or over and over until it is let go,
+# the legs keeping their own.
+func show_action(called: StringName, over: float, looping: bool = false) -> void:
 	var shown: Avatar = get_node_or_null(^"%Body") as Avatar
 	if shown != null and not called.is_empty():
-		shown.play_action(called, over)
+		shown.play_action(called, over, looping)
 	pass
 
 # Lets the upper body go back to what the whole body plays.
@@ -635,6 +636,17 @@ func face(way: Vector3) -> void:
 		return
 	heading = level.normalized()
 	rotation.y = atan2(-heading.x, -heading.z)
+	pass
+
+# Turns the walker toward a direction by no more than an angle, in radians: how a spell held
+# from the hand is turned, slowly (ActionCast).
+func turn_toward(way: Vector3, most: float) -> void:
+	var level: Vector3 = Walker.flat(way)
+	if level.length() < 0.001:
+		return
+	var now: float = atan2(-heading.x, -heading.z)
+	var step: float = clampf(angle_difference(now, atan2(-level.x, -level.z)), -most, most)
+	face(Vector3.FORWARD.rotated(Vector3.UP, now + step))
 	pass
 
 # =================================================================================================
@@ -803,11 +815,14 @@ func _held_back(want: Vector3) -> Vector3:
 	return want
 
 # Eases the walker around to face what it is locked on, while the way it moves squares up to
-# it (standing, walking); otherwise
-# eases the walker around to face the way it is actually moving, once it moves at something like a
-# walk (`TURN_FROM`): never round to a shove from the crowd or a shuffle into place, which turn
-# every way in a moment and would set it twitching.
+# it (standing, walking); otherwise eases the walker around to face the way it is actually
+# moving, once it moves at something like a walk (`TURN_FROM`): never round to a shove from
+# the crowd or a shuffle into place, which turn every way in a moment and would set it
+# twitching. While what the walker does turns it itself (ActionState.steers()), nothing else.
 func _turn(delta: float) -> void:
+	var doing: ActionState = actions.current_state as ActionState if actions != null else null
+	if doing != null and doing.steers():
+		return
 	var toward: Vector3 = quarry_way()
 	var state: MotionState = legs()
 	if toward != Vector3.ZERO and state != null and state.squares_up():

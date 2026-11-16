@@ -14,7 +14,10 @@ extends Resource
 # stand round the caster, glyphs lie in a row, which is what Divergence means to each. **What
 # one of it does** (`begin()`, `advance()`, `on_hit()`, `end()`). **How it comes back**, when
 # a step has it do so (`turn_back()`, `come_back()`); one with no way of its own strikes once
-# more where it is. Every name and number is a placeholder of mine for Roberto.
+# more where it is. A shape that is **held** (`held`: the beam; Roberto, November 2026) roots
+# its caster in a casting pose for as long as it lasts, and is turned with the camera by no more
+# than `turn` degrees a second (ActionCast). Every name and number is a placeholder of mine for
+# Roberto.
 
 # =================================================================================================
 # ELEMENTS
@@ -41,6 +44,8 @@ const FIRST: StringName = &"bolt"
 @export var speed: float = 0.0
 @export var time: float = 0.0
 @export var spread: float = 15.0
+@export var held: bool = false
+@export var turn: float = 0.0
 
 # =================================================================================================
 # METHODS

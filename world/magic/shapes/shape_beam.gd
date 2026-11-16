@@ -3,8 +3,10 @@ extends SpellShape
 
 # A beam: a line of light held from the hand for its time, as long as its reach or as far as
 # the first thing solid, striking everything along it every `beat`. It stays with its caster
-# while it lasts, turning as they turn. Several of it fan out from the hand, `spread` degrees
-# apart.
+# while it lasts, turning as they turn, and it is held (its file's `held`; Roberto, November
+# 2026): its caster stands rooted in a casting pose until it goes out, turned toward where the
+# camera looks by no more than its `turn` a second (ActionCast). Several of it fan out from the
+# hand, `spread` degrees apart.
 
 # =================================================================================================
 # ELEMENTS

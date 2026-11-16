@@ -150,7 +150,10 @@ is a placeholder of mine for him to restyle.
   longer tries to size the editor's window. **The spells' pictures** reach the HUD in the
   frame after the world comes up, where they took 84: four studios draw at once and every
   effect is held at a moment of its life, the lens framing what is drawn. The bench times a
-  fight (`SHOT_FIGHT`).
+  fight (`SHOT_FIGHT`). **A beam is held**: its caster stands rooted in the casting pose until
+  it goes out, turned toward where the camera looks at 60° a second at most, the mount
+  standing for a rider; a reel puts it out (`SpellCasting`, `ActionCast`). **Placeholders**: the
+  beam's 3 s, its turn and the lean toward a foe a seeking beam has.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
