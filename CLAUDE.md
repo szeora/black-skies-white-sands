@@ -242,7 +242,8 @@ fiction as display text.
   never stands behind a model or on the chart's line.
 - **`tests/look.sh menus` shoots the interface** (`SHOT_SIZE=1920x1080`, `SHOT_LIST` to choose the
   views, split by `;`: the HUD, a fight with its bars, a foe going in mist, the boss, every
-  pause page, the Tower's panels, the roster with those not met, the recruit's page);
+  pause page, the Tower's panels, the roster with those not met, the recruit's page;
+  `SHOT_PSEUDO=1` pseudolocalised, to find a word that skips `tr()` or has no room);
   **`tests/look.sh screens`** shoots what stands outside the pause menu (the title,
   its menu, the new-game page as it opens and with every answer changed, and the saves; the
   System page's settings pockets; and, asked for `flow`, six frames of the

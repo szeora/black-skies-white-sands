@@ -13,13 +13,15 @@ extends Node
 # (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
 # `journal` (every quest begun, so its entries show); the `map` (the party stood off the Tower
 # and turned, so its arrow shows apart from the Tower's star, and every site to rest at found,
-# so their rows and marks show); and the `system` page. Each is saved as SHOTS/name.png
-# and prints a "SHOT" line; `SHOT_TIER` sets the graphics tier (0 Low to 3 Ultra, "keep" for the
-# player's own; Low by default). Asked for `stars` (never by default), it walks every portrait of
-# the Party page and prints, for each, whether any star of their constellation stands behind their
-# model or its flat copy, and a map of the sky the models leave open, which only a window can tell
-# (a model is not drawn headless), and how large each name and cognomen is drawn against the room
-# it has (a "NAME" line each). The run deletes its journey and quits.
+# so their rows and marks show); and the `system` page. Each is saved as SHOTS/name.png and
+# prints a "SHOT" line; `SHOT_PSEUDO=1` writes every translated word pseudolocalised, longer and
+# accented, to judge room for translations; `SHOT_TIER` sets the graphics tier (0 Low to 3
+# Ultra, "keep" for the player's own; Low by default). Asked for `stars` (never by default), it
+# walks every portrait of the Party page and prints, for each, whether any star of their
+# constellation stands behind their model or its flat copy, and a map of the sky the models
+# leave open, which only a window can tell (a model is not drawn headless), and how large each
+# name and cognomen is drawn against the room it has (a "NAME" line each). The run deletes its
+# journey and quits.
 
 # =================================================================================================
 # ELEMENTS
@@ -79,6 +81,8 @@ func _ready() -> void:
 	if OS.get_environment("SHOT_TIER") != "keep":
 		Settings.set_quality(int(OS.get_environment("SHOT_TIER"))
 				if OS.has_environment("SHOT_TIER") else Graphics.Tier.LOW)
+	if OS.get_environment("SHOT_PSEUDO") == "1":
+		TranslationServer.pseudolocalization_enabled = true
 	await _shoot_pages()
 	if not _journey.is_empty():
 		SaveManager.delete_journey(_journey)

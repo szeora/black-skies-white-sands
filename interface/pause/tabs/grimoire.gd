@@ -254,6 +254,13 @@ func _ready() -> void:
 	take_off.pressed.connect(take_step_off)
 	pass
 
+# The language changed: the buttons made once take their names again in it, since they set
+# their words themselves and are never made anew.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_name_cells()
+	pass
+
 # Repaints the Grimoire from the run; the first time, with the first written spell in hand.
 func refresh(save_data: SaveData) -> void:
 	_save_data = save_data
@@ -464,6 +471,20 @@ func _turn_nature(nature: Spell.Nature) -> void:
 	draft = draft.copied()
 	draft.nature = nature
 	_show_desk()
+	pass
+
+# Names the desk's buttons made once (the natures, and the cells of the shapes, the elements and
+# the Principia) again in the language the game speaks now.
+func _name_cells() -> void:
+	for pip: Node in natures.get_children():
+		var nature: Spell.Nature = (pip as Button).get_meta(&"nature") as Spell.Nature
+		(pip as Button).text = tr(Spell.NATURES[nature])
+	var rows: Array[Container] = [shapes, elements, principia]
+	var sources: Array[Array] = [SpellShape.listed(), SpellElement.listed(), SkillTree.listed()]
+	for row: int in range(rows.size()):
+		for index: int in range(mini(rows[row].get_child_count(), sources[row].size())):
+			var source: Resource = sources[row][index] as Resource
+			(rows[row].get_child(index) as Button).text = tr(String(source.get(&"display_name")))
 	pass
 
 # One cell of the desk: a mark over a name, named for a probe to find, as large as asked.

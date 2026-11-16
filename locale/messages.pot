@@ -565,7 +565,7 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:439
+#: interface/pause/tabs/grimoire.gd:446
 msgid "Blow"
 msgstr ""
 
@@ -741,7 +741,7 @@ msgstr ""
 msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:436 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:443 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -2601,7 +2601,7 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:457
+#: interface/pause/tabs/grimoire.gd:464
 msgid "Tear Out"
 msgstr ""
 

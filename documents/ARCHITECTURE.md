@@ -3395,7 +3395,8 @@ changes the spell as the ones before it left it and their order is meaning; with
 last is meant. And **how many steps the journey has open of the ten there can be**
 (`SaveData.steps_open`, `Spell.STEPS_FIRST` 2 of `Spell.STEPS_MOST` 10; more are found out in the
 world, §13a). **Every cell of the desk is made once and repainted**, so the keys stay where they
-are as the spell changes; only the steps and the right panel are built anew.
+are as the spell changes; only the steps and the right panel are built anew. A cell names itself
+again when the language changes (§17b).
 
 **On the right one the spell**: its picture large, with its name and what kind it is; **what it
 does, line by line, its cooldown and what one blow lands, compiled as the leader would cast it now**
@@ -3750,6 +3751,12 @@ the code and the data is the source language, and no translation ships yet. The 
 - **A control whose text is built from translated parts turns its own translation off**
   (`auto_translate_mode` Disabled): the rich text that writes a skill out on the Party page, whose
   markup would otherwise be read as words, and the game's name on the title, which is a name.
+- **A control that sets its own translated words and is never made anew takes them again when
+  the language changes** (`NOTIFICATION_TRANSLATION_CHANGED`; `Settings.set_language()` changes
+  it while the game runs): the Grimoire's natures and the cells of its desk, made once
+  (`GrimoireTab._name_cells()`). A page rebuilt as it opens needs nothing. `tests/look.sh menus`
+  with `SHOT_PSEUDO=1` shoots every page pseudolocalised, longer and accented, which shows both
+  a word that is never translated and one with no room for a longer translation.
 - **What names something is in title case; what says something is a sentence** (Roberto,
   October 2026: "Motion and Control", as a commit's title reads). A heading, a setting, a button,
   an action in the Controls list, a prompt's command ("Ride the Lift") and the name of a thing
