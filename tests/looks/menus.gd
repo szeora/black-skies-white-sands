@@ -55,6 +55,7 @@ const WORN: Array[String] = ["blaze", "spark", "crow", "night"]
 const SETTLE: int = 45
 const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
+const PICTURES_MOST: int = 600
 const SOON: float = 0.75
 const STARS_VIEW: String = "stars"
 const COVERED: float = 0.05
@@ -93,6 +94,24 @@ func _ready() -> void:
 # OPERATIONS
 # =================================================================================================
 
+# Counts the frames from the world coming up to the HUD's four spell pictures being drawn, and
+# prints them (Roberto, November 2026: they took too long to appear on the HUD).
+func _time_pictures() -> void:
+	var bar: SpellBar = (get_tree().current_scene as Overworld).hud.spells
+	var frames: int = 0
+	while frames < PICTURES_MOST:
+		await get_tree().process_frame
+		frames += 1
+		var drawn: bool = true
+		for slot: int in range(SpellBook.SLOTS):
+			var picture: Texture2D = bar.picture_of(slot)
+			drawn = drawn and picture != null and SpellStudio.drawn(picture)
+		if drawn:
+			break
+	print("SHOT pictures: the HUD's four spell pictures are drawn by frame %d after the world "
+			% frames + "comes up")
+	pass
+
 # Walks into the world on a fresh journey and shoots the pause menu's views.
 func _shoot_pages() -> void:
 	GameState.start_run(GameState.new_run(true))
@@ -110,6 +129,8 @@ func _shoot_pages() -> void:
 	get_tree().change_scene_to_file("res://world/overworld.tscn")
 	while not get_tree().current_scene is Overworld:
 		await get_tree().process_frame
+	if _wanted.has("hud"):
+		await _time_pictures()
 	await _frames(WORLD_SETTLE)
 	if _wanted.has("hud"):
 		var world: Overworld = get_tree().current_scene as Overworld

@@ -147,7 +147,10 @@ is a placeholder of mine for him to restyle.
   18 gives it to a journey that lost it), and the Inventory has a **Swords** pocket. **The lag
   he saw running from the editor** is its embedded Game view (`embed_on_play` on; the game in a
   window of its own runs at 107 to 375 fps), which he turns off in that view's menu; the game no
-  longer tries to size the editor's window.
+  longer tries to size the editor's window. **The spells' pictures** reach the HUD in the
+  frame after the world comes up, where they took 84: four studios draw at once and every
+  effect is held at a moment of its life, the lens framing what is drawn. The bench times a
+  fight (`SHOT_FIGHT`).
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

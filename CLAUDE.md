@@ -171,9 +171,10 @@ fiction as display text.
   motes (the shaders' `grain`, `rim`, `glint`, `twinkle`), not smoke with embers, and a large
   surface is kept thin or it goes pale. **A spell's picture is drawn from the spell**
   (`SpellStudio.picture_of(plan)`, shown by `SpellIcon`): the studio stages the plan with the
-  cast's own looks, so a new shape that says how several of it stand and how large its look
-  is (`arrange()`, `form_size()`, `form_reach()`) is drawn rightly without touching the
-  studio. `tests/look.sh effects` with `SHOT_ICONS` shoots them.
+  cast's own looks, held still at a moment of their lives (`Effect.hold_at()`), so a new
+  shape that says how several of it stand and how large its look is (`arrange()`,
+  `form_size()`) is drawn rightly without touching the studio; the lens holds what is drawn.
+  `tests/look.sh effects` with `SHOT_ICONS` shoots them.
 - **The Grimoire makes a spell from its base up** (architecture §17): a name (the player's;
   until then made from its element and shape), a shape and an element as rows of marked
   cells (`MarkCell`), the ten Principia as cells in his order, and steps that are taken in

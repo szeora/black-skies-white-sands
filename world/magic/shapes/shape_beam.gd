@@ -30,14 +30,6 @@ func arrange(part: SpellPart, index: int, origin: Transform3D, _aim: Node3D) -> 
 func form_size(part: SpellPart) -> Vector3:
 	return Vector3(part.size, part.size, part.span())
 
-# Its look reaches half its length either way of its middle, which lies half its length out.
-func form_reach(part: SpellPart) -> Vector3:
-	return Vector3(thick * part.size, thick * part.size, part.span() * 0.5)
-
-# The middle of its look lies half its length out from the hand.
-func form_middle(part: SpellPart) -> Vector3:
-	return Vector3(0.0, 0.0, -part.span() * 0.5)
-
 # Lays the beam out and takes its form.
 func begin(body: Node3D) -> void:
 	var beam: SpellBody = body as SpellBody

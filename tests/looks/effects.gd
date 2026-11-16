@@ -195,9 +195,9 @@ func _shoot_icons() -> void:
 	for written: String in OS.get_environment("SHOT_ICONS").split(";", false):
 		pictures.append(SpellStudio.picture_of(mage.plan_of(_spell_of(written))))
 	await _frames(4)
-	while SpellStudio.standing().pending() > 0:
+	while SpellStudio.waiting() > 0:
 		await get_tree().process_frame
-	await _frames(SpellStudio.SETTLE + 8)
+	await _frames(4)
 	var side: int = SpellStudio.SIDE
 	var sheet: Image = Image.create(side * pictures.size(), side, false, Image.FORMAT_RGBA8)
 	for index: int in range(pictures.size()):

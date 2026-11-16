@@ -16,7 +16,6 @@ const BACK: float = 1.0
 const TURN_BACK: float = 12.0
 const GATHER: float = 8.0
 const SEEK_REACH: float = 18.0
-const LOOK_REACH: float = 0.75
 
 # -------------------------------------------------------------------------------------------------
 
@@ -30,10 +29,6 @@ const LOOK_REACH: float = 0.75
 func arrange(part: SpellPart, index: int, origin: Transform3D, _aim: Node3D) -> Transform3D:
 	var turned: float = (float(index) - float(part.count - 1) * 0.5) * spread
 	return Transform3D(origin.basis.rotated(Vector3.UP, -deg_to_rad(turned)), origin * HAND)
-
-# Its look is small beside its size: a shell about a heart.
-func form_reach(part: SpellPart) -> Vector3:
-	return Vector3.ONE * LOOK_REACH * part.size
 
 # Takes its size and its form, chooses what it goes for, and opens the hit box.
 func begin(body: Node3D) -> void:

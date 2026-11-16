@@ -3158,15 +3158,26 @@ it, and are Roberto's to delete. The studio's framing and light are placeholders
 effects, similarly to how hero portraits are now", reflecting "every modification on a spell").
 `SpellStudio` (`interface/widgets/spell_studio.gd` and its scene) is built as the portrait studio is: a
 small viewport with a world of its own under the tree's root, a picture given at once by
-`SpellStudio.picture_of(plan)` and filled a few frames later, one picture a plan for whoever asks.
+`SpellStudio.picture_of(plan)` and filled in the next frame or so, one picture a plan for whoever
+asks. **There are four of them** (`POOL`), each drawing one picture at a time, so the HUD's four
+spells are drawn together (Roberto, November 2026: the pictures took too long to reach the HUD;
+they took 84 frames, one studio waiting a third of a second of every picture out, and take one
+now, `tests/look.sh menus` with the `hud` view saying how many). `SpellStudio.waiting()` says how
+many pictures are still to come and `drawn()` whether one is in.
 It **stages the plan in miniature with the looks the cast itself uses** (`SpellLookSet`), in the
 plan's element with the heart left gold: every one of the first part where its shape stands it
 (`SpellShape.arrange()`: three circles are three circles round a middle), as large as that part is
 (`form_size()`), what flies shown a little way out; under each, the field of a part that stays and
 the vortex of one that draws foes in; on each, lesser, what the part ends in; and behind it,
-lesser, what it is made again as. The effects run a third of a second and one frame is kept. The
-lens is set to hold what was staged, by what each shape says its look reaches (`form_reach()`,
-`form_middle()`). **A plan is known by its signature** (`SpellPlan.signature()`: its parts, its
+lesser, what it is made again as. **Every effect staged is held still at a moment of its life**
+(`Effect.hold_at()`: its layers shown as they stand then, its particles run on to it at once, its
+clock stopped): a third of a second into one that lasts (`HELD_AGE`), halfway through one that is
+soon over, which waiting it out had let end before the picture was taken; the picture is read
+back after the one frame it is drawn in. **The lens holds what is drawn**: the box of every mesh
+of every effect as it stands at that moment, from as close as it can stand with each corner of
+that box in its view (a corner nearer the lens needs more room, being drawn larger). The studio
+eases nothing between physics ticks (`physics_interpolation_mode` off): a lens eased there would
+frame a picture from where it stood for the one before. **A plan is known by its signature** (`SpellPlan.signature()`: its parts, its
 element and what its modifiers add), so a ring put on or a step moved is another picture; the
 studio keeps the last 64. What has no look of its own (a quicker spell, an even blow, a spell that
 comes back) changes the signature and not what is seen. `SpellIcon`
@@ -4586,6 +4597,11 @@ any change to a look and judge the pictures: a layout check that passes is not o
   still one at a time ("Sea,Scatter,GrassBend"): the difference from the line with
   everything is that node's cost, which is how to find what a frame is spent on. A frame
   much longer than the card's and the processor's shares is spent in the game's own scripts.
+  `SHOT_FIGHT` (a band's node name, as "Pack4") then times a fight against it through the
+  world's own camera, the leader casting from each slot in turn: a "BENCH fight" line of the
+  frame, what every node's process took of it (between two clocks that run first and last),
+  a physics tick, and the card. On this laptop on battery every frame is held to 60 a
+  second, whatever the game asks; a number is the charger's or the battery's, and says so.
 - **`effects`** — effects through their lives, each as one sheet of pictures side by side at
   the ages asked (`SHOT_AGES`): `SHOT_EFFECTS` sets scenes off by themselves (a sustained one
   carried across the view, `SHOT_REACH` for its size, `SHOT_TINT` for the element), and

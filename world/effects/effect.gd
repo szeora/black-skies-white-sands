@@ -110,6 +110,17 @@ func stop() -> void:
 func stopping() -> bool:
 	return _dying >= 0.0
 
+# Holds the effect still at a moment of its life, as a picture of it is taken (SpellStudio): its
+# layers and lights shown as they stand then, its particles run on to it at once, and its clock
+# stopped, so nothing of it moves or ends while the picture is drawn.
+func hold_at(moment: float) -> void:
+	age = moment
+	_show()
+	for child: Node in find_children("*", "GPUParticles3D", true, false):
+		(child as GPUParticles3D).request_particles_process(moment)
+	set_process(false)
+	pass
+
 # =================================================================================================
 # HOOKS
 # =================================================================================================

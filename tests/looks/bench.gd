@@ -12,6 +12,9 @@ extends Node
 # `SHOT_WITHOUT` (names of the world's own nodes split by ",", as "Sea,Scatter,SandMarks")
 # times each view again with one of them hidden and held still at a time, which is how to find
 # what a frame is spent on: the difference from the line with everything is that node's cost.
+# `SHOT_FIGHT` (a band's node name, as "Pack4") then times a fight against it through the
+# world's own camera, the leader casting all the while, and says what the scripts and physics
+# took of each frame ("BENCH fight" lines).
 # A number is the machine's and the window's as much as the game's: say both beside it
 # (`SHOT_SIZE` is the window), and whether the machine was on its charger.
 
@@ -21,6 +24,23 @@ extends Node
 
 const SETTLE: int = 120
 const USUAL: String = "tower@0,6,40@0,2,0;sand@60,3,70@40,1,40"
+const FIGHT_FROM: float = 7.0
+const FIGHT_WAIT: int = 600
+const CAST_EVERY: int = 60
+const CLOCK_PRIORITY: int = 1000000
+
+# -------------------------------------------------------------------------------------------------
+
+# One end of the bracket round every node's process in a frame: when it ran, this frame. One runs
+# before every other node and one after (`process_priority`), so what lies between is the time
+# the game's own nodes took.
+class Clock extends Node:
+	var at: int = 0
+
+	# Notes when it ran.
+	func _process(_delta: float) -> void:
+		at = Time.get_ticks_usec()
+		pass
 
 # =================================================================================================
 # HOOKS
@@ -108,8 +128,82 @@ func _ready() -> void:
 					Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))]
 					+ "draw calls, %d thousand triangles" % roundi(Performance.get_monitor(
 					Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0))
+	if OS.has_environment("SHOT_FIGHT"):
+		eye.queue_free()
+		await _time_fight(world, OS.get_environment("SHOT_FIGHT"), tiers, many)
 	SaveManager.delete_journey(GameState.save_data.journey)
 	get_tree().quit()
+	pass
+
+# Times a fight (`SHOT_FIGHT`, a band's node name in the world, as "Pack4"; Roberto, November
+# 2026: everything lagged): the party set before the band, which comes for it, the companions
+# fighting and the leader casting from each slot in turn every second, nobody hurt; at each
+# tier asked for, through the world's own camera, the frame's median and slowest tenth, what
+# the game's scripts and physics took of it (medians), and what the card took.
+func _time_fight(world: Overworld, band: String, tiers: String, many: int) -> void:
+	var pack: EnemyGroup = world.actors.get_node_or_null(band) as EnemyGroup
+	if pack == null:
+		print("BENCH no band is called %s" % band)
+		return
+	var hero: PlayerBody = world.player
+	hero.safe_for(99999.0)
+	for one: Follower in world.followers.walkers():
+		one.safe_for(99999.0)
+	hero.global_position = world.terrain.ground_at(pack.where() + pack.facing() * FIGHT_FROM)
+	hero.reset_physics_interpolation()
+	world.followers.regroup()
+	world.scatter.follow(hero)
+	var toward: Vector3 = Walker.flat(pack.where() - hero.global_position).normalized()
+	world.camera.make_current()
+	world.camera.face(rad_to_deg(atan2(-toward.x, -toward.z)))
+	var waited: int = 0
+	while not pack.hunting() and waited < FIGHT_WAIT:
+		await get_tree().physics_frame
+		waited += 1
+	var view: RID = get_viewport().get_viewport_rid()
+	var first: Clock = Clock.new()
+	var final: Clock = Clock.new()
+	first.process_priority = -CLOCK_PRIORITY
+	final.process_priority = CLOCK_PRIORITY
+	get_tree().root.add_child(first)
+	get_tree().root.add_child(final)
+	for tier: String in tiers.split(",", false):
+		Settings.set_quality(int(tier))
+		Settings.set_option(&"vsync", 0)
+		Settings.set_option(&"frame_cap", 0)
+		await _frames(SETTLE)
+		var taken: PackedFloat32Array = PackedFloat32Array()
+		var scripts: PackedFloat32Array = PackedFloat32Array()
+		var physics: PackedFloat32Array = PackedFloat32Array()
+		var card: PackedFloat32Array = PackedFloat32Array()
+		var last: int = Time.get_ticks_usec()
+		for index: int in range(many):
+			if index % CAST_EVERY == 0 and hero.spell_book != null:
+				hero.spell_book.rest_all()
+				@warning_ignore("integer_division")
+				hero.spell_book.loose((index / CAST_EVERY) % SpellBook.SLOTS, hero)
+			await get_tree().process_frame
+			var now: int = Time.get_ticks_usec()
+			taken.append(float(now - last) / 1000.0)
+			scripts.append(float(final.at - first.at) / 1000.0)
+			physics.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+			card.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+			last = now
+		taken.sort()
+		scripts.sort()
+		physics.sort()
+		card.sort()
+		@warning_ignore("integer_division")
+		var middle: int = taken.size() / 2
+		var slow: float = taken[mini(roundi(float(taken.size()) * 0.9), taken.size() - 1)]
+		print("BENCH fight %s tier %s: median %.2f ms (%d fps), slowest tenth from %.2f ms; "
+				% [band, Graphics.TIERS[int(tier)], taken[middle],
+				roundi(1000.0 / maxf(taken[middle], 0.01)), slow]
+				+ "every node's process %.2f ms, a physics tick %.2f ms, the card %.2f ms; %s"
+				% [scripts[middle], physics[middle], card[middle],
+				"hunting" if pack.hunting() else "no longer hunting"])
+	first.queue_free()
+	final.queue_free()
 	pass
 
 # =================================================================================================
