@@ -3019,9 +3019,7 @@ in the outlined words), `keyword_code()` (a keyword as BBCode: bold behind a dot
 `Glossary.marked()`), `dot_icon()`, `item_picture()`, `figure_column()`, `greyscale()` and
 `set_sand()`, `sand_on_focus()` (a button whose words are its children turns over with its focus). A
 Button sizes itself by its own text and never asks a script, so `PromptButton` sets its own
-`custom_minimum_size` from what it holds. `MarkLine` and `SideLabel` are still in the folder and
-nothing places them since the fight of turns went and the roster named its races over their rows:
-neither is to be read as live.
+`custom_minimum_size` from what it holds.
 
 **The world's HUD** (`WorldHud`, `interface/world/hud.gd/.tscn`; the area it stands in fills it,
 `ExplorationArea._muster()`) carries only what cannot wait for the pause overlay:
@@ -4861,8 +4859,8 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  layout.gd (the one
              spells/ the marks of the Principia, the elements and the shapes, SOURCE.md)
              widgets/ (PanelLayout, PanZoom, SkillChart, SkyChart, PortraitStudio, Face,
                       SpellStudio, SpellIcon,
-                      LifeBar, ChargeBar, SoraCounter, Badge, MarkLine, PromptButton, KeyCap,
-                      Hairline, SideLabel, FitLine, TwinMoons, SectionHead, FallingStar,
+                      LifeBar, ChargeBar, SoraCounter, Badge, PromptButton, KeyCap,
+                      Hairline, FitLine, TwinMoons, SectionHead, FallingStar,
                       WordGlow, Headline, CharacterProfile, RulesText, Glossary, ConfirmBox)
              world/       hud.gd/.tscn  party_row.gd  spell_bar.gd  foe_bars.gd  foe_bar.gd
                           boss_bar.gd  lock_mark.gd  map.gd  map_mark.gd
@@ -4921,7 +4919,8 @@ documents/   SOURCE.md (the design, Roberto's)  ARCHITECTURE.md  ROADMAP.md
              references/  Class Cards (PT BR).pdf and books on game architecture
 tests/       run.sh  probes/  (the committed probe suite, §22)  look.sh  looks/  hook.gd (the
              TestHook autoload, which adds a run's script)  doccheck.py  strings.py
-             walk_reach.gd (where a walker can go on a heightmap)
+             walk_reach.gd (where a walker can go on a heightmap; kept for Roberto's own
+             terrain, nothing runs it on the flat plane)
 locale/      messages.pot (the string table, §17b)
 ```
 

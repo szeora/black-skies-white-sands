@@ -9,7 +9,8 @@ extends RefCounted
 # or a valley with only sheer sides out. A ledge is a cell they reach from which they can fall to a
 # neighbour too far down to climb or jump back up, onto land (`ledges`) or into the sea
 # (`sea_ledges`): even with a way round, an abrupt fall. Heights are the terrain's own samples, row
-# by row.
+# by row. Nothing runs it on the flat placeholder plane, which has no traps; it is kept for
+# Roberto's own terrain, the roadmap's drop-in for the maps, whose falls it is there to check.
 
 # =================================================================================================
 # ELEMENTS

@@ -129,6 +129,15 @@ is a placeholder of mine for him to restyle.
   a quest begun or done and the Journal lists them. **Placeholders**: the one quest (Maren on
   the city's plaza asks for the warband in the canyon; 40 Sora and a step), its words and its
   giver.
+- **An audit by reference** (November 2026): every file the game, the tests and the tools run
+  with `--script` reach, by path, uid, class name or a path made at run time, from the project's
+  roots. Removed, mine and reached by nothing: the bolt's old streak shader (trail.gdshader,
+  the effect kit draws the bolt now) and two widgets the fight of turns left (MarkLine and
+  SideLabel). **His to decide, not removed**: 23 models of the two
+  nature packs that nothing places (11 of the kit's gltf, 12 of the scans, about 17 MB with
+  their textures, kept "available for reuse") and the nine old portraits in
+  `assets/textures/portraits/` (3.8 MB, no longer shown). `tests/walk_reach.gd` is kept for his
+  own terrain.
 - **Fighting from the saddle** (architecture §15): a rider's attack is a sweep down the side a
   foe is on, the mount kept on its line and pace; a spell cast riding takes half again as
   long. **Placeholders**: the sweeps' numbers and clips (the combo's swings), the share. Not
