@@ -10,8 +10,11 @@ extends Node
 # Tower's own; `berth`, the rest; `lift`, its floors; and the `healer`, the `smith` and the
 # `merchant` at their service); the pause `overlay`, and over it the question put before quitting
 # (`confirm`); the `party` page on the Dreamer's profile, on that of a companion with a cognomen
-# (`named`), on another `member`'s, and its `deck`; the `inventory` and a `ring` someone wears; the
-# `journal` (every quest begun, so its entries show); the `map` (the party stood off the Tower
+# (`named`), on another `member`'s, and its `deck`; the `inventory`, a `ring` someone wears and
+# the Swords pocket with the sword in hand (`swords`); the
+# `journal` (every quest begun, so its entries show); the `grimoire`, opened by itself as a site
+# to rest at opens it, and a spell being written there (`drafting`: a new draft, its price
+# and Write); the `map` (the party stood off the Tower
 # and turned, so its arrow shows apart from the Tower's star, and every site to rest at found,
 # so their rows and marks show); and the `system` page. Each is saved as SHOTS/name.png and
 # prints a "SHOT" line; `SHOT_PSEUDO=1` writes every translated word pseudolocalised, longer and
@@ -29,8 +32,8 @@ extends Node
 
 const VIEWS: Array[String] = ["hud", "fight", "mist", "boss", "talk", "reply", "ride", "muster",
 		"unmet", "recruit", "forge", "berth", "lift", "healer", "smith", "merchant", "overlay",
-		"confirm", "party", "named", "member", "deck", "inventory", "ring", "journal",
-		"grimoire", "map", "skills", "growing", "listed", "system"]
+		"confirm", "party", "named", "member", "deck", "inventory", "ring", "swords", "journal",
+		"grimoire", "drafting", "map", "skills", "growing", "listed", "system"]
 const MAP_SPOT: Vector2 = Vector2(160.0, -120.0)
 const MAP_FACING: float = PI * 0.75
 const FIGHTS: Dictionary[String, String] = {"fight": "Pack1", "boss": "Boss1"}
@@ -56,6 +59,7 @@ const SETTLE: int = 45
 const SETTLE_TIME: float = 0.75
 const WORLD_SETTLE: int = 150
 const PICTURES_MOST: int = 600
+const DRAFT_PURSE: int = 60
 const SOON: float = 0.75
 const STARS_VIEW: String = "stars"
 const COVERED: float = 0.05
@@ -177,14 +181,35 @@ func _shoot_pages() -> void:
 			if held != null and held.slot() == Article.Slot.RING and stores._wearer(held) != null:
 				(row as Button).grab_focus()
 		await _shot("ring")
+	if stores != null and _wanted.has("swords"):
+		stores.filter = InventoryTab.Filter.WEAPON
+		stores.refresh(run)
+		stores.take_focus()
+		await _shot("swords")
+		stores.filter = InventoryTab.Filter.ALL
+		stores.refresh(run)
 	var asked: Dictionary[StringName, int] = run.quests.duplicate()
 	for quest: Quest in QuestSet.every().quests:
 		run.quests[quest.key] = maxi(run.quest_stage(quest.key), 1)
 	PauseMenu.open_page(&"journal")
 	await _shot("journal")
 	run.quests = asked
-	PauseMenu.open_page(&"grimoire")
-	await _shot("grimoire")
+	if _wanted.has("grimoire") or _wanted.has("drafting"):
+		PauseMenu.open_station_page(&"grimoire")
+		await _shot("grimoire")
+		var book: GrimoireTab = PauseMenu.current() as GrimoireTab
+		if book != null and _wanted.has("drafting"):
+			var held: int = run.inventory.currency
+			run.inventory.currency = DRAFT_PURSE
+			book.begin_new()
+			book.set_shape(&"circle")
+			book.set_element(&"fire")
+			book.apply(&"divergence")
+			book.apply(&"calamity")
+			book.refresh(run)
+			await _shot("drafting")
+			run.inventory.currency = held
+		PauseMenu.close()
 	var stood: Vector2 = run.world_position
 	var faced: float = run.world_heading
 	var found: Array[StringName] = run.sites_found.duplicate()
@@ -199,7 +224,7 @@ func _shoot_pages() -> void:
 	run.world_heading = faced
 	run.sites_found = found
 	if _wanted.has("skills") or _wanted.has("growing") or _wanted.has("listed"):
-		PauseMenu.open_page(&"skills")
+		PauseMenu.open_station_page(&"skills")
 		await _shot("skills")
 		var skills: SkillsTab = PauseMenu.current() as SkillsTab
 		if skills != null and _wanted.has("growing"):
@@ -215,6 +240,7 @@ func _shoot_pages() -> void:
 			await _shot("listed_near")
 			skills.chart.show_whole()
 			PauseMenu._turn_panel()
+		PauseMenu.close()
 	PauseMenu.open_page(&"system")
 	await _shot("system")
 	PauseMenu.close()

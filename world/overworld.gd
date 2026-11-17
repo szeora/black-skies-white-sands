@@ -168,6 +168,7 @@ func _ready() -> void:
 	_raise_beacons()
 	PauseMenu.shown.connect(_on_menu_shown)
 	PauseMenu.travel_wanted.connect(_on_travel_wanted)
+	PauseMenu.station_page_closed.connect(_on_station_page_closed)
 	save_data.step_opened.connect(_on_step_opened)
 	save_data.site_found.connect(_on_site_found)
 	aggro = AggroWatch.new()
@@ -661,6 +662,7 @@ func _wire_tower() -> void:
 		panel.connect(&"closed", _shut)
 	party_panel.changed.connect(_on_party_changed)
 	rest_panel.rested.connect(_on_rested)
+	rest_panel.page_asked.connect(_on_page_asked)
 	lift_panel.chosen.connect(_on_floor_chosen)
 	pass
 
@@ -691,8 +693,9 @@ func _play_place(now: bool) -> void:
 	_play_region_bed(now or _bed.is_empty())
 	pass
 
-# Opens the panel a station of the Tower stands for; the mirror, a placeholder for changing how
-# the Dreamer looks, only says that nothing happens.
+# Opens the panel a station of the Tower stands for; the lectern opens the Grimoire by itself
+# (Roberto, November 2026: spells are written in the Tower, not anywhere); the mirror, a
+# placeholder for changing how the Dreamer looks, only says that nothing happens.
 func _on_station(kind: TowerStation.Kind) -> void:
 	match kind:
 		TowerStation.Kind.MUSTER:
@@ -707,6 +710,24 @@ func _on_station(kind: TowerStation.Kind) -> void:
 		TowerStation.Kind.MIRROR:
 			hud.announce(tr("Nothing happens."))
 			AudioManager.play_press(AudioManager.PRESS_SOUND)
+		TowerStation.Kind.LECTERN:
+			_show(null)
+			PauseMenu.open_station_page(RestPanel.GRIMOIRE)
+	pass
+
+# The rest page asked for a page to be opened by itself (the Grimoire, the tree of skills): the
+# party stays held behind it.
+func _on_page_asked(key: StringName) -> void:
+	PauseMenu.open_station_page(key)
+	pass
+
+# A page opened by itself was left: by back, the rest page that opened it comes back; by pause,
+# or from the lectern, the party is let go.
+func _on_station_page_closed(_key: StringName, by_back: bool) -> void:
+	if by_back and _open == rest_panel:
+		rest_panel.come_back()
+		return
+	_shut()
 	pass
 
 # Opens the lift's floors from its deck.

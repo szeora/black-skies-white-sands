@@ -80,7 +80,6 @@ const CHARGE_RISING: float = 0.45
 const SPELL_WELL: float = 0.7
 const SPELL_COVER: float = 0.8
 const SPELL_RESTING: int = 35
-const SLOT_DIM: float = 0.25
 const CHOICE_MARK: float = 36.0
 const CHOICE_GAP: float = 12.0
 const SECTION_UNDER: int = 8
@@ -288,9 +287,10 @@ static func _bands(made: Theme, kit: Kit) -> void:
 # keeps its resting plate, so it wears SwitchLit while it holds the focus (Widgets.light_switch()),
 # its words inked for the focus plate Godot lays over it. A cell that holds a mark over a name (a
 # Principium, a shape, an element in the Grimoire) is a MarkCell, its mark inked as its words are,
-# and the one chosen of a row a MarkCellOn, underlined. Whatever is turned over as the one thing
-# in focus stands a little off its ground, on a slab (`_slab()`): every focus plate, and a
-# portrait cell or a list row once it is on the sand.
+# and the one chosen of a row a MarkCellOn, underlined; so is the slot the Grimoire's spell in
+# hand is set in (SlotChosen, a ring slot's plate underlined). Whatever is turned over as the
+# one thing in focus stands a little off its ground, on a slab (`_slab()`): every focus plate,
+# and a portrait cell or a list row once it is on the sand.
 static func _buttons(made: Theme, kit: Kit) -> void:
 	_button_kind(made, &"Button", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 16.0, 8.0,
 			false), _plate(kit, "focus", 16.0, 8.0, false), _plate(kit, "focus", 16.0, 8.0, false))
@@ -325,6 +325,10 @@ static func _buttons(made: Theme, kit: Kit) -> void:
 	made.set_color(&"font_color", &"SlotEmpty", kit.second)
 	_button_kind(made, &"SlotWorn", kit.slab, LABEL_SIZE, kit, _plate(kit, "plate", 6.0, 6.0,
 			false), _plate(kit, "focus", 6.0, 6.0, false), _plate(kit, "focus", 6.0, 6.0, false))
+	_button_kind(made, &"SlotChosen", kit.slab, LABEL_SIZE, kit,
+			_underlined(_plate(kit, "plate", 6.0, 6.0, false), kit.text),
+			_underlined(_plate(kit, "focus", 6.0, 6.0, false), kit.focus_text),
+			_underlined(_plate(kit, "focus", 6.0, 6.0, false), kit.focus_text))
 	_button_kind(made, &"Cell", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0, false),
 			_plate(kit, "lifted", 4.0, 4.0, false), StyleBoxEmpty.new())
 	_button_kind(made, &"Row", kit.slab, READ_SIZE, kit, _plate(kit, "plate", 4.0, 4.0, false),
@@ -585,8 +589,6 @@ static func _drawings(made: Theme, kit: Kit) -> void:
 	made.set_color(&"cover", &"SpellBar", Color(kit.well, SPELL_COVER))
 	made.set_color(&"figure", &"SpellBar", kit.text)
 	made.set_constant(&"resting", &"SpellBar", SPELL_RESTING)
-	made.set_color(&"lit", &"SlotMark", kit.text)
-	made.set_color(&"dim", &"SlotMark", Color(kit.text, SLOT_DIM))
 	pass
 
 # -------------------------------------------------------------------------------------------------

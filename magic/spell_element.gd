@@ -14,7 +14,8 @@ extends Resource
 # spell's shell and trail; **the spell's heart stays the gold of Rún whatever its element**
 # (Effect.heart()). **What it does**: a modifier of its own (`effect`), read as a ring's or a
 # skill's is, so that an element arcs, gives Life back or leaves a status on a foe by the
-# same fields those do and nothing branches on an element's key. Every name, colour and
+# same fields those do and nothing branches on an element's key. What it adds to a spell's
+# price is its `price`, in Sora (Spell.price(); pure Rún adds none). Every name, colour and
 # number here is a placeholder of mine for Roberto to rewrite.
 
 # =================================================================================================
@@ -44,6 +45,7 @@ const ORDER: Array[StringName] = [&"regular", &"earth", &"water", &"fire", &"air
 # -------------------------------------------------------------------------------------------------
 
 @export var effect: SpellModifier = null
+@export var price: int = 4
 
 # =================================================================================================
 # METHODS

@@ -12,3 +12,4 @@ core = Color(1, 0.95, 0.72, 1)
 body = Color(0.98, 0.72, 0.12, 1)
 shade = Color(0.5, 0.32, 0.05, 1)
 light = Color(1, 0.84, 0.45, 1)
+price = 0

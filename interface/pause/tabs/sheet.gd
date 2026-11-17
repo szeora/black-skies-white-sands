@@ -10,16 +10,16 @@ extends MenuTab
 # Square), steps into the panel, which turns to their deck and pauses the game
 # (MenuTab.panel_wanted), the profile and its model stepping away: every skill they have, then
 # their race's card (FlipCard), turning over to what it gives while the focus or the pointer
-# is on it, their story, their outfit and rings,
-# and, for the leader, the way into the tree of skills, where levels are bought with Sora
-# (`page_wanted`); these then take the keys; back, or the card key again, returns to the profile.
+# is on it, their story, their outfit and rings, and, for the leader, what their next node of
+# the tree costs and where nodes are taken: at a site to rest at (Roberto, November 2026:
+# levelling up is done there, not from this page); these then take the keys; back, or the card
+# key again, returns to the profile.
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 const EMPTY: String = "(empty)"
-const SKILLS_PAGE: StringName = &"skills"
 const PICK_SIZE: Vector2 = Vector2(320.0, 44.0)
 const CELL_SIZE: Vector2 = Vector2(120.0, 96.0)
 const RACES_A_ROW: int = 2
@@ -324,8 +324,8 @@ func _build_abilities() -> void:
 	pass
 
 # Builds the levels section, which is the leader's alone: what their next node of the tree
-# costs in Sora, and the way into the tree, where levels are bought (Roberto, November 2026).
-# A companion has no tree, and stands at the leader's level.
+# costs in Sora, and that nodes are taken at a site to rest at, where the tree is (Roberto,
+# November 2026). A companion has no tree, and stands at the leader's level.
 func _build_levels() -> void:
 	Widgets.clear(levels)
 	if _shown != _save_data.leader():
@@ -335,13 +335,7 @@ func _build_levels() -> void:
 			% _save_data.node_cost(), &"Detail")
 	cost.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	levels.add_child(cost)
-	var tree: Button = Button.new()
-	tree.custom_minimum_size = PICK_SIZE
-	tree.focus_mode = Control.FOCUS_ALL
-	tree.text = tr("Skills")
-	tree.pressed.connect(func() -> void: page_wanted.emit(SKILLS_PAGE))
-	AudioManager.give_sound(tree, &"open")
-	levels.add_child(tree)
+	levels.add_child(_aside(tr("Nodes of the tree are taken at a site to rest at.")))
 	pass
 
 # One row of what a Character carries: its name and what it is.

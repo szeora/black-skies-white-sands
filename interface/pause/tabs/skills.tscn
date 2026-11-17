@@ -14,6 +14,7 @@ title = "Skills"
 view = 2
 right_optional = true
 veiled = true
+on_overlay = false
 left_part = NodePath("Side")
 right_part = NodePath("List")
 

@@ -2774,7 +2774,8 @@ restriction; `tests/look.sh riding` captures the transitions.
 | --- | --- | --- |
 | **Muster** | `PartyPanel` | Who marches: the Dreamer, locked in, and two more of those met |
 | **Forge** | `TowerPanel` | Spend Sora to raise the tower; lists the floors it has opened |
-| **Berth** | `RestPanel` | Rest at the Tower, a site as any other (§15): everyone's Life whole and every band beaten back but the bosses (`SaveData.rest_at()`); saves by itself |
+| **Berth** | `RestPanel` | Rest at the Tower, a site as any other (§15): everyone's Life whole and every band beaten back but the bosses (`SaveData.rest_at()`); saves by itself; the Grimoire and the tree of skills opened from it, as at every site |
+| **Lectern** | — | Opens the Grimoire by itself (Roberto, November 2026: spells are written in the Tower, not anywhere); a placeholder spot at the ground floor's fourth corner |
 | **Mirror** (Floor 1) | — | Says "Nothing happens.": a placeholder for the Dreamer's look |
 
 A party is three (`SaveData.PARTY_SIZE`). There is no Save button at the Berth: saving lives on the
@@ -2902,7 +2903,7 @@ screen picks a look by its **type variation** — the words (`Display`, `Heading
 no band (`Banner`, `WorldLine`, `WorldNote`, `WorldNumeral`, `WorldCount`, `WorldTally`,
 `WorldKicker`), the surfaces (`Sheet`, `Pane`, `Plate`, `Frame`, `Bust`, `Veil`, `Dim`, and none for
 `Clear`), the buttons (`Command`, `Choice`, `ChoiceCentred`, `PocketOn`/`PocketOff`, `Cell`, `Row`,
-`Portrait`, `Picked`/`PortraitPicked`, `SlotEmpty`/`SlotWorn`, `Warned`, `Shared`, `Listening`,
+`Portrait`, `Picked`/`PortraitPicked`, `SlotEmpty`/`SlotWorn`/`SlotChosen`, `Warned`, `Shared`, `Listening`,
 `Bare`, `Aside`, `SwitchLit`) and the rich text (`RichDetail`, `CardText`) — and **never overrides a
 colour, a font, a size or a style box**; what a script may still set is what is data (a Principium's
 colour on a spell's band, an attribute's dot on a button) and the title lettering, which is sized to
@@ -2927,7 +2928,6 @@ its inks, never from a constant of its own):
 | `LifeBar` | `well`, `fill`, `lost` | The well; `Palette.LIFE`; `Palette.GLARE`, what a blow took |
 | `ChargeBar` | `well`, `fill`, `rising` | The well; `Palette.ENERGY`; 45% of it, refilling |
 | `SpellBar` | `well`, `cover`, `figure` | A slot's well; a resting spell's cover; its seconds |
-| `SlotMark` | `lit`, `dim` | The arm of the D-pad a spell is set in; the other three, 25% |
 | `Face` | `well`, `unmet_well`, `unmet` | Its dark plate; a paler one and a black shape, not met |
 | `SkillChart` | `faint`, `line`, `open`, `held` | 12, 30, 75 and 100% of the text's ink |
 
@@ -3262,7 +3262,7 @@ tried and taken out, October 2026, so W A S D work the menu as everywhere) and *
 sea's guard hold where they stand** (`EnemyGroup.hold()`, `DeepSeaGuard.hold()`, which the overworld
 calls on `PauseMenu.shown`; Roberto, October 2026: opening it should feel a pause). **Everything it
 shows stands on the panels** (above). On the left one, the pages as one large choice each
-(`%Choices`: Party, Inventory, Journal, Map, Grimoire, Skills, System, the docked pages first, as
+(`%Choices`: Party, Inventory, Journal, Map, System, the docked pages first, as
 they stand in `pause.tscn`), then **Quit to Title** and **Quit to Desktop**, each asking first
 (`ConfirmBox`, `interface/widgets/confirm_box.gd`: **no box**, the question large in a page's
 heading face over a hairline as wide as it with a star at its middle, a line on what it costs, and
@@ -3284,9 +3284,12 @@ It moves through layers (`Layer`): the overlay; **a docked page** — Party, Inv
 while** (`MenuTab.keeps_panel`, Roberto, October 2026), showing whatever the left side has in focus;
 **stepping into that panel** (pressing on the left, or the focus landing in it;
 `MenuTab.panel_wanted`, through `open_panel()` / `close_panel()`) alone pauses the game and muffles
-the music; and **a whole page** — Map, Grimoire, Skills, System — which pauses it. Back (`cancel`)
-steps out one layer at a time (`back()`; from a page another page opened, back to that one: the tree
-of skills opened from the Party page returns to its deck), Escape closes it all from anywhere; **the
+the music; and **a whole page** — Map, System — which pauses it. **Two pages are on no list**
+(`MenuTab.on_overlay` off: the Grimoire and the tree of skills; Roberto, November 2026: spells are
+written and levels bought at a site to rest at): a place in the world opens one by itself
+(`open_station_page()`: a site's rest page, the Tower's lectern), and back leaves it, saying so
+(`station_page_closed`) for the rest page to come back; pause closes it as it closes everything.
+Back (`cancel`) steps out one layer at a time (`back()`), Escape closes it all from anywhere; **the
 map key** (`map`: M, Share or the touchpad) opens the Map from anywhere and closes it again;
 `paging()` says the game is paused under a page or a panel, `docking()` that a docked page is up. A
 controller coming loose opens the System page, paused. It refuses to open on the title or mid-fade.
@@ -3321,8 +3324,8 @@ tab itself; down goes into the list.
 | **Inventory** | `stores` | `THREE` | runs on | The bag; the item (optional); its deeds |
 | **Journal** | `journal` | `SIDES` | runs on | The quests; the journey's standing |
 | **Map** | `map` | `NONE` | paused | The sheet over the whole screen; its keys on a pane |
-| **Grimoire** | `grimoire` | `THREE` | paused | The spells written; the one in hand; what it does |
-| **Skills** | `skills` | `SIDES` | paused, veiled | Whose tree; what is held (optional) |
+| **Grimoire** | `grimoire` | `THREE` | paused | The spells written; the one in hand; the spell and its slots. Opened at a site to rest at or the Tower's lectern, never from the overlay |
+| **Skills** | `skills` | `SIDES` | paused, veiled | Whose tree; what is held (optional). Opened at a site to rest at, never from the overlay |
 | **System** | `system` | `WIDE` | paused | The journey in play; its five pockets |
 
 **Party** (`SheetTab`, `interface/pause/tabs/sheet.gd`). **The keys walk the faces on the left**,
@@ -3461,34 +3464,57 @@ how many pixels a unit takes zoomed all the way out (`fit`) and where the view's
 
 **Grimoire** (`GrimoireTab`, `interface/pause/tabs/grimoire.gd`; §13a). **Where the leader writes
 spells**, a page of its own that pauses the game, rebuilt in November 2026 when Roberto found the
-list of text buttons it was "needs a lot of work before it can be considered a proper interface".
-**On the left panel the spells written, a row each** under **New Spell**: the spell's picture drawn
-from its own effects (`SpellIcon`), its name, the marks of what it is made of in order (its shape,
-its element when it has one, its steps), and the slot it is set in drawn as the D-pad with that arm
-lit (`SlotMark`, `interface/widgets/slot_mark.gd`); under them, how many pages are filled.
+list of text buttons it was "needs a lot of work before it can be considered a proper interface",
+and again later that month, when he found equipping weird ("no real indication of what spell is
+equipped and what is not"), writing free and anywhere, and the page off the interface's rules.
+**It is not on the overlay's list** (`MenuTab.on_overlay` off): a site to rest at and the Tower's
+lectern open it by itself (`PauseMenu.open_station_page()`; Roberto: creating a spell should
+have a cost and not be done at any place), and back leaves it for the page that opened it.
 
-**On the centre one the desk, where the spell in hand is made from its base up.** Its **Name**, a
-text field: the mage's to give, and until then made from its element and its shape ("Fire Circle",
-`made_name()`), which the field shows as its placeholder; a written spell renamed is renamed on its
-page (`SaveData.rename_spell()`). Its **Nature** (Offensive alone can be chosen yet: the others are
-shown and barred). Its **Shape** and its **Element**, each a row of cells, a mark over a name, the
-one chosen underlined (the skin's button kinds MarkCell and MarkCellOn). **The ten Principia always in their
-order**, as cells of the same kind: one already applied is spent and carries its step's number in
-its corner. Then the **Steps** applied so far, in order, with the places still open after them:
-**a step is taken in hand by pressing it and moved Earlier or Later or Taken Off**, since a step
-changes the spell as the ones before it left it and their order is meaning; with none in hand the
-last is meant. And **how many steps the journey has open of the ten there can be**
-(`SaveData.steps_open`, `Spell.STEPS_FIRST` 2 of `Spell.STEPS_MOST` 10; more are found out in the
-world, §13a). **Every cell of the desk is made once and repainted**, so the keys stay where they
-are as the spell changes; only the steps and the right panel are built anew. A cell names itself
-again when the language changes (§17b).
+**On the left panel the spells written, a row each** under **New Spell**, turning over onto the
+sand with the focus (`Widgets.sand_on_focus()`): the spell's picture drawn from its own effects
+(`SpellIcon`), its name, the marks of what it is made of in order (its shape, its element when
+it has one, its steps; `MarkGlyph`, which draws a mark in the ink of the ground it stands on, so
+the marks turn over with the row), and, for a spell set in a slot, **the key that slot answers
+to on its pill** (`KeyCap`: the D-pad's arm on a controller, 1 to 4 on a keyboard, renamed as
+the device changes); a spell set in none has none. Under them, how many pages are filled.
 
-**On the right one the spell**: its picture large, with its name and what kind it is; **what it
-does, line by line, its cooldown and what one blow lands, compiled as the leader would cast it now**
-(`Character.plan_of()`, so a ring put on changes the words and the picture); and **Set In**, the
-four slots laid out as the D-pad that casts them, Up over Left and Right over Down: setting a spell
-writes it when it is not written yet, name and all, and takes it out of whichever slot held it
-(`SaveData.write_spell()`, `equip_spell()`); a written one can be **Torn Out**.
+**On the centre one the desk, where the spell in hand is made from its base up**, each row named
+by a kicker over it (as every word that names what stands under it is). Its **Name**, a text
+field: the mage's to give, and until then made from its element and its shape ("Fire Circle",
+`made_name()`), which the field shows as its placeholder; a written spell renamed is renamed on
+its page, for nothing (`SaveData.rename_spell()`). Its **Nature**, a row of cells (Offensive
+alone can be chosen yet: the others are shown and barred). Its **Shape** and its **Element**,
+each a row of cells, a mark over a name, the one chosen underlined (the skin's MarkCell and
+MarkCellOn). **The ten Principia always in their order**, as cells of the same kind: one already
+applied is spent and carries its step's number in its corner. Then the **Steps** applied so far,
+in order, with the places still open after them: **a step is taken in hand by pressing it and
+moved Earlier or Later or Taken Off**, since a step changes the spell as the ones before it left
+it and their order is meaning; with none in hand the last is meant. And **how many steps the
+journey has open of the ten there can be** (`SaveData.steps_open`, `Spell.STEPS_FIRST` 2 of
+`Spell.STEPS_MOST` 10; more are found out in the world, §13a). At its foot, **what writing it
+costs**, as a figure under a small word over the Sora's stroke, beside the Sora held, and
+**Write** (**Rewrite** for a written spell changed): the spell in hand is a draft until it is
+written (`write_draft()`, `SaveData.buy_spell()`), for what it is made of (`Spell.price()`),
+over the page it was taken from or on a new page; barred, with a line saying why
+(`why_unwritable()`: written as it stands, the purse short, the Grimoire full). **Every cell of
+the desk is made once and repainted**, so the keys stay where they are as the spell changes; only
+the steps and the right panel are built anew. A cell names itself again when the language
+changes (§17b).
+
+**On the right one the spell, laid out as the Inventory lays out an item**: its picture on a slab
+of its own (`Bust`) with its cooldown and its blow as figures beside it, compiled as the leader
+would cast it now (`Character.plan_of()`, so a ring put on changes the words and the picture);
+**its name the panel's one large word**, in the names' face as large as the stage allows
+(`FitLine`), standing on a horizon that runs off the panel's edge, with its nature, shape and
+element as tags under the line; then **What It Does**, line by line, and **Set In** (each under a
+`SectionHead`): **the four slots laid out as the HUD lays them**, Up over Left and Right over
+Down, each a square plate with the picture of the spell set there and its key on a pill, the
+one the spell in hand is set in underlined (`SlotChosen`), the D-pad walked as it lies.
+Pressing a slot sets the spell in hand there, out of the slot it was in; pressing the one it is
+in takes it out (`SaveData.equip_spell()`). The slots take a spell only once it is written as it
+stands (a draft is set in none, and a line says to write it first). A written one can be **Torn
+Out**.
 
 Two things it does not do. **Moving along a row does not choose** (a cell is pressed to choose it):
 the skill's option rows have the focus choose, and here the pointer gives the focus to what it
@@ -3498,8 +3524,9 @@ keyboard**: there is no on-screen one, so on a controller a spell keeps the name
 **Skills** (`SkillsTab`, `interface/pause/tabs/skills.gd`; "Skills" is a placeholder name, and so is
 every skill's; §13). **Where the leader buys nodes of the tree of skills with Sora, each one a
 level** (Roberto, November 2026: the tree is the leader's alone, and the tree itself is the centre
-of its page): a whole page that pauses the game, always on the leader, opened from the overlay's
-list or from the Party page's deck. **The tree stands between the panels, on no panel of its own**,
+of its page): a whole page that pauses the game, always on the leader, opened only at a site to
+rest at (its rest page's **Level Up**; Roberto, November 2026: levelling up is done there), never
+from the overlay; the Party page's deck says what the next node costs and where it is taken. **The tree stands between the panels, on no panel of its own**,
 over the veiled world (`SkillChart`, laid to the centre's place, `Layout.Slot.CENTRE`, and to the
 wide one's while the list is left out, which is how the page first opens, so the tree has the room).
 On the left panel: whose tree it is (their name, their race and where they start, their level),
@@ -3584,7 +3611,7 @@ extends `PageFrame`; whoever opens one holds the party and has the HUD step asid
 | --- | --- | --- | --- |
 | `PartyPanel` | The Muster | How many march, how many are on the roster | A row each, a switch |
 | `TowerPanel` | The Forge | Its level, the Sora held, the next cost | Its floors; raising it |
-| `RestPanel` | The Berth, or a site to rest at | The wounds there are to mend | The button that rests; what came of it |
+| `RestPanel` | The Berth, or a site to rest at | The wounds there are to mend | Rest and Mend, the Grimoire and Level Up, a choice each as the overlay lists its pages (the two pages opened by themselves, the rest page coming back when they are left by back); what came of a rest |
 | `LiftPanel` | The lift's deck | The floor it stands at | A button a floor, the roof first (§16) |
 | `ServicePanel` | A keeper's talk | The Sora held | The keeper's rows, a button each |
 | `RecruitPanel` | A recruit's talk | — | Who they are; whose place they may take |
@@ -4774,8 +4801,11 @@ became skills and the kits probe roster.
   everyone still to be had for the asking.
 - **menus** — the two saved themes being what `SkinMaker` builds from today's palette, and no
   scene or script styling a control by hand; every pause page opening and doing its work; every
-  Character's constellation standing where it is seen; the Journal; the Grimoire writing a
-  spell a Principium at a time, refusing a step that is not open and taking it once one opens;
+  Character's constellation standing where it is seen; the Journal; the Grimoire opened by
+  itself, on no list of the overlay, writing a spell a Principium at a time, refusing a step
+  that is not open and taking it once one opens, written for its price and refused while the
+  purse is short, its rows bearing the key of the slot each is set in, set in a slot from the
+  D-pad of plates and taken out, rewritten over its own page keeping its slot;
   the Inventory's pockets, a ring put on, a potion, a Tonic of Rebirth; the Map's marks and
   pins, its zoom round the pointer and its drag; **the Skills page** standing the tree between
   its panels, fitted, zoomed and dragged as the map is, walked on the keys, a click that does
@@ -4834,7 +4864,9 @@ became skills and the kits probe roster.
   starting inside it by its door; its residents on solid floor in their circles; the muster
   station's party panel; a talk with a resident; **a panel of the Tower standing as a page
   does**, on the panels every screen stands on; the Healer mending a wound; the forge raising
-  the tower for Sora; a night's rest; the lift ridden and called, the party at its seats, its
+  the tower for Sora; a night's rest, its page offering the Grimoire and Level Up beside it,
+  each opened by itself and back coming back to the rest, pause letting the party go; the
+  lectern opening the Grimoire; the lift ridden and called, the party at its seats, its
   elevator talk; Floor 1 the keepers' alone, the mirror, the Merchant and the Smith; the flight
   walked up with the camera inside the walls; out by the doorway with the journey saved; travel
   horses dismissed before the base; and a journey continued from anywhere on the Tower's plan
@@ -4963,7 +4995,7 @@ interface/   skin_maker.gd  skin.tres  sand.tres  palette.gd  layout.gd (the one
              silhouette.gdshader  colour_vision.gdshader  marks/ (the theme's SVG shapes;
              spells/ the marks of the Principia, the elements and the shapes, SOURCE.md)
              widgets/ (PanelLayout, PanZoom, SkillChart, SkyChart, PortraitStudio, Face,
-                      SpellStudio, SpellIcon,
+                      SpellStudio, SpellIcon, MarkGlyph,
                       LifeBar, ChargeBar, SoraCounter, Badge, PromptButton, KeyCap,
                       Hairline, FitLine, TwinMoons, SectionHead, FallingStar,
                       WordGlow, Headline, CharacterProfile, RulesText, Glossary, ConfirmBox)

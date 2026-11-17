@@ -21,8 +21,8 @@ extends Resource
 # acts on what the spell is at that point, so a step always builds on what is there (Roberto,
 # November 2026). A shape that is **held** (`held`: the beam; Roberto, November 2026) roots
 # its caster in a casting pose for as long as it lasts, and is turned with the camera by no more
-# than `turn` degrees a second (ActionCast). Every name and number is a placeholder of mine for
-# Roberto.
+# than `turn` degrees a second (ActionCast). What it adds to a spell's price is its `price`, in
+# Sora (Spell.price()). Every name and number is a placeholder of mine for Roberto.
 
 # =================================================================================================
 # ELEMENTS
@@ -52,6 +52,7 @@ const FIRST: StringName = &"bolt"
 @export var held: bool = false
 @export var turn: float = 0.0
 @export var meet: float = 0.6
+@export var price: int = 8
 
 # =================================================================================================
 # METHODS

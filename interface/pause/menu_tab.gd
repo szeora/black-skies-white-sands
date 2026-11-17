@@ -16,15 +16,16 @@ extends Control
 # the pause menu steps it in and out through `open_panel()` and `close_panel()`. A page that
 # `keeps_panel` shows its panel all the while it is up, following whatever the left side has in
 # focus, so it covers the right side even with the keys still on the left. Any other page covers
-# the screen whole and pauses it (Map, System). A page may ask for another to open in its place
-# (`page_wanted`: the Party page opening the tree of skills for whoever it shows).
+# the screen whole and pauses it (Map, System). A page not `on_overlay` is not on the
+# overlay's list at all: it is opened
+# only from a place in the world (PauseMenu.open_station_page(): the Grimoire and the tree of
+# skills, at a site to rest at and the Tower's lectern; Roberto, November 2026).
 
 # =================================================================================================
 # ELEMENTS
 # =================================================================================================
 
 signal panel_wanted(open: bool)
-signal page_wanted(key: StringName)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -36,6 +37,7 @@ signal page_wanted(key: StringName)
 @export var centre_optional: bool = false
 @export var right_optional: bool = false
 @export var veiled: bool = false
+@export var on_overlay: bool = true
 
 # -------------------------------------------------------------------------------------------------
 

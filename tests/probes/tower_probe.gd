@@ -295,8 +295,47 @@ func _check_rest(world: Overworld, tower: Tower) -> void:
 			"the rest heals fully and offers no save of its own")
 	_expect(tower.folk.get_child_count() == 22 - SaveData.PARTY_SIZE and _astray(tower) == 0,
 			"and the residents are seated again on solid floor")
-	world.rest_panel.closed.emit()
+	var offered: PackedStringArray = []
+	for choice: Node in world.rest_panel.find_child("Choices", true, false).get_children():
+		offered.append((choice as Button).text)
+	world.rest_panel.write.pressed.emit()
 	await _frames(2)
+	var writing: bool = PauseMenu.stationed() and PauseMenu.current() is GrimoireTab \
+			and not world.rest_panel.visible and hero.is_frozen() and get_tree().paused
+	PauseMenu.back()
+	await _frames(2)
+	var back_at: bool = world.rest_panel.visible and not PauseMenu.active \
+			and world.rest_panel.write.has_focus() and hero.is_frozen()
+	world.rest_panel.learn.pressed.emit()
+	await _frames(2)
+	var learning: bool = PauseMenu.stationed() and PauseMenu.current() is SkillsTab
+	PauseMenu.close()
+	await _frames(2)
+	_expect(offered == PackedStringArray(["Rest and Mend", "Grimoire", "Level Up"]) and writing
+			and back_at and learning and not PauseMenu.active and not world.rest_panel.visible
+			and not hero.is_frozen() and not get_tree().paused,
+			"a rest offers the Grimoire and the tree beside resting (Roberto: spells are written "
+			+ "and levels bought at a site to rest at): each opens by itself, back comes back "
+			+ "to the rest, and pause lets the party go: %s" % ", ".join(offered))
+	await _check_lectern(world, tower)
+	pass
+
+# That the Tower's lectern opens the Grimoire by itself, and leaving it lets the party go.
+func _check_lectern(world: Overworld, tower: Tower) -> void:
+	var hero: PlayerBody = world.player
+	var lectern: TowerStation = tower.stations.get_node("Lectern") as TowerStation
+	await _stand(hero, lectern.global_position)
+	var offer: String = world.hud.prompt_text()
+	hero.interacted.emit()
+	await _frames(2)
+	var open: bool = PauseMenu.stationed() and PauseMenu.current() is GrimoireTab \
+			and hero.is_frozen()
+	PauseMenu.back()
+	await _frames(2)
+	_expect(offer.contains("Write in the Grimoire") and open and not PauseMenu.active
+			and not hero.is_frozen(),
+			"the lectern offers to write in the Grimoire, opens it by itself, and back lets the "
+			+ "party go: '%s'" % offer)
 	pass
 
 # That the lift is ridden from its deck to a floor picked from its panel, the party walking onto

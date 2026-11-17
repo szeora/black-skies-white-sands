@@ -10,8 +10,9 @@ extends Resource
 # change. Most hand back the one they were given; one that gives the spell a new stage (a
 # burst where it ends) hands that stage on, so what follows changes the burst and not what
 # burst. A kind of rule is a script of its own extending this one (`magic/rules/`), its
-# numbers as exports set on the file; `line` is what the Grimoire says of it and `weight` the
-# seconds it adds to the cooldown. Placeholder rules and words, Roberto's to rewrite.
+# numbers as exports set on the file; `line` is what the Grimoire says of it, `weight` the
+# seconds it adds to the cooldown and `price` the Sora it adds to writing a spell
+# (Spell.price()). Placeholder rules, words and numbers, Roberto's to rewrite.
 
 # =================================================================================================
 # ELEMENTS
@@ -23,6 +24,7 @@ const PATH: String = "res://magic/library/%s/%s.tres"
 
 @export var principium: StringName = &""
 @export var weight: float = 1.0
+@export var price: int = 4
 @export_multiline var line: String = ""
 
 # =================================================================================================

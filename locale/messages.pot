@@ -41,11 +41,11 @@ msgstr ""
 msgid "%d of %d march"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:39
+#: interface/pause/tabs/grimoire.gd:56
 msgid "%d of %d pages"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:40
+#: interface/pause/tabs/grimoire.gd:57
 msgid "%d of %d steps open. More are found out in the world."
 msgstr ""
 
@@ -77,7 +77,7 @@ msgstr ""
 msgid "%s would march with you, but three already do."
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:21
+#: interface/pause/tabs/sheet.gd:22
 msgid "(empty)"
 msgstr ""
 
@@ -141,7 +141,7 @@ msgstr ""
 msgid "A New Companion"
 msgstr ""
 
-#: world/overworld.gd:553
+#: world/overworld.gd:554
 msgid "A Step Opens: %d of %d"
 msgstr ""
 
@@ -569,7 +569,7 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:446
+#: interface/pause/tabs/grimoire.gd:551
 msgid "Blow"
 msgstr ""
 
@@ -729,7 +729,7 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
-#: magic/spell.gd:25
+#: magic/spell.gd:26
 msgid "Control"
 msgstr ""
 
@@ -745,7 +745,7 @@ msgstr ""
 msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:443 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:550 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -817,7 +817,7 @@ msgstr ""
 msgid "Dec"
 msgstr ""
 
-#: magic/spell.gd:25
+#: magic/spell.gd:26
 msgid "Defensive"
 msgstr ""
 
@@ -877,7 +877,7 @@ msgstr ""
 msgid "Dorn"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:34
+#: interface/pause/tabs/grimoire.gd:47
 msgid "Down"
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "Eagle Talisman"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:126
+#: interface/pause/tabs/grimoire.tscn:131
 msgid "Earlier"
 msgstr ""
 
@@ -933,7 +933,7 @@ msgstr ""
 msgid "Eldryn"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:85
+#: interface/pause/tabs/grimoire.tscn:86
 msgid "Element"
 msgstr ""
 
@@ -989,7 +989,7 @@ msgstr ""
 msgid "Every swing throws a short wave of Change, at a quarter of what the spell does."
 msgstr ""
 
-#: interface/panels/rest.gd:74
+#: interface/panels/rest.gd:101
 msgid "Everyone rests and mends."
 msgstr ""
 
@@ -1105,11 +1105,11 @@ msgstr ""
 msgid "Go up to the tabs to turn them"
 msgstr ""
 
-#: world/overworld.gd:327
+#: world/overworld.gd:328
 msgid "Going Down: %s"
 msgstr ""
 
-#: world/overworld.gd:327
+#: world/overworld.gd:328
 msgid "Going Up: %s"
 msgstr ""
 
@@ -1133,7 +1133,7 @@ msgstr ""
 msgid "Great Golem"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:14
+#: interface/panels/rest.tscn:35 interface/pause/tabs/grimoire.tscn:16
 msgid "Grimoire"
 msgstr ""
 
@@ -1165,7 +1165,7 @@ msgstr ""
 msgid "Healer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:410
+#: interface/pause/tabs/grimoire.gd:512 interface/pause/tabs/inventory.gd:410
 msgid "Held"
 msgstr ""
 
@@ -1385,15 +1385,15 @@ msgstr ""
 msgid "It travels with a lesser copy of itself, and passes through what it strikes."
 msgstr ""
 
-#: interface/pause/pause.gd:538
+#: interface/pause/pause.gd:557
 msgid "It was last saved %d minutes ago."
 msgstr ""
 
-#: interface/pause/pause.gd:537
+#: interface/pause/pause.gd:556
 msgid "It was last saved a minute ago."
 msgstr ""
 
-#: interface/pause/pause.gd:536
+#: interface/pause/pause.gd:555
 msgid "It was saved moments ago."
 msgstr ""
 
@@ -1477,11 +1477,11 @@ msgstr ""
 msgid "Last played %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:132
+#: interface/pause/tabs/grimoire.tscn:137
 msgid "Later"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:34
+#: interface/pause/tabs/grimoire.gd:47
 msgid "Left"
 msgstr ""
 
@@ -1497,8 +1497,12 @@ msgstr ""
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:506 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
+#: interface/pause/pause.gd:525 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
 msgid "Level %d    %s"
+msgstr ""
+
+#: interface/panels/rest.tscn:44
+msgid "Level Up"
 msgstr ""
 
 #: characters/nightmares/leviathan.tres:9
@@ -1561,7 +1565,7 @@ msgstr ""
 msgid "Long"
 msgstr ""
 
-#: world/tower/tower.tscn:71
+#: world/tower/tower.tscn:77
 msgid "Look in the Mirror"
 msgstr ""
 
@@ -1581,7 +1585,7 @@ msgstr ""
 msgid "MSAA 4x"
 msgstr ""
 
-#: world/overworld.gd:294
+#: world/overworld.gd:295
 msgid "Make Small Talk with %s"
 msgstr ""
 
@@ -1673,7 +1677,7 @@ msgstr ""
 msgid "Mystic"
 msgstr ""
 
-#: interface/panels/new_game.tscn:61 interface/pause/tabs/grimoire.tscn:59
+#: interface/panels/new_game.tscn:61 interface/pause/tabs/grimoire.tscn:58
 msgid "Name"
 msgstr ""
 
@@ -1681,7 +1685,7 @@ msgstr ""
 msgid "Native"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:64
+#: interface/pause/tabs/grimoire.tscn:63
 msgid "Nature"
 msgstr ""
 
@@ -1701,7 +1705,7 @@ msgstr ""
 msgid "New Save"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:36
+#: interface/pause/tabs/grimoire.gd:49
 msgid "New Spell"
 msgstr ""
 
@@ -1719,6 +1723,10 @@ msgstr ""
 
 #: interface/pause/tabs/journal.gd:14
 msgid "No quests yet."
+msgstr ""
+
+#: interface/pause/tabs/sheet.gd:338
+msgid "Nodes of the tree are taken at a site to rest at."
 msgstr ""
 
 #: interface/pause/tabs/skills.gd:216
@@ -1745,7 +1753,7 @@ msgstr ""
 msgid "Nothing above the ground floor yet."
 msgstr ""
 
-#: world/overworld.gd:708
+#: world/overworld.gd:711
 msgid "Nothing happens."
 msgstr ""
 
@@ -1785,7 +1793,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: magic/spell.gd:25
+#: magic/spell.gd:26
 msgid "Offensive"
 msgstr ""
 
@@ -2073,7 +2081,11 @@ msgstr ""
 msgid "Previous Pocket"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:97
+#: interface/pause/tabs/grimoire.gd:511
+msgid "Price"
+msgstr ""
+
+#: interface/pause/tabs/grimoire.tscn:100
 msgid "Principia"
 msgstr ""
 
@@ -2113,11 +2125,11 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: world/overworld.gd:762
+#: world/overworld.gd:783
 msgid "Quest Begun: %s"
 msgstr ""
 
-#: world/overworld.gd:764
+#: world/overworld.gd:785
 msgid "Quest Done: %s"
 msgstr ""
 
@@ -2133,11 +2145,11 @@ msgstr ""
 msgid "Quick Save"
 msgstr ""
 
-#: interface/pause/pause.gd:566
+#: interface/pause/pause.gd:585
 msgid "Quick loaded."
 msgstr ""
 
-#: interface/pause/pause.gd:550
+#: interface/pause/pause.gd:569
 msgid "Quick saved."
 msgstr ""
 
@@ -2145,23 +2157,23 @@ msgstr ""
 msgid "Quill"
 msgstr ""
 
-#: interface/pause/pause.gd:523
+#: interface/pause/pause.gd:542
 msgid "Quit"
 msgstr ""
 
-#: interface/pause/pause.gd:461
+#: interface/pause/pause.gd:480
 msgid "Quit to Desktop"
 msgstr ""
 
-#: interface/pause/pause.gd:460 interface/pause/pause.gd:523
+#: interface/pause/pause.gd:479 interface/pause/pause.gd:542
 msgid "Quit to Title"
 msgstr ""
 
-#: interface/pause/pause.gd:522
+#: interface/pause/pause.gd:541
 msgid "Quit to the desktop?"
 msgstr ""
 
-#: interface/pause/pause.gd:522
+#: interface/pause/pause.gd:541
 msgid "Quit to the title?"
 msgstr ""
 
@@ -2237,7 +2249,7 @@ msgstr ""
 msgid "Rest"
 msgstr ""
 
-#: world/overworld.gd:778
+#: world/overworld.gd:799
 msgid "Rest Site Found: %s"
 msgstr ""
 
@@ -2249,7 +2261,7 @@ msgstr ""
 msgid "Rest Until Morning"
 msgstr ""
 
-#: interface/panels/rest.tscn:19
+#: interface/panels/rest.tscn:26
 msgid "Rest and Mend"
 msgstr ""
 
@@ -2281,11 +2293,15 @@ msgstr ""
 msgid "Rewind"
 msgstr ""
 
+#: interface/pause/tabs/grimoire.gd:513
+msgid "Rewrite"
+msgstr ""
+
 #: world/tower/tower.gd:206
 msgid "Ride the Lift"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:34
+#: interface/pause/tabs/grimoire.gd:47
 msgid "Right"
 msgstr ""
 
@@ -2397,7 +2413,7 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:197
+#: interface/pause/tabs/grimoire.tscn:261
 msgid "Set In"
 msgstr ""
 
@@ -2457,7 +2473,7 @@ msgstr ""
 msgid "Sister Ada"
 msgstr ""
 
-#: interface/pause/tabs/sheet.gd:312 interface/pause/tabs/sheet.gd:341 interface/pause/tabs/skills.tscn:13 interface/widgets/character_profile.gd:163
+#: interface/pause/tabs/sheet.gd:312 interface/pause/tabs/skills.tscn:13 interface/widgets/character_profile.gd:163
 msgid "Skills"
 msgstr ""
 
@@ -2501,7 +2517,7 @@ msgstr ""
 msgid "Sora Held"
 msgstr ""
 
-#: interface/pause/tabs/skills.tscn:50
+#: interface/pause/tabs/skills.tscn:51
 msgid "Sora for the Next Node"
 msgstr ""
 
@@ -2541,7 +2557,7 @@ msgstr ""
 msgid "Stay close when we move on."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:109
+#: interface/pause/tabs/grimoire.tscn:113
 msgid "Steps"
 msgstr ""
 
@@ -2553,7 +2569,7 @@ msgstr ""
 msgid "Strength"
 msgstr ""
 
-#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:25
+#: characters/skills/library/creation/summon.tres:15 characters/skills/library/creation/summon.tres:9 magic/spell.gd:26
 msgid "Summon"
 msgstr ""
 
@@ -2581,7 +2597,7 @@ msgstr ""
 msgid "Take %s and %d More"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:138
+#: interface/pause/tabs/grimoire.tscn:143
 msgid "Take Off"
 msgstr ""
 
@@ -2605,11 +2621,11 @@ msgstr ""
 msgid "Talk to %s"
 msgstr ""
 
-#: world/overworld.gd:295
+#: world/overworld.gd:296
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:464
+#: interface/pause/tabs/grimoire.gd:565
 msgid "Tear Out"
 msgstr ""
 
@@ -2633,7 +2649,7 @@ msgstr ""
 msgid "The Forest"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:38
+#: interface/pause/tabs/grimoire.gd:51
 msgid "The Grimoire is full: tear a page out first."
 msgstr ""
 
@@ -2669,7 +2685,7 @@ msgstr ""
 msgid "The White Desert"
 msgstr ""
 
-#: interface/panels/rest.gd:76
+#: interface/panels/rest.gd:103
 msgid "The bands beaten are back."
 msgstr ""
 
@@ -2697,11 +2713,11 @@ msgstr ""
 msgid "The haze of distance and, at Volumetric, the moonlight caught in the air."
 msgstr ""
 
-#: interface/pause/pause.gd:547
+#: interface/pause/pause.gd:566
 msgid "The journey cannot be saved here."
 msgstr ""
 
-#: interface/panels/rest.gd:85
+#: interface/panels/rest.gd:119
 msgid "The journey is saved."
 msgstr ""
 
@@ -2729,7 +2745,7 @@ msgstr ""
 msgid "The next node costs %d Sora."
 msgstr ""
 
-#: world/overworld.gd:591
+#: world/overworld.gd:592
 msgid "The party falls."
 msgstr ""
 
@@ -2737,7 +2753,7 @@ msgstr ""
 msgid "The party, the spells and the Sora stay on the screen, where they would show only in a fight or as they change."
 msgstr ""
 
-#: interface/panels/rest.gd:86
+#: interface/panels/rest.gd:120
 msgid "The rest went unkept."
 msgstr ""
 
@@ -2773,7 +2789,7 @@ msgstr ""
 msgid "Then we walk on when you say so."
 msgstr ""
 
-#: interface/pause/pause.gd:563
+#: interface/pause/pause.gd:582
 msgid "There is no quick save to load."
 msgstr ""
 
@@ -2781,11 +2797,11 @@ msgstr ""
 msgid "Third Floor"
 msgstr ""
 
-#: interface/pause/pause.gd:532
+#: interface/pause/pause.gd:551
 msgid "This journey has not been saved yet."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:37
+#: interface/pause/tabs/grimoire.gd:50
 msgid "This nature is not written yet."
 msgstr ""
 
@@ -2881,7 +2897,7 @@ msgstr ""
 msgid "Unlimited"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:34
+#: interface/pause/tabs/grimoire.gd:47
 msgid "Up"
 msgstr ""
 
@@ -2965,7 +2981,7 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:174
+#: interface/pause/tabs/grimoire.tscn:247
 msgid "What It Does"
 msgstr ""
 
@@ -3049,7 +3065,7 @@ msgstr ""
 msgid "Worth"
 msgstr ""
 
-#: interface/panels/rest.gd:66 interface/panels/service.gd:15
+#: interface/panels/rest.gd:93 interface/panels/service.gd:15
 msgid "Wounds to Mend"
 msgstr ""
 
@@ -3061,8 +3077,12 @@ msgstr ""
 msgid "Wraith Coven"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:32
-msgid "Written"
+#: interface/pause/tabs/grimoire.gd:513 interface/pause/tabs/grimoire.tscn:167
+msgid "Write"
+msgstr ""
+
+#: world/tower/tower.tscn:71
+msgid "Write in the Grimoire"
 msgstr ""
 
 #: characters/races/wyrm.tres:8
@@ -3101,7 +3121,7 @@ msgstr ""
 msgid "chooses"
 msgstr ""
 
-#: interface/pause/pause.gd:405
+#: interface/pause/pause.gd:422
 msgid "closes"
 msgstr ""
 
@@ -3109,15 +3129,15 @@ msgstr ""
 msgid "continues"
 msgstr ""
 
-#: interface/pause/pause.gd:334 interface/pause/pause.gd:433 interface/pause/pause.gd:594
+#: interface/pause/pause.gd:363 interface/pause/pause.gd:450 interface/pause/pause.gd:613
 msgid "goes back"
 msgstr ""
 
-#: interface/pause/pause.gd:401
+#: interface/pause/pause.gd:418
 msgid "hides the centre"
 msgstr ""
 
-#: interface/pause/pause.gd:404
+#: interface/pause/pause.gd:421
 msgid "hides the list"
 msgstr ""
 
@@ -3149,7 +3169,7 @@ msgstr ""
 msgid "none yet"
 msgstr ""
 
-#: interface/pause/pause.gd:302
+#: interface/pause/pause.gd:331
 msgid "opens"
 msgstr ""
 
@@ -3169,11 +3189,11 @@ msgstr ""
 msgid "sets or lifts a pin"
 msgstr ""
 
-#: interface/pause/pause.gd:400
+#: interface/pause/pause.gd:417
 msgid "shows the centre"
 msgstr ""
 
-#: interface/pause/pause.gd:403
+#: interface/pause/pause.gd:420
 msgid "shows the list"
 msgstr ""
 

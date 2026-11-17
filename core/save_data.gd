@@ -503,6 +503,31 @@ func write_spell(spell: Spell) -> int:
 	spells_changed.emit()
 	return spells.size() - 1
 
+# Writes a spell into the Grimoire for its price (Roberto, November 2026: creating a spell costs
+# Sora): over the page given, which keeps the slot it is set in, or on a new page. Refused, with
+# nothing paid, for one that is not sound, of more steps than are open, the same as another
+# page, one more than the Grimoire holds, or one the purse cannot pay for. The page written, or
+# `NO_SPELL`.
+func buy_spell(spell: Spell, page: int = NO_SPELL) -> int:
+	if spell == null or not spell.sound() or spell.steps.size() > steps_open:
+		return NO_SPELL
+	var over: bool = page >= 0 and page < spells.size()
+	for other: int in range(spells.size()):
+		if other != page and spells[other].same_as(spell):
+			return NO_SPELL
+	if not over and spells.size() >= SPELLS_MOST:
+		return NO_SPELL
+	if not inventory.pay(spell.price()):
+		return NO_SPELL
+	if over:
+		spells[page] = spell.copied()
+	else:
+		spells.append(spell.copied())
+		page = spells.size() - 1
+	bag_changed.emit()
+	spells_changed.emit()
+	return page
+
 # Names the spell on a page of the Grimoire (its mage's to give; none is no name, and it is
 # then called by what it is made of); false for no such page.
 func rename_spell(page: int, title: String) -> bool:

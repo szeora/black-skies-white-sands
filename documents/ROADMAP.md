@@ -159,7 +159,16 @@ is a placeholder of mine for him to restyle.
   after it change, three beams bending back to rejoin as a larger beam (`SpellGathering`);
   a beam bursts at its tip, stays where it was laid, is drawn back into the hand, and shares
   its blow among the foes along it. **Placeholders**: where several meet, how much larger the
-  one they become is, the bend.
+  one they become is, the bend. **The Grimoire and the tree at rest**: neither is on the pause
+  menu's list any more; a site's rest page (the Berth's too) offers Rest and Mend, the Grimoire
+  and Level Up, and a lectern in the Tower opens the Grimoire. **Spells are written for Sora**,
+  what they are made of (placeholders: a shape 8, an element 4, Rún nothing, a step 4), a draft
+  until written. **The Grimoire on the interface's rules**: its rows bear the key of the slot
+  each spell is set in, the spell's name stands on a horizon as the panel's one large word with
+  its kinds in tags, the four slots are plates laid out as the HUD lays them with pictures and
+  keys, the one in hand's underlined, and Write shows the price. **For Roberto to say**: whether
+  a rewrite should cost only what it adds; whether the tree should be viewable, without buying,
+  from the Party page.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps

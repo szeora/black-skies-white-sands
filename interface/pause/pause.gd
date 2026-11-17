@@ -17,7 +17,11 @@ extends CanvasLayer
 # foot of the screen, under the panels, in the words that stand on the world. Back steps out
 # one layer at a time; pause closes it all from anywhere. The settings window opens over any
 # of it. The quick save and quick load keys answer here too, the menu open or not, and a line
-# at the top says what they did.
+# at the top says what they did. A page the overlay does not list (MenuTab.on_overlay off: the
+# Grimoire and the tree of skills; Roberto, November 2026: spells are written and levels
+# bought at a site to rest at, not anywhere) is opened by itself from a place in the world
+# (`open_station_page()`); back leaves it and says so (`station_page_closed`), for the page
+# that opened it to come back, and pause closes it as it closes everything.
 
 # =================================================================================================
 # ELEMENTS
@@ -25,6 +29,7 @@ extends CanvasLayer
 
 signal shown(open: bool)
 signal travel_wanted(site: StringName)
+signal station_page_closed(key: StringName, by_back: bool)
 
 # -------------------------------------------------------------------------------------------------
 
@@ -71,11 +76,11 @@ var snapshot: Image = null
 var _tabs: Array[MenuTab] = []
 var _picks: Dictionary[StringName, Button] = {}
 var _current: MenuTab = null
-var _return_dock: MenuTab = null
 var _last_key: StringName = &""
 var _toast_left: float = 0.0
 var _centre_out: bool = false
 var _right_out: bool = true
+var _station: bool = false
 
 # =================================================================================================
 # METHODS
@@ -123,16 +128,28 @@ func open_page(key: StringName) -> void:
 	page_rule.draw_in()
 	pass
 
-# Steps back one layer: from a panel to its page, from a page to the overlay, or to the docked
-# page and panel it was opened from (the tree of skills from the Party page).
+# Opens a page by itself from a place in the world (a site to rest at, the Tower's lectern),
+# pausing the game as a page does, with no overlay to step back to: back leaves it and says so.
+func open_station_page(key: StringName) -> void:
+	if not may_open() or _find(key) == null:
+		return
+	_station = true
+	open_page(key)
+	pass
+
+# Whether a page opened by itself from a place in the world is up.
+func stationed() -> bool:
+	return _station and active
+
+# Steps back one layer: from a panel to its page, from a page to the overlay; from a page opened
+# from a place in the world, out.
 func back() -> void:
+	if layer_shown == Layer.PAGE and _station:
+		AudioManager.play_press(&"back")
+		_leave_station(true)
+		return
 	if layer_shown == Layer.PANEL:
 		_close_panel()
-	elif layer_shown == Layer.PAGE and _return_dock != null:
-		var dock_tab: MenuTab = _return_dock
-		_return_dock = null
-		_open_dock(dock_tab)
-		_on_panel_wanted(true, dock_tab)
 	elif layer_shown == Layer.DOCK or layer_shown == Layer.PAGE:
 		_show_overlay()
 	else:
@@ -140,9 +157,13 @@ func back() -> void:
 	AudioManager.play_press(&"back")
 	pass
 
-# Closes the menu and lets the game run again.
+# Closes the menu and lets the game run again; a page opened from a place in the world says
+# it was closed.
 func close() -> void:
 	if not active:
+		return
+	if _station:
+		_leave_station(false)
 		return
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
@@ -212,7 +233,6 @@ func _ready() -> void:
 			tab.lay_out()
 			tab.hide()
 			tab.panel_wanted.connect(_on_panel_wanted.bind(tab))
-			tab.page_wanted.connect(_on_page_wanted.bind(tab))
 	var system: SystemTab = _find(&"system") as SystemTab
 	if system != null:
 		system.asked_world.connect(_on_world_asked)
@@ -239,7 +259,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_quick_load()
 		return
-	if event.is_action_pressed(&"map") and not settings_window.visible and not confirm.visible:
+	if event.is_action_pressed(&"map") and not settings_window.visible and not confirm.visible \
+			and not _station:
 		get_viewport().set_input_as_handled()
 		if current() != null and current().key == MAP_PAGE:
 			close()
@@ -275,10 +296,18 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
+# Leaves a page opened from a place in the world, closing the menu, and says so: by back, for
+# whoever opened it to come back, or by pause, which closes everything.
+func _leave_station(by_back: bool) -> void:
+	var key: StringName = _current.key if _current != null else &""
+	_station = false
+	close()
+	station_page_closed.emit(key, by_back)
+	pass
+
 # Shows the overlay, the game running under it, the list of pages and the party, the focus on
 # the page it came back from.
 func _show_overlay() -> void:
-	_return_dock = null
 	var from: StringName = _current.key if _current != null else _last_key
 	if layer_shown == Layer.PANEL and _current != null:
 		_current.close_panel()
@@ -343,18 +372,6 @@ func _open_dock(tab: MenuTab) -> void:
 func _span_dock_rule() -> void:
 	if _current != null and docking() and _current.column_wide() > 0.0:
 		dock_rule.size.x = _current.column_wide()
-	pass
-
-# A page asking for another to open in its place: the tree of skills, from the Party page;
-# back then returns to it.
-func _on_page_wanted(key: StringName, from: MenuTab) -> void:
-	var wanted: MenuTab = _find(key)
-	if wanted == null:
-		return
-	_return_dock = from if from.docked else null
-	if layer_shown == Layer.PANEL and _current != null:
-		_current.close_panel()
-	open_page(key)
 	pass
 
 # A docked page asking for its right panel, or to close it.
@@ -442,11 +459,13 @@ func _find(key: StringName) -> MenuTab:
 	return null
 
 # Builds the overlay's list of pages down the left, one large choice each, the one in focus on
-# the sand with the moon at its side.
+# the sand with the moon at its side; a page it does not list is left off it.
 func _build_choices() -> void:
 	Widgets.clear(choices)
 	_picks.clear()
 	for tab: MenuTab in _tabs:
+		if not tab.on_overlay:
+			continue
 		var pick: Button = Button.new()
 		pick.text = tab.title
 		pick.theme_type_variation = &"Choice"
@@ -612,14 +631,17 @@ func _on_joy_connection_changed(_device: int, connected: bool) -> void:
 		open_page(HOME_PAGE)
 	pass
 
-# Closes the menu and goes out to the world, after a load.
+# Closes the menu and goes out to the world, after a load; a page opened from a place in the
+# world is left with nothing to come back to.
 func _on_world_asked() -> void:
+	_station = false
 	close()
 	SceneManager.go_to(SceneManager.WORLD)
 	pass
 
 # Closes the menu and goes back to the title.
 func _on_title_asked() -> void:
+	_station = false
 	close()
 	SceneManager.go_to(SceneManager.TITLE)
 	pass

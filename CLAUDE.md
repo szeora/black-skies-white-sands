@@ -179,6 +179,13 @@ fiction as display text.
   shape that says how several of it stand and how large its look is (`arrange()`,
   `form_size()`) is drawn rightly without touching the studio; the lens holds what is drawn.
   `tests/look.sh effects` with `SHOT_ICONS` shoots them.
+- **The Grimoire and the tree of skills are opened at a site to rest at** (Roberto, November
+  2026; architecture §17): on no list of the pause menu (`MenuTab.on_overlay` off), a rest page's
+  Grimoire and Level Up and the Tower's lectern open them by themselves
+  (`PauseMenu.open_station_page()`), back returning to the rest page. **A spell is a draft until
+  it is written for its price** (`Spell.price()`: its shape's, element's and steps' `price` in
+  their files; `SaveData.buy_spell()`, over its own page or a new one), and only a written spell
+  is set in a slot.
 - **The Grimoire makes a spell from its base up** (architecture §17): a name (the player's;
   until then made from its element and shape), a shape and an element as rows of marked
   cells (`MarkCell`), the ten Principia as cells in his order, and steps that are taken in

@@ -105,11 +105,11 @@ func _check_pages() -> void:
 		listed.append((pick as Button).text)
 	_expect(PauseMenu.active and not PauseMenu.paging() and PauseMenu.overlay.visible
 			and not PauseMenu.page.visible and not get_tree().paused
-			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "Grimoire",
-			"Skills", "System",
+			and listed == PackedStringArray(["Party", "Inventory", "Journal", "Map", "System",
 			"Quit to Title", "Quit to Desktop"])
 			and PauseMenu.choices.get_child(0).has_focus(),
-			"pause opens the overlay, the pages listed down the left and quitting under System: %s"
+			"pause opens the overlay, the pages listed down the left and quitting under System, "
+			+ "the Grimoire and the tree of skills not among them: %s"
 			% ", ".join(listed))
 	var purse: SoraCounter = PauseMenu.summary.get_node_or_null(^"Purse") as SoraCounter
 	var screen: Vector2 = get_viewport().get_visible_rect().size
@@ -442,13 +442,18 @@ func _check_journal(run: SaveData) -> void:
 			+ "at its foot: %s" % ", ".join(read))
 	pass
 
-# That the Grimoire lists the written spells as rows with their pictures, marks and slots;
-# makes a spell from its base up (a shape, an element, a name typed with real keys, Principia
-# applied and moved, the keys walking its cells) with what it does shown as it is compiled;
-# sets it in a slot and tears it out again.
+# That the Grimoire is opened by itself from a place in the world, never from the overlay
+# (Roberto, November 2026); lists the written spells as rows with their pictures, their marks
+# and the key of the slot each is set in; makes a spell from its base up (a shape, an element,
+# a name typed with real keys, Principia applied and moved, the keys walking its cells) with
+# what it does shown as it is compiled; writes it for its price, refused while the purse is
+# short; sets it in a slot from the D-pad of plates and takes it out; rewrites its page in
+# place, keeping its slot; and tears it out again.
 func _check_grimoire(run: SaveData) -> void:
 	var before: int = run.spells.size()
-	PauseMenu.open_page(&"grimoire")
+	var purse: int = run.inventory.currency
+	run.inventory.currency = 0
+	PauseMenu.open_station_page(&"grimoire")
 	await _frames(2)
 	var book: GrimoireTab = PauseMenu.current() as GrimoireTab
 	var cells: PackedStringArray = []
@@ -461,7 +466,8 @@ func _check_grimoire(run: SaveData) -> void:
 	var barred: int = 0
 	for pip: Node in book.natures.get_children():
 		barred += 1 if (pip as Button).disabled else 0
-	_expect(book != null and get_tree().paused and PauseMenu.heading.text == "Grimoire"
+	_expect(book != null and PauseMenu.stationed() and get_tree().paused
+			and PauseMenu.heading.text == "Grimoire"
 			and book.written.get_child_count() == before + 1 and before == 4
 			and cells == PackedStringArray(["Creation", "Calamity", "Regression",
 			"Perpetuity", "Change", "Equilibrium", "Revocation", "Domination", "Divergence",
@@ -471,41 +477,54 @@ func _check_grimoire(run: SaveData) -> void:
 			and (book.principia.get_node("Creation/Step") as Label).text.is_empty()
 			and book.shapes.get_child_count() == 5 and book.elements.get_child_count() == 11
 			and marked and book.natures.get_child_count() == 4 and barred == 3
+			and (book.natures.get_child(0) as Button).theme_type_variation
+			== GrimoireTab.CELL_ON
 			and (book.shapes.get_node("Bolt") as Button).theme_type_variation
 			== GrimoireTab.CELL_ON
 			and (book.elements.get_node("Regular") as Button).theme_type_variation
 			== GrimoireTab.CELL_ON
 			and book.draft.same_as(run.spells[0])
 			and (book.written.get_child(1) as Button).has_focus(),
-			"the Grimoire is a page of its own: the journey's four spells under New Spell; "
-			+ "five shapes, eleven elements and the ten Principia in their order, a mark "
-			+ "each; the spell in hand's own shape and element underlined and its step "
-			+ "numbered; Offensive alone to write in: %s" % cells)
+			"the Grimoire opens by itself from a place in the world: the journey's four spells "
+			+ "under New Spell; the natures a row of cells, Offensive alone to write in; five "
+			+ "shapes, eleven elements and the ten Principia in their order, a mark each; the "
+			+ "spell in hand's own shape and element underlined and its step numbered: %s" % cells)
 	var second: Button = book.written.get_child(2) as Button
+	var key: KeyCap = second.get_node_or_null("Line/Key") as KeyCap
 	_expect((second.get_node("Line/Words/Title") as Label).text == "Circle"
 			and second.get_node("Line/Words/Marks").get_child_count() == 2
-			and (second.get_node("Line/Slot") as SlotMark).slot == 1
+			and second.get_node("Line/Words/Marks").get_child(0) is MarkGlyph
+			and key != null and key.action == String(MotionInput.SPELLS[1])
 			and second.get_node("Line").get_child(0) is SpellIcon
 			and (second.get_node("Line").get_child(0) as SpellIcon).plan.signature()
 			== run.leader().plan_of(run.spells[1]).signature()
 			and second.size.y >= GrimoireTab.ROW_SIZE.y,
-			"a written spell's row shows its picture, the name made for it, the marks of "
-			+ "its shape and its step, and the slot it is set in")
+			"a written spell's row shows its picture, the name made for it, the marks of its "
+			+ "shape and its step, and the key of the slot it is set in, on its pill")
 	(book.written.get_child(0) as Button).pressed.emit()
 	await _frames(1)
 	_expect(book.draft.steps.is_empty() and book.slots.get_child_count() == 9
 			and (book.does.get_child(0) as Label).text == SpellShape.find(book.draft.shape).line
-			and book.named.text == "Bolt" and book.picture.plan != null
-			and book.take_off.disabled and book.earlier.disabled and book.later.disabled,
-			"New Spell clears the desk to its shape alone, which has a picture and can "
-			+ "already be set in a slot")
+			and book.named.words == "Bolt" and book.picture.plan != null
+			and book.take_off.disabled and book.earlier.disabled and book.later.disabled
+			and (book.slots.get_node("Up") as Button).disabled
+			and book.slot_note.text == GrimoireTab.UNSET and book.write.disabled
+			and book.write_note.text == GrimoireTab.SHORT % [0, book.draft.price()]
+			and (book.price.get_node("Price/Figure") as Label).text
+			== str(book.draft.price()),
+			"New Spell clears the desk to its shape alone, a draft: it is set in no slot before "
+			+ "it is written, and an empty purse cannot write it at %d Sora" % book.draft.price())
 	(book.shapes.get_node("Circle") as Button).pressed.emit()
 	await _frames(1)
 	(book.elements.get_node("Fire") as Button).pressed.emit()
 	await _frames(1)
+	var tags: PackedStringArray = []
+	for tag: Node in book.kinds.get_children():
+		tags.append((tag as Label).text)
 	_expect(book.draft.shape == &"circle" and book.draft.element == &"fire"
-			and book.named.text == "Fire Circle" and book.called.placeholder_text == "Fire Circle"
-			and book.called.text.is_empty()
+			and book.named.words == "Fire Circle"
+			and book.called.placeholder_text == "Fire Circle" and book.called.text.is_empty()
+			and tags == PackedStringArray(["Offensive", "Circle", "Fire"])
 			and (book.shapes.get_node("Circle") as Button).theme_type_variation
 			== GrimoireTab.CELL_ON
 			and (book.shapes.get_node("Bolt") as Button).theme_type_variation
@@ -513,10 +532,10 @@ func _check_grimoire(run: SaveData) -> void:
 			and (book.elements.get_node("Fire") as Button).theme_type_variation
 			== GrimoireTab.CELL_ON
 			and (book.does.get_child(1) as Label).text == SpellElement.find(&"fire").line,
-			"choosing a shape and an element remakes the spell in hand, named from them "
-			+ "until it is given a name: %s" % book.named.text)
-	for key: String in ["Divergence", "Calamity", "Divergence"]:
-		(book.principia.get_node(key) as Button).pressed.emit()
+			"choosing a shape and an element remakes the spell in hand, named from them on "
+			+ "its horizon until it is given a name, its kinds in tags under the line: %s" % tags)
+	for step: String in ["Divergence", "Calamity", "Divergence"]:
+		(book.principia.get_node(step) as Button).pressed.emit()
 		await _frames(1)
 	var plan: SpellPlan = run.leader().plan_of(book.draft)
 	var lines: PackedStringArray = []
@@ -531,11 +550,14 @@ func _check_grimoire(run: SaveData) -> void:
 			and (book.steps.get_node("Step1") as Button).icon == SkillTree.listed()[8].mark
 			and (book.facts.get_node("Cooldown/Figure") as Label).text
 			== "%.1f s" % plan.cooldown
+			and (book.price.get_node("Price/Figure") as Label).text
+			== str(book.draft.price()) and book.draft.price() == 8 + 4 + 4 + 4
 			and book.picture.plan.signature() == plan.signature()
 			and plan.root.count == 3 and run.spells.size() == before,
 			"each Principium applied is spent, and the desk shows the spell's picture, what "
-			+ "it does and its cooldown as the leader would cast it: %s, %s" % [" ".join(lines),
-			(book.facts.get_node("Cooldown/Figure") as Label).text])
+			+ "it does, its cooldown and what writing it costs (its shape, its element and each "
+			+ "step): %s, %s, %d Sora" % [" ".join(lines),
+			(book.facts.get_node("Cooldown/Figure") as Label).text, book.draft.price()])
 	(book.steps.get_node("Step1") as Button).pressed.emit()
 	await _frames(1)
 	var in_hand: bool = book.picked == 0 and book.earlier.disabled and not book.later.disabled \
@@ -590,46 +612,88 @@ func _check_grimoire(run: SaveData) -> void:
 	Input.parse_input_event(_key(KEY_ENTER, true))
 	await _frames(2)
 	Input.parse_input_event(_key(KEY_ENTER, false))
-	_expect(book.draft.title == "Pyre" and book.named.text == "Pyre"
-			and book.called.placeholder_text == "Fire Circle",
-			"a name typed for the spell is its name: %s" % book.named.text)
-	(book.slots.get_node("Up") as Button).grab_focus()
-	(book.slots.get_node("Up") as Button).pressed.emit()
+	_expect(book.draft.title == "Pyre" and book.named.words == "Pyre"
+			and book.called.placeholder_text == "Fire Circle" and run.spells.size() == before,
+			"a name typed for the spell is its name, written with it: %s" % book.named.words)
+	var cost: int = book.draft.price()
+	book.write.pressed.emit()
+	await _frames(1)
+	var refused: bool = run.spells.size() == before and run.inventory.currency == 0
+	run.inventory.currency = cost + 5
+	book.refresh(run)
+	await _frames(1)
+	book.write.pressed.emit()
 	await _frames(1)
 	var page: int = book.page_of_draft()
 	var row: Button = book.written.get_child(page + 1) as Button
-	_expect(run.spells.size() == before + 1 and page == before and run.casts[1] == page
-			and run.equipped_spells()[1].same_as(book.draft)
-			and run.spells[page].title == "Pyre" and run.spells[page].element == &"fire"
+	_expect(refused and run.spells.size() == before + 1 and page == before
+			and run.inventory.currency == 5 and run.spells[page].title == "Pyre"
+			and run.spells[page].element == &"fire"
 			and (row.get_node("Line/Words/Title") as Label).text == "Pyre"
 			and row.get_node("Line/Words/Marks").get_child_count() == 4
-			and (row.get_node("Line/Slot") as SlotMark).slot == 1
-			and (book.slots.get_node("Up") as Button).theme_type_variation == &"PocketOn"
-			and book.deeds.get_child_count() == 1,
-			"setting it in Up writes it into the Grimoire, name and all, and into that "
-			+ "slot, out of the spell that was there")
+			and row.get_node_or_null("Line/Key") == null
+			and book.write.disabled and book.write_note.text == GrimoireTab.WRITTEN
+			and not (book.slots.get_node("Up") as Button).disabled
+			and book.slot_note.text == GrimoireTab.SETTING,
+			"refused while the purse is short, it is written for its %d Sora on a new page, "
+			% cost + "name and all, set in no slot yet, and the slots open to it")
+	(book.slots.get_node("Up") as Button).pressed.emit()
+	await _frames(1)
+	row = book.written.get_child(page + 1) as Button
+	var former: Button = book.written.get_child(2) as Button
+	var pill: KeyCap = row.get_node_or_null("Line/Key") as KeyCap
+	_expect(run.casts[1] == page and run.equipped_spells()[1].same_as(book.draft)
+			and pill != null and pill.action == String(MotionInput.SPELLS[1])
+			and former.get_node_or_null("Line/Key") == null
+			and (book.slots.get_node("Up") as Button).theme_type_variation == &"SlotChosen"
+			and (book.slots.get_node("Up/Picture") as SpellIcon).plan.signature()
+			== run.leader().plan_of(book.draft).signature()
+			and (book.slots.get_node("Down") as Button).theme_type_variation == &"SlotWorn"
+			and book.slots.get_node("Up/Key") is KeyCap,
+			"pressing Up's plate sets it there, out of the spell that was: its row now bears "
+			+ "Up's key, the Circle's none, and Up's plate shows it, underlined")
+	(book.slots.get_node("Up") as Button).pressed.emit()
+	await _frames(1)
+	var taken_out: bool = run.casts[1] == SaveData.NO_SPELL \
+			and (book.slots.get_node("Up") as Button).theme_type_variation == &"SlotEmpty" \
+			and (book.written.get_child(page + 1) as Button).get_node_or_null("Line/Key") == null
+	(book.slots.get_node("Up") as Button).pressed.emit()
+	await _frames(1)
+	_expect(taken_out and run.casts[1] == page,
+			"pressing the plate it is set in takes it out, and pressing it again sets it back")
 	book.rename("Balefire")
 	await _frames(1)
 	_expect(run.spells[page].title == "Balefire" and ((book.written.get_child(page + 1)
 			as Button).get_node("Line/Words/Title") as Label).text == "Balefire"
-			and book.page_of_draft() == page,
-			"renaming a written spell renames its page, and it is the same spell")
+			and book.page_of_draft() == page and run.inventory.currency == 5,
+			"renaming a written spell renames its page for nothing, and it is the same spell")
 	book.take_off.pressed.emit()
 	await _frames(1)
-	_expect(book.draft.steps == [&"calamity"] and book.page_of_draft() == SaveData.NO_SPELL
-			and book.deeds.get_child_count() == 0,
-			"taking a step off leaves the spell before it in hand, written nowhere: page %d"
-			% book.page_of_draft())
-	book.take_page(page)
+	var changed: bool = book.draft.steps == [&"calamity"] \
+			and book.page_of_draft() == SaveData.NO_SPELL and book.write.text == "Rewrite" \
+			and (book.slots.get_node("Up") as Button).disabled \
+			and book.deeds.get_child_count() == 0
+	run.inventory.currency = book.draft.price()
+	book.refresh(run)
 	await _frames(1)
+	book.write.pressed.emit()
+	await _frames(1)
+	_expect(changed and run.spells.size() == before + 1 and run.spells[page].steps == [&"calamity"]
+			and run.casts[1] == page and run.inventory.currency == 0
+			and book.page_of_draft() == page,
+			"a written spell changed is a draft to rewrite, set in no slot meanwhile; rewritten "
+			+ "for its price, it is written over its own page and keeps its slot")
 	(book.deeds.get_node("TearOut") as Button).pressed.emit()
 	await _frames(1)
 	_expect(run.spells.size() == before and run.casts[1] == SaveData.NO_SPELL
-			and book.written.get_child_count() == before + 1,
+			and book.written.get_child_count() == before + 1
+			and book.page_of_draft() == SaveData.NO_SPELL,
 			"and tearing it out takes it from the Grimoire and leaves its slot empty")
 	run.equip_spell(1, 1)
+	run.inventory.currency = purse
 	PauseMenu.back()
 	await _frames(1)
+	_expect(not PauseMenu.active, "back leaves the Grimoire opened by itself, the menu closed")
 	pass
 
 # That the Inventory keeps GAME.md's pockets on the overlay's left, opens an item in the panel

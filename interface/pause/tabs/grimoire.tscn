@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://interface/pause/tabs/grimoire.gd" id="1_tab"]
 [ext_resource type="Script" path="res://interface/widgets/hairline.gd" id="2_line"]
 [ext_resource type="Script" path="res://interface/widgets/spell_icon.gd" id="3_icon"]
+[ext_resource type="Script" path="res://interface/widgets/section_head.gd" id="4_head"]
+[ext_resource type="Script" path="res://interface/widgets/fit_line.gd" id="5_fit"]
 
 [node name="Grimoire" type="Control" node_paths=PackedStringArray("left_part", "centre_part", "right_part")]
 layout_mode = 3
@@ -13,6 +15,7 @@ script = ExtResource("1_tab")
 key = &"grimoire"
 title = "Grimoire"
 view = 3
+on_overlay = false
 left_part = NodePath("Side")
 centre_part = NodePath("Desk")
 right_part = NodePath("Plan")
@@ -25,11 +28,6 @@ offset_top = 160.0
 offset_right = 640.0
 offset_bottom = -128.0
 theme_override_constants/separation = 12
-
-[node name="WrittenHead" type="Label" parent="Side"]
-layout_mode = 2
-theme_type_variation = &"Kicker"
-text = "Written"
 
 [node name="Scroll" type="ScrollContainer" parent="Side"]
 layout_mode = 2
@@ -47,7 +45,8 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
-theme_type_variation = &"Note"
+theme_type_variation = &"Kicker"
+uppercase = true
 
 [node name="Desk" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -57,12 +56,13 @@ offset_left = 736.0
 offset_top = 76.0
 offset_right = -688.0
 offset_bottom = -132.0
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="NameHead" type="Label" parent="Desk"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Name"
+uppercase = true
 
 [node name="Called" type="LineEdit" parent="Desk"]
 unique_name_in_owner = true
@@ -73,6 +73,7 @@ auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Nature"
+uppercase = true
 
 [node name="Natures" type="HBoxContainer" parent="Desk"]
 unique_name_in_owner = true
@@ -83,6 +84,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Shape"
+uppercase = true
 
 [node name="Shapes" type="HBoxContainer" parent="Desk"]
 unique_name_in_owner = true
@@ -93,30 +95,33 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Element"
+uppercase = true
 
 [node name="Elements" type="GridContainer" parent="Desk"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 4
 columns = 6
 
 [node name="PrincipiaHead" type="Label" parent="Desk"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Principia"
+uppercase = true
 
 [node name="Principia" type="GridContainer" parent="Desk"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 2
-theme_override_constants/v_separation = 8
+theme_override_constants/v_separation = 4
 columns = 5
 
 [node name="StepsHead" type="Label" parent="Desk"]
 layout_mode = 2
 theme_type_variation = &"Kicker"
 text = "Steps"
+uppercase = true
 
 [node name="Steps" type="HFlowContainer" parent="Desk"]
 unique_name_in_owner = true
@@ -154,6 +159,36 @@ auto_translate_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
 
+[node name="Writing" type="HBoxContainer" parent="Desk"]
+layout_mode = 2
+size_flags_vertical = 10
+theme_override_constants/separation = 32
+
+[node name="Price" type="HBoxContainer" parent="Desk/Writing"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 32
+
+[node name="Act" type="VBoxContainer" parent="Desk/Writing"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Write" type="Button" parent="Desk/Writing/Act"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Write"
+
+[node name="WriteNote" type="Label" parent="Desk/Writing/Act"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+
 [node name="Plan" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchor_left = 1.0
@@ -165,42 +200,78 @@ offset_right = -80.0
 offset_bottom = -132.0
 theme_override_constants/separation = 12
 
-[node name="Shown" type="HBoxContainer" parent="Plan"]
+[node name="Stage" type="Control" parent="Plan"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 348)
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 20
 
-[node name="Picture" type="Control" parent="Plan/Shown"]
+[node name="Bust" type="PanelContainer" parent="Plan/Stage"]
+layout_mode = 0
+offset_right = 192.0
+offset_bottom = 192.0
+mouse_filter = 2
+theme_type_variation = &"Bust"
+
+[node name="Picture" type="Control" parent="Plan/Stage/Bust"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(176, 176)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("3_icon")
 
-[node name="Words" type="VBoxContainer" parent="Plan/Shown"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="Facts" type="VBoxContainer" parent="Plan/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 224.0
+offset_bottom = 192.0
 mouse_filter = 2
-alignment = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
-[node name="Named" type="Label" parent="Plan/Shown/Words"]
+[node name="Named" type="Control" parent="Plan/Stage"]
 unique_name_in_owner = true
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"Name"
-autowrap_mode = 3
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -64.0
+offset_bottom = -64.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("5_fit")
+style = &"Signature"
+least = 32
+most = 64
+stands = true
 
-[node name="Kinds" type="Label" parent="Plan/Shown/Words"]
+[node name="Horizon" type="Control" parent="Plan/Stage"]
 unique_name_in_owner = true
-layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"Note"
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -66.0
+offset_right = 32.0
+offset_bottom = -46.0
+mouse_filter = 2
+script = ExtResource("2_line")
+finish = 0
 
-[node name="DoesHead" type="Label" parent="Plan"]
+[node name="Kinds" type="HBoxContainer" parent="Plan/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -32.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="DoesHead" type="MarginContainer" parent="Plan"]
 layout_mode = 2
-theme_type_variation = &"Kicker"
-text = "What It Does"
+mouse_filter = 2
+script = ExtResource("4_head")
+title = "What It Does"
 
 [node name="Does" type="VBoxContainer" parent="Plan"]
 unique_name_in_owner = true
@@ -208,24 +279,17 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 6
 
-[node name="Divide" type="Control" parent="Plan"]
-custom_minimum_size = Vector2(0, 12)
+[node name="SlotsHead" type="MarginContainer" parent="Plan"]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("2_line")
+script = ExtResource("4_head")
+title = "Set In"
 
-[node name="Facts" type="HBoxContainer" parent="Plan"]
-unique_name_in_owner = true
+[node name="Setting" type="HBoxContainer" parent="Plan"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 40
+theme_override_constants/separation = 24
 
-[node name="SlotsHead" type="Label" parent="Plan"]
-layout_mode = 2
-theme_type_variation = &"Kicker"
-text = "Set In"
-
-[node name="Slots" type="GridContainer" parent="Plan"]
+[node name="Slots" type="GridContainer" parent="Plan/Setting"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
@@ -233,9 +297,21 @@ theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 columns = 3
 
-[node name="Deeds" type="HFlowContainer" parent="Plan"]
+[node name="Aside" type="VBoxContainer" parent="Plan/Setting"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="SlotNote" type="Label" parent="Plan/Setting/Aside"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+
+[node name="Deeds" type="HFlowContainer" parent="Plan/Setting/Aside"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 8

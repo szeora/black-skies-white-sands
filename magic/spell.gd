@@ -10,6 +10,7 @@ extends Resource
 # it; a spell of no step at all is its shape alone, and can be cast. It is only the recipe,
 # and the only part of a spell a save keeps: what it does is worked out from it each time
 # (SpellCompiler), so a rule rewritten or a ring put on changes every spell already written.
+# Writing one costs what it is made of (`price()`).
 
 # =================================================================================================
 # ELEMENTS
@@ -102,6 +103,17 @@ func sound() -> bool:
 func same_as(other: Spell) -> bool:
 	return other != null and other.nature == nature and other.shape == shape \
 			and other.element == element and other.steps == steps
+
+# What writing the spell costs, in Sora (Roberto, November 2026: creating a spell has a price):
+# what its shape, its element and each of its steps cost, as their files set them; nothing for
+# one that is not sound.
+func price() -> int:
+	if not sound():
+		return 0
+	var sum: int = SpellShape.find(shape).price + SpellElement.find(element).price
+	for step: StringName in steps:
+		sum += StepRule.find(nature, step).price
+	return sum
 
 # What a save keeps of the spell.
 func packed() -> Dictionary:
