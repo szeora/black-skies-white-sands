@@ -3383,7 +3383,9 @@ that fits (`_fit_words()`).
 **Inventory** (`InventoryTab`, `interface/pause/tabs/inventory.gd`). The pockets across the top of
 the left panel — All, Swords, Rings, Consumables, General, Mystic, Key (Swords since November
 2026: the sword in the leader's hand and any in the bag) — centred between the keys that turn
-them on their pills, turned, while the keys are on the rows or nothing holds the focus (an empty
+them on their pills, and, being wider than the column since Swords joined them, scrolled between
+the keys so the one chosen stands whole in sight (`%Pockets`), never widening the column past
+the panel's 544 px; turned, while the keys are on the rows or nothing holds the focus (an empty
 pocket, which says so), with left and right (A D, the D-pad, the stick; taken in `_input` before the
 focus could slide across into the panel), or `tab_left` / `tab_right` (L2, R2) at any time, or
 clicked, the world running on. Each row is a button: the item, its category, who wears or wields
@@ -3860,15 +3862,22 @@ the code and the data is the source language, and no translation ships yet. The 
   they return, and a name or blurb set straight on a control is translated by the control itself
   (Godot's auto-translation). A control is never found by its text, since its text is the source
   string (the new-game page knows what is chosen by its style, `NewGamePanel.picked()`).
-- **A control whose text is built from translated parts turns its own translation off**
-  (`auto_translate_mode` Disabled): the rich text that writes a skill out on the Party page, whose
-  markup would otherwise be read as words, and the game's name on the title, which is a name.
+- **A control handed its words translated already turns its own translation off**
+  (`auto_translate_mode` Disabled), whether a script translated them itself or built them from
+  translated parts: otherwise it looks them up again, harmless in a real language but bracketed
+  twice pseudolocalised, which hides what the look is for, and a rich text's markup is read as
+  words (the card on the Party page's deck, the rich text that writes a skill out there). Words
+  joined before they are translated are never found at all, so each part is translated first
+  (the Forge's floors, "name — what it opens"). The game's name on the title, which is a name,
+  turns it off too.
 - **A control that sets its own translated words and is never made anew takes them again when
   the language changes** (`NOTIFICATION_TRANSLATION_CHANGED`; `Settings.set_language()` changes
   it while the game runs): the Grimoire's natures and the cells of its desk, made once
   (`GrimoireTab._name_cells()`). A page rebuilt as it opens needs nothing. `tests/look.sh menus`
   with `SHOT_PSEUDO=1` shoots every page pseudolocalised, longer and accented, which shows both
-  a word that is never translated and one with no room for a longer translation.
+  a word that is never translated and one with no room for a longer translation, and names every
+  control in sight that looks up words handed to it translated already (a "SHOT twice" line
+  each, once).
 - **What names something is in title case; what says something is a sentence** (Roberto,
   October 2026: "Motion and Control", as a commit's title reads). A heading, a setting, a button,
   an action in the Controls list, a prompt's command ("Ride the Lift") and the name of a thing

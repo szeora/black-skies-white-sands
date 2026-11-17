@@ -18,8 +18,10 @@ extends Node
 # and turned, so its arrow shows apart from the Tower's star, and every site to rest at found,
 # so their rows and marks show); and the `system` page. Each is saved as SHOTS/name.png and
 # prints a "SHOT" line; `SHOT_PSEUDO=1` writes every translated word pseudolocalised, longer and
-# accented, to judge room for translations; `SHOT_TIER` sets the graphics tier (0 Low to 3
-# Ultra, "keep" for the player's own; Low by default). Asked for `stars` (never by default), it
+# accented, to judge room for translations, and names every control in sight that translates
+# words handed to it translated already (a "SHOT twice" line each, once); `SHOT_TIER` sets the
+# graphics tier (0 Low to 3 Ultra, "keep" for the player's own; Low by default). Asked for
+# `stars` (never by default), it
 # walks every portrait of the Party page and prints, for each, whether any star of their
 # constellation stands behind their model or its flat copy, and a map of the sky the models
 # leave open, which only a window can tell (a model is not drawn headless), and how large each
@@ -64,11 +66,15 @@ const SOON: float = 0.75
 const STARS_VIEW: String = "stars"
 const COVERED: float = 0.05
 const MAP_STEP: int = 12
+const PSEUDO_PREFIX: String = "internationalization/pseudolocalization/prefix"
+const PSEUDO_SUFFIX: String = "internationalization/pseudolocalization/suffix"
+const REPORT_WORDS: int = 60
 
 # -------------------------------------------------------------------------------------------------
 
 var _wanted: PackedStringArray = []
 var _journey: String = ""
+var _reported: Dictionary[String, bool] = {}
 
 # =================================================================================================
 # HOOKS
@@ -399,7 +405,41 @@ func _shot(view: String) -> void:
 	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
 	get_viewport().get_texture().get_image().save_png(path)
 	print("SHOT %s: %s" % [view, path])
+	_report_translations(view)
 	pass
+
+# Names, while the words are pseudolocalised, every control in sight that translates words it was
+# handed translated already, which come out bracketed twice (architecture §17b); each once,
+# under the first view that shows it.
+func _report_translations(view: String) -> void:
+	if not TranslationServer.pseudolocalization_enabled:
+		return
+	var opens: String = ProjectSettings.get_setting(PSEUDO_PREFIX, "[")
+	var closes: String = ProjectSettings.get_setting(PSEUDO_SUFFIX, "]")
+	for found: Node in get_tree().root.find_children("*", "Control", true, false):
+		var control: Control = found as Control
+		if not control.is_visible_in_tree() or not control.can_auto_translate():
+			continue
+		var words: String = _source_words(control)
+		var path: String = String(get_tree().root.get_path_to(control))
+		if words.length() <= 2 or _reported.has(path):
+			continue
+		if words.begins_with(opens) and words.ends_with(closes):
+			print("SHOT twice in %s: %s \"%s\"" % [view, path, words.left(REPORT_WORDS)])
+			_reported[path] = true
+	pass
+
+# The words a control looks up to translate: its text, or a line edit's placeholder.
+func _source_words(control: Control) -> String:
+	if control is LineEdit:
+		return (control as LineEdit).placeholder_text
+	if control is Label:
+		return (control as Label).text
+	if control is Button:
+		return (control as Button).text
+	if control is RichTextLabel:
+		return (control as RichTextLabel).text
+	return ""
 
 # Shoots a fight out in the world: the party before a pack that is after it, a blow just landed on
 # one of its foes (`fight`), that foe struck down and going in mist (`mist`), and before the
@@ -461,6 +501,7 @@ func _shot_at_once(view: String) -> void:
 	var path: String = OS.get_environment("SHOTS").path_join(view + ".png")
 	get_viewport().get_texture().get_image().save_png(path)
 	print("SHOT %s: %s" % [view, path])
+	_report_translations(view)
 	pass
 
 # Waits a number of frames.

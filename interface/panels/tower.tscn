@@ -21,6 +21,7 @@ title = "Its Floors"
 
 [node name="Rooms" type="Label" parent="Body"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"Detail"

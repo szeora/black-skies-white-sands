@@ -85,6 +85,7 @@ func _row(one: Character) -> HBoxContainer:
 	pip.custom_minimum_size = SWITCH_SIZE
 	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pip.text = tr("With You") if one.in_party else tr("At the Tower")
+	pip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	pip.toggle_mode = true
 	pip.set_pressed_no_signal(one.in_party)
 	pip.disabled = one == _save_data.leader()
@@ -100,6 +101,7 @@ func _unmet_row(one: Character) -> HBoxContainer:
 	row.add_theme_constant_override(&"separation", 16)
 	row.add_child(Face.of(one, FACE_SIZE, false))
 	var told: Label = Widgets.text_in(tr("Not met yet"), &"Note")
+	told.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	told.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(told)
 	return row

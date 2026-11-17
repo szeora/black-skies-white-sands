@@ -260,7 +260,7 @@ func _paint() -> void:
 	_build_abilities()
 	_build_cards()
 	Widgets.clear(slots)
-	slots.add_child(_worn(tr("Outfit"), _shown.outfit if not _shown.outfit.is_empty()
+	slots.add_child(_worn(tr("Outfit"), tr(_shown.outfit) if not _shown.outfit.is_empty()
 			else tr(EMPTY)))
 	var worn: PackedStringArray = []
 	for ring: Item in _shown.rings:
@@ -344,17 +344,21 @@ func _worn(label: String, what: String) -> HBoxContainer:
 	row.add_theme_constant_override(&"separation", 12)
 	var tag: Label = Widgets.text_in(label, &"Caption")
 	tag.uppercase = true
+	tag.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	tag.custom_minimum_size = Vector2(160.0, 0.0)
 	row.add_child(tag)
 	var worn: Label = Label.new()
 	worn.text = what
+	worn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	worn.custom_minimum_size = PICK_SIZE
 	row.add_child(worn)
 	return row
 
 # A small dim line, for the notes under a section.
 func _aside(text: String) -> Label:
-	return Widgets.text_in(text, &"Note")
+	var line: Label = Widgets.text_in(text, &"Note")
+	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return line
 
 # -------------------------------------------------------------------------------------------------
 

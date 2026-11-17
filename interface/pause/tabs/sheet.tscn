@@ -41,6 +41,7 @@ theme_override_constants/separation = 6
 
 [node name="Note" type="Label" parent="Roster"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Kicker"
 autowrap_mode = 3
@@ -111,6 +112,7 @@ mouse_filter = 2
 
 [node name="Story" type="Label" parent="Panel/Deck/Body"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 autowrap_mode = 3
 theme_type_variation = &"Flavour"

@@ -63,17 +63,23 @@ func _entry(quest: Quest, stage: int) -> VBoxContainer:
 	entry.name = String(quest.key)
 	entry.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	entry.add_theme_constant_override(&"separation", 2)
-	var giver: String = quest.giver.display_name if quest.giver != null else ""
-	entry.add_child(Widgets.text_in(tr(quest.title), &"Strong"))
+	var giver: String = tr(quest.giver.display_name) if quest.giver != null else ""
+	entry.add_child(_line(tr(quest.title), &"Strong"))
 	if not giver.is_empty():
-		entry.add_child(Widgets.text_in(tr("Asked by %s") % giver, &"Detail"))
+		entry.add_child(_line(tr("Asked by %s") % giver, &"Detail"))
 	var open: QuestStage = quest.stage_at(stage)
 	var said: String = tr(DONE) if open == null else tr(open.line).format({"giver": giver})
-	var line: Label = Widgets.text_in(said, &"Flavour")
+	var line: Label = _line(said, &"Flavour")
 	line.name = "Line"
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	entry.add_child(line)
 	return entry
+
+# One line of an entry, in a style, its words already in the player's language.
+func _line(words: String, style: StringName) -> Label:
+	var made: Label = Widgets.text_in(words, style)
+	made.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return made
 
 # One fact of the journey's standing on the right panel, its column named so a probe can find
 # it.

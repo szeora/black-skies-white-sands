@@ -179,6 +179,7 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 44)
 layout_mode = 2
+auto_translate_mode = 2
 size_flags_horizontal = 0
 text = "Write"
 

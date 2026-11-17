@@ -45,6 +45,7 @@ theme_override_constants/separation = 16
 
 [node name="Note" type="Label" parent="Legend"]
 unique_name_in_owner = true
+auto_translate_mode = 2
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"Note"

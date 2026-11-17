@@ -37,6 +37,20 @@ layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 
+[node name="Pockets" type="ScrollContainer" parent="Kept/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 0
+
+[node name="Strip" type="HBoxContainer" parent="Kept/Tabs/Pockets"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+alignment = 1
+
 [node name="Scroll" type="ScrollContainer" parent="Kept"]
 layout_mode = 2
 size_flags_vertical = 3

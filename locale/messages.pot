@@ -5,14 +5,6 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: interface/pause/tabs/inventory.gd:335
-msgid "    wielded by %s"
-msgstr ""
-
-#: interface/pause/tabs/inventory.gd:336
-msgid "    worn by %s"
-msgstr ""
-
 #: interface/panels/service.gd:79
 msgid "%d / %d life"
 msgstr ""
@@ -29,7 +21,7 @@ msgstr ""
 msgid "%d h %02d min played"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:179
+#: interface/pause/tabs/inventory.gd:183
 msgid "%d in the bag"
 msgstr ""
 
@@ -61,7 +53,7 @@ msgstr ""
 msgid "%s Entry"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:591
+#: interface/pause/tabs/inventory.gd:622
 msgid "%s drinks the Tonic of Rebirth: every node of the tree is given back, with the %d Sora they cost. Where they start stays as it is."
 msgstr ""
 
@@ -417,7 +409,7 @@ msgstr ""
 msgid "An eerie being born of the souls of the damned."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:546
+#: interface/pause/tabs/inventory.gd:577
 msgid "An empty ring slot"
 msgstr ""
 
@@ -461,7 +453,7 @@ msgstr ""
 msgid "Antialiasing"
 msgstr ""
 
-#: interface/saves/save_browser.gd:365
+#: interface/saves/save_browser.gd:366
 msgid "Anything since your last save is lost."
 msgstr ""
 
@@ -517,7 +509,7 @@ msgstr ""
 msgid "Autosave"
 msgstr ""
 
-#: core/settings.gd:80 interface/panels/new_game.gd:136 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:602 interface/saves/save_browser.gd:337
+#: core/settings.gd:80 interface/panels/new_game.gd:136 interface/panels/page_frame.gd:78 interface/pause/settings_window.gd:96 interface/pause/tabs/inventory.gd:633 interface/saves/save_browser.gd:338
 msgid "Back"
 msgstr ""
 
@@ -569,7 +561,7 @@ msgstr ""
 msgid "Bloom"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:551
+#: interface/pause/tabs/grimoire.gd:554
 msgid "Blow"
 msgstr ""
 
@@ -621,7 +613,7 @@ msgstr ""
 msgid "Camera Sensitivity"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:509 interface/widgets/confirm_box.tscn:75
+#: interface/pause/tabs/inventory.gd:540 interface/widgets/confirm_box.tscn:58
 msgid "Cancel"
 msgstr ""
 
@@ -685,11 +677,11 @@ msgstr ""
 msgid "Choose Who Marches"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:43
+#: interface/pause/tabs/inventory.gd:45
 msgid "Choose a slot: an empty one, or a ring to swap it with."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:389
+#: interface/pause/tabs/inventory.gd:420
 msgid "Choose an item on the left"
 msgstr ""
 
@@ -745,7 +737,7 @@ msgstr ""
 msgid "Convergence and Revocation: a spell draws foes in from further, and a foe it strikes can make no blow for a second."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:550 interface/widgets/character_profile.gd:34
+#: interface/pause/tabs/grimoire.gd:553 interface/widgets/character_profile.gd:34
 msgid "Cooldown"
 msgstr ""
 
@@ -821,15 +813,15 @@ msgstr ""
 msgid "Defensive"
 msgstr ""
 
-#: interface/saves/save_browser.gd:336 interface/saves/save_browser.gd:394 interface/saves/save_browser.gd:398
+#: interface/saves/save_browser.gd:337 interface/saves/save_browser.gd:395 interface/saves/save_browser.gd:399
 msgid "Delete"
 msgstr ""
 
-#: interface/saves/save_browser.gd:394
+#: interface/saves/save_browser.gd:395
 msgid "Delete this save?"
 msgstr ""
 
-#: interface/saves/save_browser.gd:397
+#: interface/saves/save_browser.gd:398
 msgid "Delete this whole journey?"
 msgstr ""
 
@@ -893,11 +885,11 @@ msgstr ""
 msgid "Dreamer"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:481
+#: interface/pause/tabs/inventory.gd:512
 msgid "Drink"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:596
+#: interface/pause/tabs/inventory.gd:627
 msgid "Drink the Tonic"
 msgstr ""
 
@@ -973,7 +965,7 @@ msgstr ""
 msgid "Every gain is paid for: trades between one's own pools, and evening the scales with the enemy."
 msgstr ""
 
-#: interface/saves/save_browser.gd:397
+#: interface/saves/save_browser.gd:398
 msgid "Every one of its saves is lost."
 msgstr ""
 
@@ -1165,7 +1157,7 @@ msgstr ""
 msgid "Healer"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:512 interface/pause/tabs/inventory.gd:410
+#: interface/pause/tabs/grimoire.gd:514 interface/pause/tabs/inventory.gd:441
 msgid "Held"
 msgstr ""
 
@@ -1317,7 +1309,7 @@ msgstr ""
 msgid "It becomes three lesser ones, set as its shape sets them."
 msgstr ""
 
-#: interface/saves/save_browser.gd:394
+#: interface/saves/save_browser.gd:395
 msgid "It cannot be brought back."
 msgstr ""
 
@@ -1497,7 +1489,7 @@ msgstr ""
 msgid "Level %d"
 msgstr ""
 
-#: interface/pause/pause.gd:525 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:246 interface/saves/save_browser.gd:257
+#: interface/pause/pause.gd:525 interface/pause/tabs/system.gd:116 interface/saves/save_browser.gd:176 interface/saves/save_browser.gd:247 interface/saves/save_browser.gd:258
 msgid "Level %d    %s"
 msgstr ""
 
@@ -1541,7 +1533,7 @@ msgstr ""
 msgid "Lion"
 msgstr ""
 
-#: interface/saves/save_browser.gd:335 interface/saves/save_browser.gd:366
+#: interface/saves/save_browser.gd:336 interface/saves/save_browser.gd:367
 msgid "Load"
 msgstr ""
 
@@ -1549,7 +1541,7 @@ msgstr ""
 msgid "Load Game"
 msgstr ""
 
-#: interface/saves/save_browser.gd:365
+#: interface/saves/save_browser.gd:366
 msgid "Load this save?"
 msgstr ""
 
@@ -1733,7 +1725,7 @@ msgstr ""
 msgid "Not enough Sora: %d of %d."
 msgstr ""
 
-#: interface/panels/party.gd:102
+#: interface/panels/party.gd:103
 msgid "Not met yet"
 msgstr ""
 
@@ -1757,7 +1749,7 @@ msgstr ""
 msgid "Nothing happens."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:308
+#: interface/pause/tabs/inventory.gd:339
 msgid "Nothing in this pocket"
 msgstr ""
 
@@ -1769,7 +1761,7 @@ msgstr ""
 msgid "Nothing to be done here now."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:478
+#: interface/pause/tabs/inventory.gd:509
 msgid "Nothing to do with it here"
 msgstr ""
 
@@ -1917,7 +1909,7 @@ msgstr ""
 msgid "Placeholder Outfit"
 msgstr ""
 
-#: interface/pause/tabs/inventory.tscn:101
+#: interface/pause/tabs/inventory.tscn:115
 msgid "Placeholder Picture"
 msgstr ""
 
@@ -2081,7 +2073,7 @@ msgstr ""
 msgid "Previous Pocket"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:511
+#: interface/pause/tabs/grimoire.gd:513
 msgid "Price"
 msgstr ""
 
@@ -2109,11 +2101,11 @@ msgstr ""
 msgid "Pushing up tilts the camera down."
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:470
+#: interface/pause/tabs/inventory.gd:501
 msgid "Put Away"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:517
+#: interface/pause/tabs/inventory.gd:548
 msgid "Put On %s"
 msgstr ""
 
@@ -2185,7 +2177,7 @@ msgstr ""
 msgid "Raise a Tier: %d Sora"
 msgstr ""
 
-#: interface/panels/tower.tscn:33 world/tower/tower.tscn:59
+#: interface/panels/tower.tscn:26 world/tower/tower.tscn:59
 msgid "Raise the Tower"
 msgstr ""
 
@@ -2253,7 +2245,7 @@ msgstr ""
 msgid "Rest Site Found: %s"
 msgstr ""
 
-#: interface/pause/tabs/map.tscn:62
+#: interface/pause/tabs/map.tscn:57
 msgid "Rest Sites"
 msgstr ""
 
@@ -2293,7 +2285,7 @@ msgstr ""
 msgid "Rewind"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:513
+#: interface/pause/tabs/grimoire.gd:515
 msgid "Rewrite"
 msgstr ""
 
@@ -2357,15 +2349,15 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: interface/saves/save_browser.gd:347
+#: interface/saves/save_browser.gd:348
 msgid "Save failed."
 msgstr ""
 
-#: interface/saves/save_browser.gd:353
+#: interface/saves/save_browser.gd:354
 msgid "Saved."
 msgstr ""
 
-#: interface/pause/tabs/system.tscn:88
+#: interface/pause/tabs/system.tscn:83
 msgid "Saves"
 msgstr ""
 
@@ -2413,7 +2405,7 @@ msgstr ""
 msgid "Sep"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:261
+#: interface/pause/tabs/grimoire.tscn:253
 msgid "Set In"
 msgstr ""
 
@@ -2509,7 +2501,7 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
-#: interface/saves/save_browser.gd:256
+#: interface/saves/save_browser.gd:257
 msgid "Somewhere"
 msgstr ""
 
@@ -2601,7 +2593,7 @@ msgstr ""
 msgid "Take Off"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:512
+#: interface/pause/tabs/inventory.gd:543
 msgid "Take Off %s"
 msgstr ""
 
@@ -2625,7 +2617,7 @@ msgstr ""
 msgid "Talk with %s"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:565
+#: interface/pause/tabs/grimoire.gd:568
 msgid "Tear Out"
 msgstr ""
 
@@ -2633,7 +2625,7 @@ msgstr ""
 msgid "Texture Filtering"
 msgstr ""
 
-#: interface/saves/save_browser.gd:374 interface/screens/title.gd:408
+#: interface/saves/save_browser.gd:375 interface/screens/title.gd:408
 msgid "That save could not be read."
 msgstr ""
 
@@ -2809,7 +2801,7 @@ msgstr ""
 msgid "This ride gets longer every time, I swear."
 msgstr ""
 
-#: interface/saves/save_browser.gd:258
+#: interface/saves/save_browser.gd:259
 msgid "This save could not be read"
 msgstr ""
 
@@ -2817,7 +2809,7 @@ msgstr ""
 msgid "Tide"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:408
+#: interface/pause/tabs/inventory.gd:439
 msgid "Tier"
 msgstr ""
 
@@ -2905,7 +2897,7 @@ msgstr ""
 msgid "Upscaling"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:485
+#: interface/pause/tabs/inventory.gd:516
 msgid "Use on %s"
 msgstr ""
 
@@ -2981,7 +2973,7 @@ msgstr ""
 msgid "We could rest a moment, {dreamer}. The night is not going anywhere."
 msgstr ""
 
-#: interface/pause/tabs/grimoire.tscn:247
+#: interface/pause/tabs/grimoire.tscn:237
 msgid "What It Does"
 msgstr ""
 
@@ -3041,7 +3033,7 @@ msgstr ""
 msgid "Who Marches"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:470
+#: interface/pause/tabs/inventory.gd:501
 msgid "Wield"
 msgstr ""
 
@@ -3057,11 +3049,11 @@ msgstr ""
 msgid "Woods Grass"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:431 interface/pause/tabs/inventory.gd:500
+#: interface/pause/tabs/inventory.gd:462 interface/pause/tabs/inventory.gd:531
 msgid "Worn by %s"
 msgstr ""
 
-#: interface/pause/tabs/inventory.gd:412
+#: interface/pause/tabs/inventory.gd:443
 msgid "Worth"
 msgstr ""
 
@@ -3077,7 +3069,7 @@ msgstr ""
 msgid "Wraith Coven"
 msgstr ""
 
-#: interface/pause/tabs/grimoire.gd:513 interface/pause/tabs/grimoire.tscn:167
+#: interface/pause/tabs/grimoire.gd:515
 msgid "Write"
 msgstr ""
 
@@ -3225,7 +3217,11 @@ msgstr ""
 msgid "unbound"
 msgstr ""
 
-#: interface/panels/service.gd:91
+#: interface/pause/tabs/inventory.gd:366
+msgid "wielded by %s"
+msgstr ""
+
+#: interface/panels/service.gd:91 interface/pause/tabs/inventory.gd:367
 msgid "worn by %s"
 msgstr ""
 

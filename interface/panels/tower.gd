@@ -55,7 +55,7 @@ func _refresh() -> void:
 			[tr("To Raise It"), str(_save_data.raise_cost())]])
 	var lines: PackedStringArray = []
 	for one: TowerFloor in _save_data.rooms(GameState.facilities()):
-		lines.append("%s — %s" % [one.display_name, one.blurb])
+		lines.append("%s — %s" % [tr(one.display_name), tr(one.blurb)])
 	rooms.text = "\n".join(lines) if lines.size() > 0 \
 			else tr("Nothing above the ground floor yet.")
 	lift.disabled = not _save_data.may_raise()

@@ -38,6 +38,8 @@ const NEAR_FACE: float = 56.0
 const SLIDE_STEP: float = 68.0
 const SLIDE_TIME: float = 0.25
 const ROW_HIGH: float = 72.0
+const ROW_GAP: String = "    "
+const EDGE_GRACE: float = 0.5
 const SLOT_SIDE: float = 72.0
 const SLOT_PICTURE: float = 56.0
 const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it with."
@@ -46,6 +48,8 @@ const PLACE_NOTE: String = "Choose a slot: an empty one, or a ring to swap it wi
 
 @onready var kept: VBoxContainer = %Kept
 @onready var tabs: HBoxContainer = %Tabs
+@onready var pockets: ScrollContainer = %Pockets
+@onready var strip: HBoxContainer = %Strip
 @onready var rows: VBoxContainer = %Rows
 @onready var note: Label = %Note
 @onready var panel: Control = %Panel
@@ -211,13 +215,20 @@ func close_panel() -> void:
 func panel_shown() -> bool:
 	return _entered
 
-# The width of the pockets and the list under them, which the pockets' names decide.
+# The width of the pockets and the list under them, the panel's room: the pockets scroll in it.
 func column_wide() -> float:
 	return kept.size.x
 
-# Keeps the reel centred and the item's name fitted as the page is laid out, and draws the
-# panel's lines in whenever the page comes up.
+# Puts the pocket keys' pills either side of the pockets, keeps the chosen pocket in sight, the
+# reel centred and the item's name fitted as the page is laid out, and draws the panel's lines
+# in whenever the page comes up.
 func _ready() -> void:
+	var back_key: KeyCap = Widgets.action_cap(&"ui_left", &"tab_left")
+	tabs.add_child(back_key)
+	tabs.move_child(back_key, 0)
+	tabs.add_child(Widgets.action_cap(&"ui_right", &"tab_right"))
+	strip.sort_children.connect(_show_chosen_pocket)
+	pockets.get_h_scroll_bar().value_changed.connect(_show_whole_pockets)
 	who.resized.connect(_centre_reel)
 	stage.resized.connect(_fit_name)
 	visibility_changed.connect(func() -> void:
@@ -272,21 +283,41 @@ func _unhandled_input(event: InputEvent) -> void:
 # OPERATIONS
 # =================================================================================================
 
-# Builds one button per pocket along the top, centred, between the keys that turn them on their
-# pills: left and right on a keyboard, the triggers on a controller.
+# Builds one button per pocket along the top, centred between the keys that turn them on their
+# pills (left and right on a keyboard, the triggers on a controller); wider than the panel, as
+# seven are, they scroll between the keys, the one chosen kept whole in sight.
 func _build_tabs() -> void:
-	Widgets.clear(tabs)
-	tabs.add_child(Widgets.action_cap(&"ui_left", &"tab_left"))
+	Widgets.clear(strip)
 	for index: int in range(FILTER_NAMES.size()):
 		var mark: Button = Button.new()
 		mark.text = tr(FILTER_NAMES[index])
+		mark.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		mark.theme_type_variation = &"PocketOn" if index == filter else &"PocketOff"
 		mark.focus_mode = Control.FOCUS_NONE
 		mark.pressed.connect(func() -> void:
 				filter = index as Filter
 				refresh(_save_data))
-		tabs.add_child(mark)
-	tabs.add_child(Widgets.action_cap(&"ui_right", &"tab_right"))
+		strip.add_child(mark)
+	pass
+
+# Scrolls the pockets so the one chosen stands whole between the keys, each time they are laid
+# out (when built, and when the room for them changes).
+func _show_chosen_pocket() -> void:
+	if filter < strip.get_child_count():
+		pockets.ensure_control_visible(strip.get_child(filter) as Control)
+	_show_whole_pockets()
+	pass
+
+# Draws only the pockets that stand whole between the keys as the strip is scrolled, so an edge
+# never cuts one into a stray stroke beside a key.
+func _show_whole_pockets(_scrolled: float = 0.0) -> void:
+	var seen_from: float = float(pockets.scroll_horizontal)
+	var seen_to: float = seen_from + pockets.size.x
+	for mark: Node in strip.get_children():
+		var spot: Control = mark as Control
+		var whole: bool = spot.position.x >= seen_from - EDGE_GRACE \
+				and spot.position.x + spot.size.x <= seen_to + EDGE_GRACE
+		spot.modulate.a = 1.0 if whole else 0.0
 	pass
 
 # The item rows the pocket lets through: the bag, then every ring someone wears, chained up and
@@ -330,13 +361,13 @@ func _row(item: Item, bearer: Character) -> Button:
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lines)
-	var held_by: String = ""
+	var parts: PackedStringArray = [item.title(), tr(item.article.category())]
 	if bearer != null:
-		held_by = (tr("    wielded by %s") if item.slot() == Article.Slot.WEAPON
-				else tr("    worn by %s")) % bearer.display_name
-	var called: Label = Widgets.text_in("%s    %s%s" % [item.title(),
-			tr(item.article.category()), held_by], &"Strong")
+		parts.append((tr("wielded by %s") if item.slot() == Article.Slot.WEAPON
+				else tr("worn by %s")) % bearer.display_name)
+	var called: Label = Widgets.text_in(ROW_GAP.join(parts), &"Strong")
 	called.name = "Called"
+	called.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lines.add_child(called)
 	var does: Label = Widgets.text_in(item.article.blurb, &"Detail")
@@ -611,6 +642,7 @@ func _deed(text: String, hit: Callable) -> Button:
 	pip.custom_minimum_size = PICK_SIZE
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.text = text
+	pip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	pip.pressed.connect(hit)
 	return pip
 

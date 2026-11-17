@@ -496,7 +496,9 @@ func _show_steps() -> void:
 		cell.tooltip_text = tr(home.display_name) if home != null else ""
 		steps.add_child(cell)
 	for index: int in range(draft.steps.size(), _save_data.steps_open):
-		steps.add_child(Widgets.text_in(OPEN_SIGN % (index + 1), &"Note"))
+		var place: Label = Widgets.text_in(OPEN_SIGN % (index + 1), &"Note")
+		place.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		steps.add_child(place)
 	var at: int = step_in_hand()
 	earlier.disabled = at <= 0
 	later.disabled = at < 0 or at >= draft.steps.size() - 1
@@ -545,6 +547,7 @@ func _show_plan() -> void:
 		return
 	for line: String in plan.describe():
 		var words: Label = Widgets.text_in(tr(line), &"Detail")
+		words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		does.add_child(words)
 	_fact(facts, "Cooldown", tr("Cooldown"), SECONDS % plan.cooldown)

@@ -210,6 +210,7 @@ func _build_saves() -> void:
 	if live:
 		var fresh: Button = Button.new()
 		fresh.text = tr("New Save")
+		fresh.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		fresh.custom_minimum_size = Vector2(0.0, JOURNEY_HIGH * 0.5)
 		fresh.focus_mode = Control.FOCUS_ALL
 		fresh.disabled = not GameState.can_save()

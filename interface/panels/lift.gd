@@ -43,6 +43,7 @@ func open(at: int) -> void:
 	for index: int in range(TowerBuilding.FLOORS, -1, -1):
 		var pick: Button = Button.new()
 		pick.text = LiftPanel.floor_name(index)
+		pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		pick.custom_minimum_size = Vector2(0.0, ROW_HIGH)
 		pick.disabled = index == at
 		pick.pressed.connect(func() -> void: chosen.emit(index))

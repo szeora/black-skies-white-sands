@@ -706,9 +706,8 @@ func _check_stores(run: SaveData) -> void:
 	await _frames(1)
 	var stores: InventoryTab = PauseMenu._find(&"stores") as InventoryTab
 	var pockets: PackedStringArray = []
-	for mark: Node in stores.tabs.get_children():
-		if mark is Button:
-			pockets.append((mark as Button).text)
+	for mark: Node in stores.strip.get_children():
+		pockets.append((mark as Button).text)
 	_expect(pockets == PackedStringArray(["All", "Swords", "Rings", "Consumables", "General",
 			"Mystic", "Key"]), "the bag's pockets are GAME.md's, and the sword's: %s" % pockets)
 	_expect(PauseMenu.dock_heading.text == "Inventory" and PauseMenu.docking()
@@ -734,11 +733,12 @@ func _check_stores(run: SaveData) -> void:
 	var ends: PackedStringArray = [(stores.tabs.get_child(0) as Label).text,
 			(stores.tabs.get_child(stores.tabs.get_child_count() - 1) as Label).text]
 	_expect(turned and stores.filter == pocket and not stores.panel_shown()
-			and stores.tabs.alignment == BoxContainer.ALIGNMENT_CENTER
+			and stores.strip.alignment == BoxContainer.ALIGNMENT_CENTER
 			and ends == PackedStringArray([Settings.hint_for(&"ui_left"),
 			Settings.hint_for(&"ui_right")]),
 			"with no item picked, left and right turn them too, their keys on pills at either "
 			+ "end of the centred pockets: %s" % " ".join(ends))
+	await _check_pockets_room(stores, run)
 	stores.filter = InventoryTab.Filter.GENERAL
 	stores.refresh(run)
 	await _frames(2)
@@ -963,6 +963,32 @@ func _check_stores(run: SaveData) -> void:
 	stores.filter = InventoryTab.Filter.ALL
 	PauseMenu.back()
 	await _frames(1)
+	pass
+
+# That the seven pockets, wider than the left panel's column, keep to it and scroll between their
+# keys, each one chosen standing whole in sight: the last, then the first again.
+func _check_pockets_room(stores: InventoryTab, run: SaveData) -> void:
+	var room: float = stores.kept.offset_right - stores.kept.offset_left
+	var seen: PackedStringArray = []
+	var cut: PackedStringArray = []
+	for pocket: InventoryTab.Filter in [InventoryTab.Filter.KEY, InventoryTab.Filter.ALL]:
+		stores.filter = pocket
+		stores.refresh(run)
+		await _frames(3)
+		var sight: Rect2 = stores.pockets.get_global_rect().grow(0.5)
+		if sight.encloses((stores.strip.get_child(pocket) as Control).get_global_rect()):
+			seen.append(InventoryTab.FILTER_NAMES[pocket])
+		for mark: Node in stores.strip.get_children():
+			var drawn: Control = mark as Control
+			if drawn.modulate.a > 0.0 and not sight.encloses(drawn.get_global_rect()):
+				cut.append(drawn.name)
+	_expect(is_equal_approx(stores.kept.size.x, room)
+			and is_equal_approx(stores.column_wide(), room)
+			and seen == PackedStringArray(["Key", "All"]) and cut.is_empty(),
+			"the pockets keep to the panel's column (%.0f of %.0f), scrolling between their keys "
+			% [stores.kept.size.x, room] + "(%.0f of them in %.0f) with the one chosen whole in "
+			% [stores.strip.size.x, stores.pockets.size.x] + "sight, none drawn cut: %s %s"
+			% [seen, cut])
 	pass
 
 # That the map draws its marks and that pins are set, lifted and kept by the run.

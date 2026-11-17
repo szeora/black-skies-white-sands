@@ -130,6 +130,7 @@ func _row(named: String, said: String, action: String, open_now: bool,
 	pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pip.focus_mode = Control.FOCUS_ALL
 	pip.text = action
+	pip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	pip.disabled = not open_now
 	if hit.is_valid():
 		pip.pressed.connect(hit)

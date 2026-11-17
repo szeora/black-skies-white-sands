@@ -153,6 +153,7 @@ func notice_item(article: Article, many: int) -> void:
 	called.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(called)
 	var count: Label = Widgets.text_in("×%d" % many, &"WorldLine")
+	count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(count)
 	if not taken_head.visible:

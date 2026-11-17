@@ -45,7 +45,7 @@ var _turn: Tween = null
 # =================================================================================================
 
 # Lays a card out: what kind of card it is, its name, its picture (or a placeholder in its colour),
-# its colour, and the BBCode written on its back.
+# its colour, and the BBCode written on its back, every word handed over translated already.
 func fill(what: String, called: String, art: Texture2D, tint: Color, back: String) -> void:
 	kind = what
 	title = called
@@ -134,6 +134,7 @@ func _init() -> void:
 	var back_rows: VBoxContainer = _rows(_back)
 	_words = RichTextLabel.new()
 	_words.theme_type_variation = &"RichDetail"
+	_words.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_words.bbcode_enabled = true
 	_words.fit_content = false
 	_words.scroll_active = false
@@ -197,5 +198,6 @@ func _rows(face: PanelContainer) -> VBoxContainer:
 # A centred line of text in one of the theme's styles.
 func _label(style: StringName) -> Label:
 	var line: Label = Widgets.text_in("", style)
+	line.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return line

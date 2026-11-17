@@ -166,9 +166,12 @@ is a placeholder of mine for him to restyle.
   until written. **The Grimoire on the interface's rules**: its rows bear the key of the slot
   each spell is set in, the spell's name stands on a horizon as the panel's one large word with
   its kinds in tags, the four slots are plates laid out as the HUD lays them with pictures and
-  keys, the one in hand's underlined, and Write shows the price. **For Roberto to say**: whether
-  a rewrite should cost only what it adds; whether the tree should be viewable, without buying,
-  from the Party page.
+  keys, the one in hand's underlined, and Write shows the price. **Words translated once**:
+  pseudolocalised, every page had words a script translated and its control translated again;
+  each such control turns its own translation off, the Forge's floors are translated before
+  they are joined, and the menus look names any control that translates twice. **For Roberto
+  to say**: whether a rewrite should cost only what it adds; whether the tree should be
+  viewable, without buying, from the Party page.
 
 **Still to do on the branch**, as planned with him: effects for foes' blows and for bodies
 (spectral mounts, Sora flying to the leader); an Effects option on the Graphics page; the camera's drift; fidelity and painted surfaces (measured tiers for the card, frame caps
